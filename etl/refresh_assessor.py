@@ -30,8 +30,10 @@ def parishes_in_window(today: date | None = None) -> list[str]:
 
 
 # How old a parish's data may get while its source is down before the refresh fails loudly. The
-# Orleans pull runs Monday and Thursday, so three weeks is several missed attempts in a row.
+# Orleans pull runs Monday and Thursday, so three weeks is several missed attempts in a row;
+# Jefferson's runs monthly, so it gets a missed month and a half.
 STALE_AFTER_DAYS = 21
+STALE_AFTER_DAYS_BY_PARISH = {"jefferson": 45}
 
 
 def _rebuild(con: duckdb.DuckDBPyConnection, db_path: str) -> None:
@@ -81,7 +83,7 @@ def main(argv=None):
             # A parish did load: rebuild with its fresh data before deciding whether the failed one
             # fails the run, so a stale failure still leaves the fresh parish ready to publish.
             _rebuild(con, args.db)
-        if age is None or age > STALE_AFTER_DAYS:
+        if age is None or age > STALE_AFTER_DAYS_BY_PARISH.get(e.parish, STALE_AFTER_DAYS):
             raise
         if not e.loaded:
             # load() rebuilt the assessor tables before raising, and this run publishes: rebuild the
