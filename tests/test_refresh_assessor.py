@@ -104,3 +104,15 @@ def test_a_stale_failure_with_nothing_loaded_does_not_flag_publish(tmp_path, mon
     with pytest.raises(load_assessor.SourceUnavailable):
         refresh_assessor.main(["--db", str(tmp_path / "db.duckdb"), "--parish", "orleans"])
     assert not gh_output.exists()
+
+
+def test_a_source_gone_from_its_address_fails_at_once_even_with_recent_data(tmp_path, monkeypatch, capsys):
+    _db(tmp_path / "db.duckdb", days_old=2)
+
+    def gone(*args, **kwargs):
+        raise load_assessor.SourceUnavailable("orleans", "[orleans] every bulk pull failed", gone=True)
+
+    monkeypatch.setattr(load_assessor, "load", gone)
+    with pytest.raises(load_assessor.SourceUnavailable):
+        refresh_assessor.main(["--db", str(tmp_path / "db.duckdb"), "--parish", "orleans"])
+    assert "::error::" in capsys.readouterr().out

@@ -254,40 +254,42 @@ ASSESSOR_SOURCES = {
         "timeout_seconds": 180,
         "bulk_candidates": [
             {
-                # City of New Orleans ParcelSearch: parcel ID, tax bill ID, site address (with ZIP),
-                # first and second owner and the lot polygon for all ~162k Orleans parcels. It has
-                # no assessed or market values; those aren't published as open data anywhere.
+                # City of New Orleans "TaxParcel" layer (GovernmentServices/LandBaseServices), which
+                # replaced ParcelSearch (gone since Nov 2026: "Could not find a service"). Tax bill
+                # ID, lot (PARCELID), site address with ZIP, first and second owner and the lot
+                # polygon for ~162k Orleans tax bills, with a LASTUPDATE stamp per record.
                 "kind": "arcgis",
                 "url": os.environ.get(
                     "ORLEANS_ARCGIS_PARCELS_URL",
-                    "https://gis.nola.gov/arcgis/rest/services/ParcelSearch/MapServer/0",
+                    "https://gis.nola.gov/arcgis/rest/services/GovernmentServices/LandBaseServices/MapServer/0",
                 ),
-                # Since the City republished the layer (Sep 2026), any query naming fields fails
-                # ("Failed to execute query") while outFields=* works. It has no mailing-address
-                # fields, so asking for everything stores nothing extra.
-                "out_fields": "*",
-                # Every query costs ~57 s on this server whatever its size (500 rows, 1,000 rows,
-                # with or without geometry, even a record-ID range), so pages stay at its 1,000-row
-                # maximum: 162 queries. Gateway 504s are ridden out by the page-level retries.
-                "page_size": 1000,
-                # At ~2.5-3 h a pull sits close to a GitHub job's 6 h limit once retries pile up,
-                # so pages fetched in the last day and a half are reused: a run that runs out of
-                # time is finished by the next one instead of starting over.
-                "resume_hours": 36,
+                # Only the fields the site uses. The layer also carries owners' mailing addresses
+                # (PSTLADDRESS...), which are never requested or stored, and value and tax fields
+                # (LNDVALUE, CNTASSDVAL...) left out until their meaning is checked against the
+                # Assessor's own pages.
+                "out_fields": "TAXBILLID,PARCELID,SITEADDRESS,OWNERNME1,OWNERNME2",
+                # Offset paging fails ("Failed to execute query") whenever fields are named, so the
+                # layer is paged by object-ID ranges, which take the named fields: 2,000 rows a page
+                # (its maximum is 2,500), 81 queries of about 4 s for the whole parish.
+                "page_by_id": True,
+                "page_size": 2000,
                 # Condo units are separate rows sharing one lot (PARCELID) and one address, told
                 # apart only by tax bill, so the tax bill is the record's key: keyed by lot, every
                 # unit in a building would collapse into one.
+                # The full "624 S ALEXANDER ST, LA, 70119" (street and ZIP), not SITEADDR (street only),
+                # which the field aliases would otherwise pick.
                 "field_overrides": {
                     "parcel_id": "TAXBILLID",
                     "tax_bill_number": "TAXBILLID",
                     "lot_id": "PARCELID",
+                    "site_address": "SITEADDRESS",
                 },
             },
             {
-                # Fallback while ParcelSearch is down: data.nola.gov "Parcels" (~151k rows) has
-                # the same parcel IDs (GEOPIN), site address parts and lot polygons, but no owners
-                # or tax bills. Used only while Orleans has no ParcelSearch load; the next good
-                # ParcelSearch pull replaces it.
+                # Fallback while the TaxParcel layer is down: data.nola.gov "Parcels" (~151k rows)
+                # has the same parcel IDs (GEOPIN), site address parts and lot polygons, but no
+                # owners or tax bills. Used only while Orleans has no TaxParcel load; the next good
+                # TaxParcel pull replaces it.
                 "kind": "socrata",
                 "domain": os.environ.get("ORLEANS_SOCRATA_DOMAIN", "data.nola.gov"),
                 "dataset_id": os.environ.get("ORLEANS_SOCRATA_DATASET_ID", "v9q5-fz7t"),

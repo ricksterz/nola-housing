@@ -81,6 +81,11 @@ def main(argv=None):
             # A parish did load: rebuild with its fresh data before deciding whether the failed one
             # fails the run, so a stale failure still leaves the fresh parish ready to publish.
             _rebuild(con, args.db)
+        if e.gone:
+            # The address no longer exists: retrying won't help, and quietly keeping the last load
+            # is how Orleans owners froze at Nov 14, 2026. Fail now so the run's email says so.
+            print(f"::error::{e} The source is gone from its address; update etl/config.py ASSESSOR_SOURCES.")
+            raise
         if age is None or age > STALE_AFTER_DAYS:
             raise
         if not e.loaded:

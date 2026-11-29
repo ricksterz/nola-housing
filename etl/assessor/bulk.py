@@ -212,6 +212,17 @@ def assemble_situs(mapped: dict) -> None:
 # ---------------------------------------------------------------------------
 # ArcGIS REST
 # ---------------------------------------------------------------------------
+# What a server says about a service that isn't there any more (ArcGIS: "Could not find a service
+# with the name ..."; a plain 404), as opposed to one that's slow, busy or briefly down.
+_GONE = ("could not find a service", "service not found", "not found", "404", "invalid url")
+
+
+def source_gone(reason: str | None) -> bool:
+    """Whether a failed probe's reason says the source no longer exists at its address."""
+    text = (reason or "").lower()
+    return any(s in text for s in _GONE) and "timed out" not in text and "timeout" not in text
+
+
 def probe_arcgis(url: str, session: PoliteSession, aliases: dict | None = None) -> BulkProbeResult:
     aliases = aliases or DEFAULT_FIELD_ALIASES
     try:
@@ -312,36 +323,23 @@ def fetch_arcgis(
     stats: dict | None = None,
     out_fields: str | None = None,
     resume_seconds: float | None = None,
+    page_by_id: bool = False,
 ) -> list[ParcelRecord]:
     """Page through an ArcGIS layer; returns ParcelRecords with WGS84 centroid lat/lng.
     ``out_fields`` overrides the requested field list (e.g. "*" for a layer that rejects named
     fields); stored raw attributes are still limited to the mapped fields. ``resume_seconds``
     reuses pages fetched that recently (see ``_arcgis_page``), so a slow layer can be pulled
-    across more than one run.
+    across more than one run. ``page_by_id`` pages by object-ID ranges instead of result offsets,
+    for a layer whose offset paging fails unless every field is asked for (see _arcgis_pages).
 
     ``stats["features"]`` is set to the number of features read, including ones skipped for
     having no parcel ID, so callers can check the pull against the layer's record count."""
     out: list[ParcelRecord] = []
-    offset = 0
     seen = 0
     wanted = set(field_map.values())
     out_fields = out_fields or ",".join(sorted(wanted))
-    while True:
-        page = _arcgis_page(
-            session,
-            url.rstrip("/") + "/query",
-            {
-                "where": where,
-                "outFields": out_fields,
-                "returnGeometry": "true",
-                "outSR": "4326",
-                "resultOffset": offset,
-                "resultRecordCount": page_size,
-                "f": "json",
-            },
-            cache_key=f"{parish}/arcgis_page_{offset}",
-            resume_seconds=resume_seconds,
-        )
+    params = {"where": where, "outFields": out_fields, "returnGeometry": "true", "outSR": "4326", "f": "json"}
+    for page in _arcgis_pages(session, url, params, parish, page_size, page_by_id, resume_seconds):
         features = page.get("features", [])
         seen += len(features)
         if stats is not None:
@@ -369,11 +367,53 @@ def fetch_arcgis(
             out.append(record_from_mapping(parish, parish_fips, mapped, extra={"raw": attrs}))
             if max_records and len(out) >= max_records:
                 return out
-        if not page.get("exceededTransferLimit") and len(features) < page_size:
-            return out
-        offset += len(features)
-        if not features:
-            return out
+    return out
+
+
+def _arcgis_pages(session, url, params, parish, page_size, page_by_id=False, resume_seconds=None):
+    """The layer's query pages, in order. By result offset (resultOffset/resultRecordCount), or with
+    ``page_by_id`` by object-ID range: the layer's IDs are listed once (returnIdsOnly), sorted and
+    cut into runs of ``page_size``, and each run is asked for as "OBJECTID >= first AND <= last".
+    The City's TaxParcel layer fails any offset-paged query that names its fields, and asking for
+    every field would bring owners' mailing addresses into the raw landing zone; ID ranges take
+    the named fields."""
+    query = url.rstrip("/") + "/query"
+    if not page_by_id:
+        offset = 0
+        while True:
+            page = _arcgis_page(
+                session,
+                query,
+                {**params, "resultOffset": offset, "resultRecordCount": page_size},
+                cache_key=f"{parish}/arcgis_page_{offset}",
+                resume_seconds=resume_seconds,
+            )
+            features = page.get("features", [])
+            yield page
+            if not features or (not page.get("exceededTransferLimit") and len(features) < page_size):
+                return
+            offset += len(features)
+    ids_page = _arcgis_page(
+        session,
+        query,
+        {"where": params["where"], "returnIdsOnly": "true", "f": "json"},
+        cache_key=f"{parish}/arcgis_ids",
+    )
+    oid = ids_page.get("objectIdFieldName") or "OBJECTID"
+    ids = sorted(ids_page.get("objectIds") or [])
+    for i in range(0, len(ids), page_size):
+        first, last = ids[i], ids[min(i + page_size, len(ids)) - 1]
+        page = _arcgis_page(
+            session,
+            query,
+            {**params, "where": f"({params['where']}) AND {oid} >= {first} AND {oid} <= {last}"},
+            cache_key=f"{parish}/arcgis_ids_{i}",
+        )
+        if page.get("exceededTransferLimit"):
+            # A run of IDs is at most page_size rows; more than the server returns means page_size
+            # is above the layer's maxRecordCount, and the rest of the run would be lost.
+            raise ArcgisQueryFailed(f"{query}: {page_size} rows a page is more than the layer returns")
+        yield page
 
 
 # ---------------------------------------------------------------------------

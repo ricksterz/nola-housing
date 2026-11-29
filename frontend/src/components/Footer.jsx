@@ -5,7 +5,7 @@ const LEGAL = legalValues();
 const SOURCES = [
   { name: "Jefferson Parish Assessor", href: "https://www.jpassessor.net/", desc: "Public parcel records: owner, assessed and market value, legal description" },
   { name: "Orleans Parish Assessor", href: "https://nolaassessor.com/", desc: "Public parcel records: owner, assessed value, tax bill number" },
-  { name: "City of New Orleans", href: "https://data.nola.gov/", desc: "ParcelSearch GIS layer (the Assessor's owners and tax bills) and address points, from gis.nola.gov and data.nola.gov" },
+  { name: "City of New Orleans", href: "https://data.nola.gov/", desc: "TaxParcel GIS layer (the Assessor's owners and tax bills) and address points, from gis.nola.gov and data.nola.gov" },
   { name: "FEMA", href: "https://www.fema.gov/flood-maps/national-flood-hazard-layer", desc: "National Flood Hazard Layer flood zones, and NFIP policy costs from OpenFEMA" },
   { name: "Redfin", href: "https://www.redfin.com/news/data-center/", desc: "County, metro and ZIP market statistics © Redfin, a national real estate brokerage" },
   { name: "Zillow", href: "https://www.zillow.com/research/data/", desc: "Zillow Home Value Index (ZHVI) and Observed Rent Index (ZORI) from Zillow Research: smoothed index estimates, not appraisals" },
