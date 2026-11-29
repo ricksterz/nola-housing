@@ -116,3 +116,15 @@ def test_jefferson_monthly_pull_tolerates_one_missed_month(tmp_path, monkeypatch
     monkeypatch.setattr(refresh_assessor, "_rebuild", lambda con, path: None)
     refresh_assessor.main(["--db", str(tmp_path / "db.duckdb"), "--parish", "jefferson"])
     assert "::warning::" in capsys.readouterr().out  # 35 days: a warning, where Orleans would fail
+
+
+def test_a_source_gone_from_its_address_fails_at_once_even_with_recent_data(tmp_path, monkeypatch, capsys):
+    _db(tmp_path / "db.duckdb", days_old=2)
+
+    def gone(*args, **kwargs):
+        raise load_assessor.SourceUnavailable("orleans", "[orleans] every bulk pull failed", gone=True)
+
+    monkeypatch.setattr(load_assessor, "load", gone)
+    with pytest.raises(load_assessor.SourceUnavailable):
+        refresh_assessor.main(["--db", str(tmp_path / "db.duckdb"), "--parish", "orleans"])
+    assert "::error::" in capsys.readouterr().out

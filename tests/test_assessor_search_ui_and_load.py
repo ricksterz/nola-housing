@@ -1,9 +1,10 @@
 import json
+import re
 
 import pytest
 
 from etl import config, load_assessor
-from etl.assessor import JeffersonAdapter
+from etl.assessor import JeffersonAdapter, bulk
 from etl.assessor.http import BudgetExhausted, PoliteSession
 from etl.assessor.search_ui import Checkpoint, load_seed_ids, pull_parcels
 from tests.conftest import FakeResponse
@@ -442,9 +443,46 @@ def test_fallback_never_replaces_a_fuller_load(con, fake_http, raw_dir, monkeypa
     ]
 
 
-def test_orleans_requests_all_fields_and_keys_condo_units_by_tax_bill(con, fake_http, raw_dir, monkeypatch):
-    # The republished ParcelSearch rejects named outFields; units share a lot (PARCELID) and an
-    # address and differ only by tax bill.
+def test_a_vanished_layer_fails_the_pull_instead_of_keeping_the_old_load_quietly(
+    con, fake_http, raw_dir, monkeypatch
+):
+    # Nov 2026: the City removed ParcelSearch. Its metadata answered with ArcGIS's "Could not find
+    # a service", the probe was skipped, the fallback was skipped (owners already loaded), and the
+    # run passed for weeks on the old load. Now it raises, marked gone, and keeps the old rows.
+    _orleans(con, fake_http, monkeypatch, arcgis_up=True)
+    gone = json.dumps(
+        {"error": {"code": 500, "message": "Could not find a service with the name 'MapServer/ParcelSearch'"}}
+    )
+    routes = _orleans_routes(arcgis_up=True)
+    routes[ARC] = lambda url, params: FakeResponse(url, 200, gone, "application/json")
+    s = PoliteSession(session=fake_http(routes), min_interval=0, sleep=lambda _: None)
+    with pytest.raises(load_assessor.SourceUnavailable) as e:
+        load_assessor.load_parish(con, "orleans", session=s, tax_year=2026)
+    assert e.value.gone and "Could not find a service" in str(e.value)
+    assert con.execute("SELECT source_kind, owner_name FROM assessor_parcels_raw").fetchall() == [
+        ("bulk:arcgis", "GRUNEWALD GEORGE II")
+    ]
+
+
+def test_a_slow_or_busy_layer_is_not_called_gone():
+    assert bulk.source_gone(
+        "no layer metadata: {'error': {'code': 500, 'message': 'Could not find a service named X'}}"
+    )
+    assert bulk.source_gone("metadata request failed: 404 Client Error: Not Found")
+    assert not bulk.source_gone("metadata request failed: Read timed out. (read timeout=180)")
+    assert not bulk.source_gone("metadata request failed: 504 Server Error: Gateway Timeout")
+    assert not bulk.source_gone(
+        "no layer metadata: {'error': {'code': 400, 'message': 'Failed to execute query.'}}"
+    )
+    assert not bulk.source_gone(None)
+
+
+def test_orleans_requests_only_the_fields_it_uses_and_keys_condo_units_by_tax_bill(
+    con, fake_http, raw_dir, monkeypatch
+):
+    # The City's TaxParcel layer also carries owners' mailing addresses and tax fields: only the
+    # five fields the site uses are requested. Units share a lot (PARCELID) and an address and
+    # differ only by tax bill.
     unit = {"PARCELID": "41212159", "SITEADDRESS": "1 POYDRAS ST, LA, 70130", "OWNERNME2": None}
     rows = json.dumps(
         {
@@ -486,7 +524,9 @@ def test_orleans_requests_all_fields_and_keys_condo_units_by_tax_bill(con, fake_
     )
     s = PoliteSession(session=fake_http({ARC: arc}), min_interval=0, sleep=lambda _: None)
     load_assessor.load_parish(con, "orleans", session=s, tax_year=2026)
-    assert "*" in asked
+    asked_for = {f for a in asked if a for f in a.split(",")}
+    assert asked_for == {"TAXBILLID", "PARCELID", "SITEADDRESS", "OWNERNME1", "OWNERNME2"}
+    assert not any(f.startswith("PSTL") for f in asked_for)  # mailing address: never asked
     got = con.execute(
         "SELECT parcel_id, tax_bill_number, site_address, owner_name, payload"
         " FROM assessor_parcels_raw ORDER BY 1"
@@ -496,3 +536,65 @@ def test_orleans_requests_all_fields_and_keys_condo_units_by_tax_bill(con, fake_
         ("103109620", "103109620", "1 POYDRAS ST", "GUIDRY WEST LLC"),
     ]
     assert '"lot_id": "41212159"' in got[0][4]  # the shared lot is kept with each unit
+
+
+def test_paging_by_object_id_ranges_asks_only_for_named_fields(con, fake_http, raw_dir, monkeypatch):
+    # The City's TaxParcel layer fails offset paging with named fields; ID ranges work.
+    rows = {
+        oid: {
+            "OBJECTID": oid,
+            "TAXBILLID": f"1000{oid}",
+            "PARCELID": f"4100{oid}",
+            "SITEADDRESS": f"{oid} MAIN ST, LA, 70119",
+            "OWNERNME1": f"OWNER {oid}",
+            "OWNERNME2": None,
+        }
+        for oid in (11, 12, 15, 20, 21)
+    }
+    asked = []
+
+    def arc(url, params):
+        if not url.endswith("/query"):
+            return FakeResponse(url, 200, ARC_LAYER, "application/json")
+        if params.get("returnCountOnly"):
+            return FakeResponse(url, 200, json.dumps({"count": len(rows)}), "application/json")
+        if params.get("returnIdsOnly"):
+            return FakeResponse(
+                url,
+                200,
+                json.dumps({"objectIdFieldName": "OBJECTID", "objectIds": [21, 11, 15, 12, 20]}),
+                "application/json",
+            )
+        assert "resultOffset" not in params
+        asked.append((params["outFields"], params["where"]))
+        lo, hi = (int(x) for x in re.findall(r"OBJECTID [<>]= (\d+)", params["where"]))
+        feats = [
+            {"attributes": r, "geometry": {"x": -90.1, "y": 29.97}}
+            for oid, r in sorted(rows.items())
+            if lo <= oid <= hi
+        ]
+        return FakeResponse(url, 200, json.dumps({"features": feats}), "application/json")
+
+    monkeypatch.setitem(
+        config.ASSESSOR_SOURCES["orleans"],
+        "bulk_candidates",
+        [{**config.ASSESSOR_SOURCES["orleans"]["bulk_candidates"][0], "url": ARC, "page_size": 2}],
+    )
+    s = PoliteSession(session=fake_http({ARC: arc}), min_interval=0, sleep=lambda _: None)
+    summary = load_assessor.load_parish(con, "orleans", session=s, tax_year=2026)
+    assert summary["records"] == 5
+    assert [w for _, w in asked] == [
+        "(1=1) AND OBJECTID >= 11 AND OBJECTID <= 12",
+        "(1=1) AND OBJECTID >= 15 AND OBJECTID <= 20",
+        "(1=1) AND OBJECTID >= 21 AND OBJECTID <= 21",
+    ]
+    assert {f for o, _ in asked for f in o.split(",")} == {
+        "TAXBILLID",
+        "PARCELID",
+        "SITEADDRESS",
+        "OWNERNME1",
+        "OWNERNME2",
+    }
+    assert con.execute(
+        "SELECT count(*), count(DISTINCT owner_name) FROM assessor_parcels_raw"
+    ).fetchone() == (5, 5)

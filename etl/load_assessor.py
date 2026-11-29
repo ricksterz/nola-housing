@@ -76,13 +76,16 @@ class SourceUnavailable(RuntimeError):
 
     ``loaded`` names the parishes that loaded successfully in the same run, so the
     caller can rebuild the derived tables from what loaded instead of publishing
-    stale ones (see ``load``).
+    stale ones (see ``load``). ``gone`` is set when a source's server says it no longer exists
+    (moved or renamed, as the City's ParcelSearch did in Nov 2026): no later run will reach it,
+    so the caller fails at once instead of waiting for the data to go stale.
     """
 
-    def __init__(self, parish: str, message: str, loaded: tuple[str, ...] = ()):
+    def __init__(self, parish: str, message: str, loaded: tuple[str, ...] = (), gone: bool = False):
         super().__init__(message)
         self.parish = parish
         self.loaded = loaded
+        self.gone = gone
 
 
 def last_bulk_pull(con, parish: str) -> datetime | None:
@@ -140,6 +143,7 @@ def _fetch_bulk(cand: dict, probe, session, parish: str, fips: str, max_records:
             out_fields=cand.get("out_fields"),
             page_size=cand.get("page_size", 1000),
             resume_seconds=cand.get("resume_hours", 0) * 3600 or None,
+            page_by_id=cand.get("page_by_id", False),
         )
     else:
         records = bulk.fetch_socrata(
@@ -196,6 +200,8 @@ def load_parish(
     if not force_search_ui:
         candidates = src["bulk_candidates"]
         failures = []
+        unanswered = []
+        gone = False
         for cand, probe in zip(candidates, bulk.probe_candidates(candidates, session), strict=True):
             con.execute(
                 "INSERT INTO assessor_bulk_probes VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
@@ -212,6 +218,11 @@ def load_parish(
             )
             print(f"  [{parish}] bulk probe {probe.kind} {probe.url}: {'OK' if probe.ok else probe.reason}")
             if not probe.ok:
+                # A main source that doesn't answer is a failed pull, not a source to skip quietly:
+                # skipping it let the run "succeed" for weeks on the previous load.
+                if not cand.get("fallback_only"):
+                    unanswered.append(f"{probe.kind} {probe.url}: {probe.reason}")
+                    gone = gone or bulk.source_gone(probe.reason)
                 continue
             if cand.get("fallback_only") and _has_primary_bulk(con, parish, candidates):
                 print(f"  [{parish}] skipping fallback {probe.kind}: a fuller source is already loaded")
@@ -235,9 +246,21 @@ def load_parish(
             summary.update(source=kind, records=len(records))
             print(f"  [{parish}] loaded {len(records)} parcels from {probe.kind}")
             return summary
+        # A main source that didn't answer fails the run whenever there's a load to protect or no
+        # slower fallback to try (Orleans' search UI is off): keeping the old load silently let the
+        # run pass for weeks after the City moved its layer. With nothing loaded and a search UI to
+        # fall back on (a first Jefferson load), the fallback below runs instead.
+        if unanswered and (
+            src.get("search_ui", {}).get("disabled") or _has_primary_bulk(con, parish, candidates)
+        ):
+            failures = unanswered + failures
+        else:
+            gone = False
         if failures:
             raise SourceUnavailable(
-                parish, f"[{parish}] every bulk pull failed; keeping the previous load: {'; '.join(failures)}"
+                parish,
+                f"[{parish}] every bulk pull failed; keeping the previous load: {'; '.join(failures)}",
+                gone=gone,
             )
 
     # 2) Fallback: rate-limited batch pull of the public search UI, where the parish allows it.

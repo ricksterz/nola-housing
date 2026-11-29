@@ -34,6 +34,11 @@ from a database (`NOLA_DB_PATH=... python -m etl.export_static`), build with
   `homestead_exempt_val`.
 - The data jobs install exact versions from `requirements-jobs.txt`; don't add unpinned
   `pip install` lines to workflows that can push, publish or deploy.
+- Orleans owners come from the City's TaxParcel layer (`etl/config.py` ASSESSOR_SOURCES). It
+  also carries owners' mailing addresses: request named fields only (`out_fields`, paged by
+  object ID because offset paging rejects named fields), never `*`, or they land in the raw
+  cache. A main source that stops answering fails the refresh (at once when its server says the
+  service is gone), so a moved layer can't leave the site on an old pull unnoticed.
 
 ## Copy and display rules
 
