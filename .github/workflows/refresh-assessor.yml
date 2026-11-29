@@ -1,11 +1,13 @@
-name: Assessor Refresh (Jefferson annual, Orleans open rolls)
+name: Assessor Refresh (Jefferson monthly, Orleans twice weekly)
 
 # Cadence follows the parishes' assessment calendars, not the market feeds:
 #   Orleans    rolls open Jul 15 – Aug 15 (statutory exception). Daily runs
 #              across the window capture the preliminary values at open and the
 #              final values after close.
 #   Jefferson  annual. Rolls are open for inspection Aug 15 – Sep 15 and
-#              certified after; daily runs Aug 15 – Sep 30.
+#              certified after; daily runs Aug 15 – Sep 30. Monthly the rest of
+#              the year, so changes the Assessor publishes between rolls (sales,
+#              successions) reach the site within a month.
 # Each run first probes the official bulk options; only if none answers does
 # it batch-pull the public search UI under the per-run request budget
 # (ASSESSOR_MAX_REQUESTS_PER_RUN, ~3 s apart). Progress is checkpointed in
@@ -25,6 +27,8 @@ on:
     # older. While the data is recent, a run that finds the source down only warns (see
     # etl/refresh_assessor.py STALE_AFTER_DAYS).
     - cron: "0 7 * * 4"      # Thursdays 07:00 UTC
+    # Jefferson, all year: the Assessor's Parcel Ownership layer, monthly (about 75 quick queries).
+    - cron: "0 8 18 * *"     # the 18th, 08:00 UTC
   workflow_dispatch:
     inputs:
       parish:
@@ -103,6 +107,8 @@ jobs:
           ARGS=""
           if [ "$EVENT" = "schedule" ] && { [ "$SCHEDULE" = "0 7 * * 1" ] || [ "$SCHEDULE" = "0 7 * * 4" ]; }; then
             ARGS="--parish orleans"
+          elif [ "$EVENT" = "schedule" ] && [ "$SCHEDULE" = "0 8 18 * *" ]; then
+            ARGS="--parish jefferson"
           elif [ "$EVENT" = "schedule" ]; then
             ARGS="--auto"
           elif [ "$PARISH" != "both" ] && [ -n "$PARISH" ]; then
@@ -117,7 +123,7 @@ jobs:
         if: success() || steps.refresh.outputs.rebuilt == 'true'
         env:
           GITHUB_TOKEN: ${{ github.token }}
-          PARISH: ${{ (github.event.schedule == '0 7 * * 1' || github.event.schedule == '0 7 * * 4') && 'orleans weekly' || github.event_name == 'schedule' && 'scheduled' || github.event.inputs.parish }}
+          PARISH: ${{ (github.event.schedule == '0 7 * * 1' || github.event.schedule == '0 7 * * 4') && 'orleans weekly' || github.event.schedule == '0 8 18 * *' && 'jefferson monthly' || github.event_name == 'schedule' && 'scheduled' || github.event.inputs.parish }}
         run: python -m etl.db_store publish --before "$RUNNER_TEMP/before.duckdb" --notes "Assessor refresh ($PARISH)"
 
       - name: Save raw landing zone (also when the pull ran out of time)
@@ -133,7 +139,7 @@ jobs:
         if: failure() && steps.refresh.outcome == 'failure' && fromJSON(github.event.inputs.continuation || '0') < 2
         env:
           GH_TOKEN: ${{ github.token }}
-          PARISH: ${{ (github.event.schedule == '0 7 * * 1' || github.event.schedule == '0 7 * * 4') && 'orleans' || github.event.inputs.parish || 'both' }}
+          PARISH: ${{ (github.event.schedule == '0 7 * * 1' || github.event.schedule == '0 7 * * 4') && 'orleans' || github.event.schedule == '0 8 18 * *' && 'jefferson' || github.event.inputs.parish || 'both' }}
           CONTINUATION: ${{ github.event.inputs.continuation || '0' }}
         run: |
           # Only a pull that was getting somewhere: pages landed during this run.

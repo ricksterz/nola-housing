@@ -6,14 +6,14 @@ import pytest
 from etl import load_assessor, refresh_assessor
 
 
-def _db(path, days_old):
+def _db(path, days_old, parish="orleans"):
     con = duckdb.connect(str(path))
     con.execute(
         "CREATE TABLE assessor_parcels_raw (parish VARCHAR, source_kind VARCHAR, fetched_at TIMESTAMP)"
     )
     if days_old is not None:
         when = datetime.now(timezone.utc).replace(tzinfo=None) - timedelta(days=days_old)
-        con.execute("INSERT INTO assessor_parcels_raw VALUES ('orleans', 'bulk:arcgis', ?)", [when])
+        con.execute("INSERT INTO assessor_parcels_raw VALUES (?, 'bulk:arcgis', ?)", [parish, when])
     con.close()
 
 
@@ -104,6 +104,18 @@ def test_a_stale_failure_with_nothing_loaded_does_not_flag_publish(tmp_path, mon
     with pytest.raises(load_assessor.SourceUnavailable):
         refresh_assessor.main(["--db", str(tmp_path / "db.duckdb"), "--parish", "orleans"])
     assert not gh_output.exists()
+
+
+def test_jefferson_monthly_pull_tolerates_one_missed_month(tmp_path, monkeypatch, capsys):
+    _db(tmp_path / "db.duckdb", days_old=35, parish="jefferson")
+
+    def down(*args, **kwargs):
+        raise load_assessor.SourceUnavailable("jefferson", "[jefferson] every bulk pull failed")
+
+    monkeypatch.setattr(load_assessor, "load", down)
+    monkeypatch.setattr(refresh_assessor, "_rebuild", lambda con, path: None)
+    refresh_assessor.main(["--db", str(tmp_path / "db.duckdb"), "--parish", "jefferson"])
+    assert "::warning::" in capsys.readouterr().out  # 35 days: a warning, where Orleans would fail
 
 
 def test_a_source_gone_from_its_address_fails_at_once_even_with_recent_data(tmp_path, monkeypatch, capsys):

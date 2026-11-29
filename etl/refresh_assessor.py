@@ -30,8 +30,10 @@ def parishes_in_window(today: date | None = None) -> list[str]:
 
 
 # How old a parish's data may get while its source is down before the refresh fails loudly. The
-# Orleans pull runs Monday and Thursday, so three weeks is several missed attempts in a row.
+# Orleans pull runs Monday and Thursday, so three weeks is several missed attempts in a row;
+# Jefferson's runs monthly, so it gets a missed month and a half.
 STALE_AFTER_DAYS = 21
+STALE_AFTER_DAYS_BY_PARISH = {"jefferson": 45}
 
 
 def _rebuild(con: duckdb.DuckDBPyConnection, db_path: str) -> None:
@@ -86,7 +88,7 @@ def main(argv=None):
             # is how Orleans owners froze at Nov 14, 2026. Fail now so the run's email says so.
             print(f"::error::{e} The source is gone from its address; update etl/config.py ASSESSOR_SOURCES.")
             raise
-        if age is None or age > STALE_AFTER_DAYS:
+        if age is None or age > STALE_AFTER_DAYS_BY_PARISH.get(e.parish, STALE_AFTER_DAYS):
             raise
         if not e.loaded:
             # load() rebuilt the assessor tables before raising, and this run publishes: rebuild the
