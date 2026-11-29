@@ -643,18 +643,27 @@ function ParcelCard({ data, trend, theme, navigate, onPick, floodlensSummary }) 
           label: "Owner",
           value: p.owner_name ? ownerName(p.owner_name) : null,
           wide: true,
-          // An owner with other properties on the rolls links to all of them.
-          note: data.owner && (
-            <button
-              type="button"
-              className="link-button"
-              onClick={() => {
-                trackEvent(EVENTS.ownerLinkFromProperty);
-                navigate({ view: "ownership", owner: data.owner.slug, q: null, street: null });
-              }}
-            >
-              {`${data.owner.name} has ${(data.owner.count - 1).toLocaleString()} other propert${data.owner.count === 2 ? "y" : "ies"} on the rolls · See all`}
-            </button>
+          note: p.owner_name && (
+            <>
+              {/* How current the name is: the roll changes only once a sale or succession is
+                  recorded, so it can still name a former or late owner. */}
+              <span className="owner-asof">
+                {`${p.fetched_at ? `On the Assessor's roll as of ${fmt.date(p.fetched_at.slice(0, 10))}. ` : ""}The roll changes only once a sale or succession is recorded, so it can still name a former or late owner.`}
+              </span>
+              {/* An owner with other properties on the rolls links to all of them. */}
+              {data.owner && (
+                <button
+                  type="button"
+                  className="link-button"
+                  onClick={() => {
+                    trackEvent(EVENTS.ownerLinkFromProperty);
+                    navigate({ view: "ownership", owner: data.owner.slug, q: null, street: null });
+                  }}
+                >
+                  {`${data.owner.name} has ${(data.owner.count - 1).toLocaleString()} other propert${data.owner.count === 2 ? "y" : "ies"} on the rolls · See all`}
+                </button>
+              )}
+            </>
           ),
         },
         lastSale(p),
