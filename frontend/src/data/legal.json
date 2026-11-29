@@ -8,8 +8,7 @@
     "operator_full": "JCE Labs LLC, a Louisiana limited liability company",
     "contact": "hello@nolaatlas.com"
   },
-  "updated": "2026-11-23",
-  "copyright_year": 2026,
+  "updated": "2026-11-29",
   "terms": {
     "title": "Terms of Use",
     "intro": "NOLA Atlas (nolaatlas.com){operated_by} (\"we\"). By using the site, you agree to these terms.",
@@ -23,7 +22,7 @@
       {
         "heading": "Data can be wrong",
         "paragraphs": [
-          "Data is shown as its sources publish it, isn't verified, and can be out of date or wrong. Owner names come straight from the Assessors' rolls and may name a former owner. Nothing here proves who owns a property: the Clerk of Court's and the Assessor's records do. Send corrections to the Assessor."
+          "Data is shown as its sources publish it, isn't verified, and can be out of date or wrong. Owner names come from the Assessors' rolls (for Orleans, as the City's parcel layer publishes them) and may name a former or late owner. Nothing here proves who owns a property: the Clerk of Court's conveyance records do. Send corrections to the Assessor."
         ]
       },
       {
@@ -47,7 +46,7 @@
       {
         "heading": "Other sites and content",
         "paragraphs": [
-          "School Finder and FloodLens are separate sites {same_operator}. Data from other providers belongs to them, and we're not affiliated with them. The site's own design, text and code are © {owner}; you're welcome to link to it and quote it with credit."
+          "School Finder and FloodLens are separate sites {same_operator}. Data from other providers belongs to them, and we're not affiliated with them. You're welcome to link to the site and quote it with credit."
         ]
       },
       {
@@ -77,7 +76,7 @@
       {
         "heading": "Flood details",
         "paragraphs": [
-          "Opening a property report sends its map point to FloodLens (flood.nolaatlas.com), a flood-risk service {same_operator}, for its flood details. FloodLens keeps the point rounded to about a kilometer and your IP address only as a keyed hash."
+          "Opening a property report sends its map point to FloodLens (flood.nolaatlas.com), a flood-risk service {same_operator}, for its flood details. FloodLens logs each lookup with the point rounded to about a kilometer, the flood details it returned, your browser type, and your IP address only as a keyed hash."
         ]
       },
       {

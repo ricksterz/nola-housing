@@ -553,7 +553,7 @@ const OWNER_CAVEAT = "The owner is the name on the roll, not verified and not pr
 function sourceNote(p) {
   const pulled = p.fetched_at ? ` · pulled ${p.fetched_at.slice(0, 10)}` : "";
   if (p.parish === "orleans" && p.source_kind === "bulk:socrata")
-    return `Source: City of New Orleans open-data parcels (data.nola.gov): parcel number, address and lot${pulled}. Owners and tax bill numbers will be added from the City's parcel search layer, which is down right now. Assessed values aren't published, so none are shown for Orleans yet.`;
+    return `Source: City of New Orleans open-data parcels (data.nola.gov): parcel number, address and lot${pulled}. Owners and tax bill numbers come from the City's TaxParcel layer, which isn't answering right now; the next pull from it adds them. Assessed values aren't published, so none are shown for Orleans yet.`;
   if (p.parish === "orleans")
     return `Source: City of New Orleans parcel layer: owner, address and tax bill from the Assessor's roll${pulled}. The City doesn't publish assessed values, so none are shown for Orleans yet. ${OWNER_CAVEAT}`;
   const placed = p.zip_code ? " City and ZIP are placed from the parcel's location." : "";
