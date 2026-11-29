@@ -3,8 +3,8 @@ import { legal, legalValues } from "../lib/legal";
 const LEGAL = legalValues();
 
 const SOURCES = [
-  { name: "Jefferson Parish Assessor", href: "https://www.jpassessor.net/", desc: "Public parcel records: owner, assessed and market value, legal description" },
-  { name: "Orleans Parish Assessor", href: "https://nolaassessor.com/", desc: "Public parcel records: owner, assessed value, tax bill number" },
+  { name: "Jefferson Parish Assessor", href: "https://www.jpassessor.net/", desc: "Public parcel records: owner, assessed value, exemptions, last sale, legal description" },
+  { name: "Orleans Parish Assessor", href: "https://nolaassessor.com/", desc: "The roll's owners and tax bill numbers, as the City's parcel layer publishes them (no values yet)" },
   { name: "City of New Orleans", href: "https://data.nola.gov/", desc: "TaxParcel GIS layer (the Assessor's owners and tax bills) and address points, from gis.nola.gov and data.nola.gov" },
   { name: "FEMA", href: "https://www.fema.gov/flood-maps/national-flood-hazard-layer", desc: "National Flood Hazard Layer flood zones, and NFIP policy costs from OpenFEMA" },
   { name: "Redfin", href: "https://www.redfin.com/news/data-center/", desc: "County, metro and ZIP market statistics © Redfin, a national real estate brokerage" },
@@ -107,15 +107,17 @@ export default function Footer({ generated, sources, navigate }) {
           ))}
         </div>
         <p style={{ margin: "12px 0 0", color: "var(--text-dimmer)" }}>{TERMS}</p>
-        <p className="footer-operator">
-          {`© ${legal.copyright_year} ${LEGAL.owner}.${legal.operator_full ? ` NOLA Atlas is operated by ${legal.operator_full}.` : ""}`}
-          {legal.contact && (
-            <>
-              {" Contact: "}
-              <a href={`mailto:${legal.contact}`}>{legal.contact}</a>
-            </>
-          )}
-        </p>
+        {(legal.operator_full || legal.contact) && (
+          <p className="footer-operator">
+            {legal.operator_full && `NOLA Atlas is operated by ${legal.operator_full}.`}
+            {legal.contact && (
+              <>
+                {legal.operator_full ? " Contact: " : "Contact: "}
+                <a href={`mailto:${legal.contact}`}>{legal.contact}</a>
+              </>
+            )}
+          </p>
+        )}
       </div>
     </footer>
   );
