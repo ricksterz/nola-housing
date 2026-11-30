@@ -21,8 +21,8 @@ function SchoolRow({ s, zip }) {
   return (
     <li className="school-row">
       <div className="school-main">
-        <a href={schoolLink(s, zip)} target="_blank" rel="noreferrer" onClick={() => trackEvent(EVENTS.openSchools)}>
-          {s.name} ↗
+        <a href={schoolLink(s, zip)} onClick={() => trackEvent(EVENTS.openSchools)}>
+          {s.name}
         </a>
         <span className="school-facts">{facts.join(" · ")}</span>
       </div>
@@ -51,8 +51,8 @@ export default function NearbySchools({ p }) {
   const zip = p.zip_code;
   const all = schoolsForZipLink(zip);
   const allLink = (
-    <a href={all} target="_blank" rel="noreferrer" onClick={() => trackEvent(EVENTS.openSchools)}>
-      {zip ? `Every school near ${zip}, with your chances and key dates ↗` : "Open School Finder ↗"}
+    <a href={all} onClick={() => trackEvent(EVENTS.openSchools)}>
+      {zip ? `Every school near ${zip}, with your chances and key dates →` : "Open School Finder →"}
     </a>
   );
   if (!schools) {

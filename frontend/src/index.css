@@ -106,6 +106,8 @@ a { color: var(--blue); }
 @media (max-width: 1080px) { .topbar-tools .source-chips { display: none; } }
 @media (max-width: 760px) { .brand-tag { display: none; } .btn-row.nav-tabs:not(.nav-tabs--sub) { gap: 6px; } .nav-tabs:not(.nav-tabs--sub) .btn { padding: 8px 12px; } }
 @media (max-width: 480px) { .snapshot-badge { display: none; } }
+/* Home, Address, Market, Schools and Flood on one row at phone width (Saved wraps when shown). */
+@media (max-width: 420px) { .btn-row.nav-tabs:not(.nav-tabs--sub) { gap: 4px; } .nav-tabs:not(.nav-tabs--sub) .btn { padding: 8px 7px; } }
 .snapshot-badge { font-size: 11px; font-weight: 500; color: var(--text-dim); border: 1px solid var(--border); background: var(--panel); border-radius: 999px; padding: 4px 12px; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .theme-toggle { appearance: none; display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: 999px; border: 1px solid var(--border); background: var(--panel); color: var(--text-dim); cursor: pointer; transition: border-color 0.15s ease, color 0.15s ease; }
 .theme-toggle:hover { border-color: var(--text-dimmer); color: var(--text); }
@@ -160,7 +162,7 @@ a { color: var(--blue); }
 
 /* ---------- Buttons & tabs ---------- */
 .btn-row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; align-items: center; }
-.btn { appearance: none; background: var(--panel); border: 1px solid var(--border); color: var(--text-dim); border-radius: 999px; padding: 7px 16px; font-size: 13px; font-family: var(--sans); font-weight: 550; cursor: pointer; transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease; white-space: nowrap; font-variant-numeric: tabular-nums; display: inline-flex; align-items: center; gap: 7px; }
+.btn { appearance: none; background: var(--panel); border: 1px solid var(--border); color: var(--text-dim); border-radius: 999px; padding: 7px 16px; font-size: 13px; line-height: normal; font-family: var(--sans); font-weight: 550; cursor: pointer; transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease; white-space: nowrap; font-variant-numeric: tabular-nums; display: inline-flex; align-items: center; gap: 7px; }
 a.btn { text-decoration: none; }
 .btn:hover { border-color: var(--text-dimmer); color: var(--text-bright); }
 .btn.is-active { background: color-mix(in srgb, var(--active-color, var(--gold)) 13%, var(--panel)); border-color: color-mix(in srgb, var(--active-color, var(--gold)) 45%, transparent); color: var(--active-color, var(--gold)); font-weight: 650; }

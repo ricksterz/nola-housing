@@ -98,8 +98,8 @@ export default function FloodLensDetails({ p, notes }) {
   }
 
   const open = (
-    <a href={link} target="_blank" rel="noreferrer" onClick={() => trackEvent(EVENTS.openFloodLens)}>
-      Full report in FloodLens ↗
+    <a href={link} onClick={() => trackEvent(EVENTS.openFloodLens)}>
+      Full report in FloodLens →
     </a>
   );
 

@@ -100,6 +100,15 @@ from a database (`NOLA_DB_PATH=... python -m etl.export_static`), build with
 - The link-preview Worker is not deployed by CI: run `npx wrangler deploy` in
   `cloudflare/link-previews` after changing it.
 
+## Navigation across the three sites
+
+- The main nav is Home · Address · Market · Schools · Flood (+ Saved). Schools and Flood, and
+  every other link to School Finder or FloodLens, open in the same tab with no ↗ (↗ marks a link
+  that leaves for someone else's site in a new tab).
+- FloodLens and School Finder each carry a thin NOLA Atlas bar at the top with the same labels
+  and order (NOLA Atlas · Address · Market · Schools · Flood, the current site highlighted), so
+  every page has a way back here. Change the labels in all three repos together.
+
 ## Accessibility
 
 Text colors meet WCAG AA (4.5:1) on every surface in both themes; check new color tokens
