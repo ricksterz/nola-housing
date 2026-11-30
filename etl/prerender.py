@@ -729,8 +729,8 @@ def legal_pages(legal: dict) -> list[Page]:
             )
         if legal.get("contact"):
             body += (
-                f"<h2>Contact</h2><p>{esc(legal.get('operator_full') or 'NOLA Atlas')}. "
-                f'<a href="mailto:{esc(legal["contact"])}">{esc(legal["contact"])}</a></p>'
+                f"<h2>Contact</h2><p>{esc(legal.get('operator_full') or 'NOLA Atlas')}. Questions about these "
+                f'terms or this policy: <a href="mailto:{esc(legal["contact"])}">{esc(legal["contact"])}</a>.</p>'
             )
         pages.append(Page(path, f"{doc['title']} · NOLA Atlas", description, body))
     return pages

@@ -97,6 +97,18 @@ export default function Footer({ generated, sources, navigate }) {
           <a href="https://www.fema.gov/openfema-data-page/fima-nfip-redacted-policies-v2" target="_blank" rel="noreferrer">FIMA NFIP Redacted Policies v2</a>{" "}
           dataset (www.fema.gov/api/open/v2/FimaNfipPolicies){femaDay && <>, retrieved {femaDay}</>}.
         </p>
+        {legal.contact && (
+          <>
+            <div className="footer-heading">Contact</div>
+            <p style={{ margin: "0 0 14px" }}>
+              Questions, feedback or something broken: <a href={`mailto:${legal.contact}`}>{legal.contact}</a>. To
+              correct an owner name or a value, contact the{" "}
+              <a href="https://www.jpassessor.net/" target="_blank" rel="noreferrer">Jefferson</a> or{" "}
+              <a href="https://nolaassessor.com/" target="_blank" rel="noreferrer">Orleans</a> Parish Assessor&apos;s
+              office: the record is theirs, and this site shows the change after its next pull.
+            </p>
+          </>
+        )}
         <div className="footer-sources">
           {SOURCES.map(({ name, href, desc }) => (
             <span key={name}>
@@ -107,17 +119,7 @@ export default function Footer({ generated, sources, navigate }) {
           ))}
         </div>
         <p style={{ margin: "12px 0 0", color: "var(--text-dimmer)" }}>{TERMS}</p>
-        {(legal.operator_full || legal.contact) && (
-          <p className="footer-operator">
-            {legal.operator_full && `NOLA Atlas is operated by ${legal.operator_full}.`}
-            {legal.contact && (
-              <>
-                {legal.operator_full ? " Contact: " : "Contact: "}
-                <a href={`mailto:${legal.contact}`}>{legal.contact}</a>
-              </>
-            )}
-          </p>
-        )}
+        {legal.operator_full && <p className="footer-operator">{`NOLA Atlas is operated by ${legal.operator_full}.`}</p>}
       </div>
     </footer>
   );
