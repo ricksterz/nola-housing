@@ -101,7 +101,7 @@ export default function Footer({ generated, sources, navigate }) {
           <>
             <div className="footer-heading">Contact</div>
             <p style={{ margin: "0 0 14px" }}>
-              Questions, feedback or something broken: <a href={`mailto:${legal.contact}`}>{legal.contact}</a>. To
+              Questions, ideas, feedback or something that looks wrong: <a href={`mailto:${legal.contact}`}>{legal.contact}</a>. To
               correct an owner name or a value, contact the{" "}
               <a href="https://www.jpassessor.net/" target="_blank" rel="noreferrer">Jefferson</a> or{" "}
               <a href="https://nolaassessor.com/" target="_blank" rel="noreferrer">Orleans</a> Parish Assessor&apos;s
