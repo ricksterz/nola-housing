@@ -1,6 +1,6 @@
 // Who operates the site, and the Terms of Use and Privacy Policy text (data/legal.json). Until the
-// LLC is registered, operator and contact are null and the text names the site itself; filling in
-// those fields in legal.json changes every page at once. etl/prerender.py fills the same
+// LLC is registered, operator and operator_full are null and the text names the site itself; filling
+// in those fields in legal.json changes every page at once. contact is the site's email. etl/prerender.py fills the same
 // placeholders the same way (legal_fill): keep the two in step.
 import legal from "../data/legal.json" with { type: "json" };
 

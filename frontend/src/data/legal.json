@@ -1,14 +1,14 @@
 {
-  "_about": "Who operates the site, and the Terms of Use and Privacy Policy text. Read by the app (lib/legal.js) and by etl/prerender.py, so both show the same words. Placeholders: {operated_by}, {owner}, {parties}, {same_operator} (filled from operator and operator_full; see lib/legal.js legalFill). Until the LLC is registered, operator and contact are null and the pages say 'an independent project based in Louisiana'. A draft for review by a Louisiana attorney.",
+  "_about": "Who operates the site, and the Terms of Use and Privacy Policy text. Read by the app (lib/legal.js) and by etl/prerender.py, so both show the same words. Placeholders: {operated_by}, {owner}, {parties}, {same_operator} (filled from operator and operator_full; see lib/legal.js legalFill). Until the LLC is registered, operator and operator_full are null and the pages say 'an independent project based in Louisiana'; contact is the site's email (Cloudflare Email Routing). A draft for review by a Louisiana attorney.",
   "operator": null,
   "operator_full": null,
-  "contact": null,
+  "contact": "hello@nolaatlas.com",
   "when_registered": {
     "operator": "JCE Labs LLC",
     "operator_full": "JCE Labs LLC, a Louisiana limited liability company",
     "contact": "hello@nolaatlas.com"
   },
-  "updated": "2026-11-29",
+  "updated": "2026-11-30",
   "terms": {
     "title": "Terms of Use",
     "intro": "NOLA Atlas (nolaatlas.com){operated_by} (\"we\"). By using the site, you agree to these terms.",
@@ -95,6 +95,12 @@
         "heading": "Hosting",
         "paragraphs": [
           "GitHub Pages and Cloudflare deliver the site and see your IP address, under their own privacy policies. We keep no visit logs of our own."
+        ]
+      },
+      {
+        "heading": "Email",
+        "paragraphs": [
+          "If you email us, Cloudflare forwards the message to our inbox, which Google hosts. We use your address and message only to reply, and never add you to a list or share them."
         ]
       },
       {

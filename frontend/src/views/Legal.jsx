@@ -24,8 +24,9 @@ export default function Legal({ doc }) {
         <section>
           <h3>Contact</h3>
           <p className="text-block">
-            {`${legal.operator_full || "NOLA Atlas"}. Questions about these terms or this policy: `}
-            <a href={`mailto:${legal.contact}`}>{legal.contact}</a>.
+            {`${legal.operator_full ? `${legal.operator_full}. ` : ""}Questions, ideas, feedback or something that looks wrong: `}
+            <a href={`mailto:${legal.contact}`}>{legal.contact}</a>. To correct an owner name or a value, contact the
+            Parish Assessor&apos;s office: the record is theirs.
           </p>
         </section>
       )}

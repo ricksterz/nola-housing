@@ -74,8 +74,9 @@ from a database (`NOLA_DB_PATH=... python -m etl.export_static`), build with
   `frontend/src/data/legal.json`, read by the app (`lib/legal.js`) and `etl/prerender.py`
   (/terms/, /privacy/). Placeholders (`{operated_by}`, `{owner}`, `{parties}`, `{same_operator}`)
   are filled the same way in both (`legalFill`, `legal_fill`).
-- `operator`, `operator_full` and `contact` stay null until the LLC is registered and the address
-  receives mail; `when_registered` holds the values to copy in. Bump `updated` with any wording
+- `operator` and `operator_full` stay null until the LLC is registered; `when_registered` holds the
+  values to copy in. `contact` (hello@nolaatlas.com, Cloudflare Email Routing to the operator's
+  inbox) shows in the footer's Contact section and on /terms/ and /privacy/. Bump `updated` with any wording
   change. When the site starts sending or storing something new, update the Privacy Policy too.
 
 ## Watchlist sync Worker

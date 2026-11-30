@@ -729,8 +729,11 @@ def legal_pages(legal: dict) -> list[Page]:
             )
         if legal.get("contact"):
             body += (
-                f"<h2>Contact</h2><p>{esc(legal.get('operator_full') or 'NOLA Atlas')}. "
-                f'<a href="mailto:{esc(legal["contact"])}">{esc(legal["contact"])}</a></p>'
+                "<h2>Contact</h2><p>"
+                + (f"{esc(legal['operator_full'])}. " if legal.get("operator_full") else "")
+                + "Questions, ideas, feedback or something that looks wrong: "
+                + f'<a href="mailto:{esc(legal["contact"])}">{esc(legal["contact"])}</a>. To correct an owner '
+                + "name or a value, contact the Parish Assessor&#x27;s office: the record is theirs.</p>"
             )
         pages.append(Page(path, f"{doc['title']} · NOLA Atlas", description, body))
     return pages
