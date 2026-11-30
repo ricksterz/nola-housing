@@ -473,7 +473,7 @@ function floodLensMethod(summary) {
   return (
     <p>
       {`Census tract flag: tested before the results were known, FloodLens ${pre.model.replace("FloodLens ", "")} found a claim rate ${pre.top_vs_bottom.toFixed(1)} times as high in its top fifth of high-risk-zone tracts as in its bottom fifth (${pre.claims.toLocaleString()} claims, ${pre.window}); rechecked monthly, latest ${summary.rates.top_vs_bottom.toFixed(1)} times. An area measure from census tracts, not a rating of this house. `}
-      <a href="https://flood.nolaatlas.com/about.html" target="_blank" rel="noreferrer">How it was tested ↗</a>
+      <a href="https://flood.nolaatlas.com/about.html">How it was tested →</a>
     </p>
   );
 }
@@ -508,8 +508,8 @@ function FloodZone({ p, floodlens, floodlensSummary }) {
           {p.full_address && (
             <div className="method-note" style={{ marginTop: 6 }}>
               Drainage, levees and storm surge for this address:{" "}
-              <a href={floodLensLink(p.full_address)} target="_blank" rel="noreferrer" onClick={() => trackEvent(EVENTS.openFloodLens)}>
-                open it in FloodLens ↗
+              <a href={floodLensLink(p.full_address)} onClick={() => trackEvent(EVENTS.openFloodLens)}>
+                open it in FloodLens →
               </a>{" "}
               FloodLens runs on a free host and can take up to a minute to wake on a first visit.
             </div>

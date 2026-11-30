@@ -35,7 +35,9 @@ const VIEWS = [
   ["terms", "Terms of Use"],
   ["privacy", "Privacy Policy"],
 ];
-// The main bar is the four things a reader comes for: an address, the market, schools, flood.
+// The main bar is home and the four things a reader comes for: an address, the market, schools,
+// flood. Schools and Flood are the sister sites, opened in this tab: each carries a NOLA Atlas bar
+// back here, so the browser's Back button and that bar both return.
 // The market's own tabs ride in a second row while one of them is open. AI & Power and About
 // stay one click away, from the home page's topic cards, a property's utilities row and the
 // footer, instead of competing in the main bar.
@@ -181,6 +183,9 @@ export default function App() {
       </header>
       <main id="main" className="container app-main" tabIndex={-1}>
         <nav className="btn-row nav-tabs" aria-label="Main navigation">
+          <a className={`btn${view === "home" ? " is-active" : ""}`} href="/" onClick={goHome} aria-current={view === "home" ? "page" : undefined}>
+            Home
+          </a>
           <button
             className={`btn${view === "property" ? " is-active" : ""}`}
             onClick={() => navigate({ view: "property", owner: null, geo: null })}
@@ -195,13 +200,13 @@ export default function App() {
           >
             Market
           </button>
-          <a className="btn" href={SCHOOLS_URL} target="_blank" rel="noreferrer" onClick={() => trackEvent(EVENTS.openSchools)}>
-            Schools ↗
+          <a className="btn" href={SCHOOLS_URL} onClick={() => trackEvent(EVENTS.openSchools)}>
+            Schools
           </a>
-          <a className="btn" href={FLOODLENS_URL} target="_blank" rel="noreferrer" onClick={() => trackEvent(EVENTS.openFloodLens)} title="FloodLens runs on a free host and can take up to a minute to wake on a first visit">
-            Flood ↗
+          <a className="btn" href={FLOODLENS_URL} onClick={() => trackEvent(EVENTS.openFloodLens)} title="FloodLens runs on a free host and can take up to a minute to wake on a first visit">
+            Flood
           </a>
-          {/* Only once something is saved (or the page is open), so the bar stays the four things a
+          {/* Only once something is saved (or the page is open), so the bar stays home and the four things a
               reader comes for until they've used it. */}
           {(saved > 0 || view === "watchlist") && (
             <button

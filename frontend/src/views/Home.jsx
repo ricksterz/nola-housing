@@ -73,7 +73,6 @@ function PathCard({ path, navigate }) {
       className={`path path--${path.id}`}
       href={path.href}
       onClick={onClick}
-      {...(external ? { target: "_blank", rel: "noreferrer" } : {})}
       aria-labelledby={`path-${path.id}`}
     >
       <div className="path-art">
@@ -90,8 +89,7 @@ function PathCard({ path, navigate }) {
         </h2>
         <p className="path-text">{path.text}</p>
         <span className="path-cta">
-          {path.cta} <span className="path-arrow" aria-hidden="true">{external ? "↗" : "→"}</span>
-          {external && <span className="sr-only"> (opens in a new tab)</span>}
+          {path.cta} <span className="path-arrow" aria-hidden="true">→</span>
         </span>
         {path.note && <span className="path-note">{path.note}</span>}
       </div>
