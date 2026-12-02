@@ -7,7 +7,9 @@
 
 const PARISH_SLUG = { 22051: "jefferson", 22071: "orleans" };
 const SLUG_PARISH = { jefferson: "22051", orleans: "22071" };
-const TAB_PATHS = new Set(["scorecard", "compare", "macro", "property", "ownership", "power", "about", "watchlist", "terms", "privacy"]);
+// "atlas" is a client-only prototype. etl/prerender.py does not pre-build it; an unknown path
+// still opens the app shell (404.html) and this route then draws /atlas/.
+const TAB_PATHS = new Set(["scorecard", "compare", "macro", "property", "ownership", "power", "about", "watchlist", "terms", "privacy", "atlas"]);
 // Tabs that show one area; elsewhere the area isn't part of the page, so it's left off.
 const AREA_VIEWS = new Set(["overview", "ownership"]);
 
