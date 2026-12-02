@@ -63,9 +63,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 350
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - uses: actions/setup-python@v7
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.12"
 
@@ -78,7 +78,7 @@ jobs:
           cp etl/nola_housing.duckdb "$RUNNER_TEMP/before.duckdb"
 
       - name: Restore raw landing zone (HTML/JSON payloads from earlier runs)
-        uses: actions/cache/restore@v6
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: etl/raw
           key: assessor-raw-${{ github.run_id }}
@@ -128,7 +128,7 @@ jobs:
 
       - name: Save raw landing zone (also when the pull ran out of time)
         if: always()
-        uses: actions/cache/save@v6
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: etl/raw
           key: assessor-raw-${{ github.run_id }}-${{ github.run_attempt }}
