@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useState } from "react";
 import { getMacroSnapshot, getMeta, getScorecard, IS_STATIC } from "./api";
 import ErrorBoundary from "./components/ErrorBoundary";
 import { EVENTS, trackEvent, trackView } from "./lib/metrics";
@@ -21,6 +21,8 @@ import Legal from "./views/Legal";
 import { useWatchlist } from "./lib/watchlist";
 import { startSync } from "./lib/sync";
 
+const Atlas = lazy(() => import("./views/Atlas.jsx"));
+
 const VIEWS = [
   ["home", "Home"],
   ["overview", "Market Overview"],
@@ -34,6 +36,7 @@ const VIEWS = [
   ["watchlist", "Watchlist"],
   ["terms", "Terms of Use"],
   ["privacy", "Privacy Policy"],
+  ["atlas", "Atlas"],
 ];
 // The main bar is home and the four things a reader comes for: an address, the market, schools,
 // flood. Schools and Flood are the sister sites, opened in this tab: each carries a NOLA Atlas bar
@@ -75,6 +78,7 @@ function pageMeta(view, url, geos) {
     watchlist: "Your watchlist",
     terms: "Terms of Use",
     privacy: "Privacy Policy",
+    atlas: "Atlas",
   };
   const canonicalGeo = view === "overview" || (view === "ownership" && !url.owner) ? url.geo : undefined;
   const path = pathFromParams({ view, geo: canonicalGeo }) || pathFromParams({ view }) || "/"; // no query: just the tab or area
@@ -120,6 +124,8 @@ export default function App() {
 
   useEffect(() => {
     startSync(); // only does anything once the reader has turned watchlist sync on
+    // The atlas is a self-contained prototype. Landing on it doesn't pull the market snapshot.
+    if (paramsFromPath(window.location.pathname).view === "atlas") return;
     getMeta().then(setMeta);
     getMacroSnapshot().then(setMacro);
     getScorecard()
@@ -157,6 +163,18 @@ export default function App() {
     () => ({ theme, meta, geos, macro, scorecard, navigate, url }),
     [theme, meta, geos, macro, scorecard, url]
   );
+
+  if (view === "atlas") {
+    return (
+      <div className="app-shell">
+        <ErrorBoundary resetKey="atlas">
+          <Suspense fallback={<AtlasBoot />}>
+            <Atlas />
+          </Suspense>
+        </ErrorBoundary>
+      </div>
+    );
+  }
 
   return (
     <div className="app-shell">
@@ -250,6 +268,14 @@ export default function App() {
         </ErrorBoundary>
       </main>
       <Footer generated={meta?.generated} sources={meta?.sources} navigate={navigate} />
+    </div>
+  );
+}
+
+function AtlasBoot() {
+  return (
+    <div style={{ position: "fixed", inset: 0, background: "#07090f", color: "#e7eef8", display: "grid", placeItems: "center" }}>
+      <p style={{ margin: 0, letterSpacing: "0.14em", textTransform: "uppercase", fontSize: 12 }}>Centering</p>
     </div>
   );
 }

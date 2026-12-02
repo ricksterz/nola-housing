@@ -10,12 +10,16 @@ test("paths the deploy pre-builds (etl/prerender.py) read back as views and area
   assert.deepEqual(paramsFromPath("/ownership/orleans/"), { view: "ownership", geo: "county:22071" });
   assert.deepEqual(paramsFromPath("/scorecard/"), { view: "scorecard" });
   assert.deepEqual(paramsFromPath("/property"), { view: "property" });
+  assert.deepEqual(paramsFromPath("/atlas/"), { view: "atlas" });
+  assert.equal(pathFromParams({ view: "atlas" }), "/atlas/");
+  assert.equal(pathFromParams(paramsFromPath("/atlas/")), "/atlas/");
 });
 
 test("unknown paths are the hub, never a guess", () => {
   assert.deepEqual(paramsFromPath("/market/st-tammany/"), {});
   assert.deepEqual(paramsFromPath("/scorecard/extra/"), {});
   assert.deepEqual(paramsFromPath("/nope/"), {});
+  assert.deepEqual(paramsFromPath("/atlas/extra/"), {});
   assert.deepEqual(paramsFromPath(""), {});
 });
 
