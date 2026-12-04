@@ -2,11 +2,38 @@
    loaded after a client-side visit, cannot restyle the rest of the site. Palette from the
    Meridian globe: night #07090f, gold #e8b15a, ice #7eb8ff, mist #e7eef8. */
 
+/* The NOLA Atlas bar: the same links, in the same order, as FloodLens's and School Finder's bars
+   (CLAUDE.md "Navigation across the three sites"). The 3D stage fills the window below it. */
+.atlas-bar {
+  position: fixed;
+  z-index: 10;
+  top: 0;
+  left: 0;
+  right: 0;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  height: 36px;
+  padding: 0 16px;
+  background: #020617;
+  border-bottom: 1px solid #1e293b;
+  font-family: Inter, system-ui, "Segoe UI", Roboto, sans-serif;
+  font-size: 13px;
+  white-space: nowrap;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.atlas-bar a { color: #94a3b8; text-decoration: none; }
+.atlas-bar a:hover { color: #e2e8f0; }
+.atlas-bar a:focus-visible { outline: 2px solid #e8b15a; outline-offset: 2px; border-radius: 3px; }
+.atlas-bar .atlas-bar-home { color: #e2e8f0; font-weight: 700; margin-right: auto; }
+@media (max-width: 400px) { .atlas-bar { gap: 11px; padding: 0 12px; } }
+
 .atlas-stage {
   position: fixed;
-  inset: 0;
+  inset: 36px 0 0 0;
   width: 100vw;
-  height: 100dvh;
+  height: calc(100dvh - 36px);
   z-index: 1;
   background: #07090f;
   color: #e7eef8;
@@ -89,17 +116,8 @@
   font-weight: 700;
   letter-spacing: -0.03em;
   line-height: 1;
-}
-
-.atlas-brand a {
-  pointer-events: auto;
   color: #e7eef8;
-  text-decoration: none;
   text-shadow: 0 1px 2px #07090f, 0 0 16px #07090f;
-}
-
-.atlas-brand a:hover {
-  color: #e8b15a;
 }
 
 .atlas-tag {

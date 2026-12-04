@@ -5,7 +5,6 @@
 import {
   CITY_CAMERA,
   GLOBE_CAMERA,
-  LEVEES,
   MOTION,
   PLACES,
   STYLE_URL,
@@ -173,33 +172,6 @@ export async function mountAtlas(container, bridge, { tractsUrl, reducedMotion }
     if (!map.getLayer("atlas-river-glow")) map.addLayer(riverGlow, before);
     if (!map.getLayer("atlas-river")) map.addLayer(river, before);
     if (!map.getLayer("atlas-buildings")) map.addLayer(buildingExtrusionLayer(source), before);
-    if (!map.getLayer("atlas-levees")) {
-      map.addSource("atlas-levees", { type: "geojson", data: LEVEES });
-      map.addLayer(
-        {
-          id: "atlas-levees",
-          type: "line",
-          source: "atlas-levees",
-          minzoom: 10,
-          paint: { "line-color": "#e8b15a", "line-width": 1.5, "line-dasharray": [1.4, 1.5], "line-opacity": 0.8 },
-        },
-        before,
-      );
-      map.addLayer({
-        id: "atlas-levee-labels",
-        type: "symbol",
-        source: "atlas-levees",
-        minzoom: 11,
-        layout: {
-          "symbol-placement": "line",
-          "text-field": ["concat", ["get", "name"], " · schematic"],
-          "text-font": ["Noto Sans Regular"],
-          "text-size": 11,
-          "symbol-spacing": 420,
-        },
-        paint: { "text-color": "#e8b15a", "text-halo-color": "#07090f", "text-halo-width": 1.2 },
-      });
-    }
   }
 
   function addFlood(data) {
