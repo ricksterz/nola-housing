@@ -156,52 +156,6 @@ export const PLACES = [
   },
 ];
 
-// Schematic, not a survey: the named canals and the two levees that hold the bowl.
-// The river itself is the basemap's water, plus a glow on the Mississippi centerline.
-export const LEVEES = {
-  type: "FeatureCollection",
-  features: [
-    line("River levee", [
-      [-90.14, 29.922],
-      [-90.11, 29.918],
-      [-90.085, 29.923],
-      [-90.065, 29.94],
-      [-90.062, 29.958],
-      [-90.045, 29.966],
-      [-90.028, 29.962],
-      [-90.005, 29.952],
-      [-89.985, 29.942],
-    ]),
-    line("Lakefront levee", [
-      [-90.14, 30.018],
-      [-90.11, 30.026],
-      [-90.07, 30.031],
-      [-90.03, 30.03],
-      [-89.99, 30.02],
-    ]),
-    line("17th Street Canal", [
-      [-90.12, 29.982],
-      [-90.122, 30.008],
-      [-90.123, 30.026],
-    ]),
-    line("London Avenue Canal", [
-      [-90.073, 29.986],
-      [-90.07, 30.01],
-      [-90.069, 30.028],
-    ]),
-    line("Industrial Canal", [
-      [-90.023, 29.961],
-      [-90.027, 29.99],
-      [-90.03, 30.016],
-      [-90.033, 30.03],
-    ]),
-  ],
-};
-
-function line(name, coordinates) {
-  return { type: "Feature", properties: { name }, geometry: { type: "LineString", coordinates } };
-}
-
 // Within-A quintiles from etl/data/floodlens_tracts.geojson. 5 is the top fifth.
 // Ice to gold so the layer belongs to the night palette.
 export const QUINTILE_COLOR = {

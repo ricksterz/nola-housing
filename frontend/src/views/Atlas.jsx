@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import tractsUrl from "../../../etl/data/floodlens_tracts.geojson?url";
 import { mountAtlas } from "../atlas/mountAtlas.js";
+import { FLOODLENS_URL, SCHOOLS_URL } from "../lib/links.js";
 import "../atlas/atlas.css";
 import {
   CITY_CARD,
@@ -134,6 +135,15 @@ export default function Atlas() {
   const hint = webgl ? (selectedId ? `${HINT} · esc for the city` : HINT) : "This browser can't draw the 3D map. The places still open here.";
 
   return (
+    <>
+    {/* The same bar as FloodLens and School Finder: the way back to the rest of the site. */}
+    <nav className="atlas-bar" aria-label="NOLA Atlas sites">
+      <a className="atlas-bar-home" href="/">NOLA Atlas</a>
+      <a href="/property/">Address</a>
+      <a href="/market/">Market</a>
+      <a href={SCHOOLS_URL}>Schools</a>
+      <a href={FLOODLENS_URL}>Flood</a>
+    </nav>
     <main className="atlas-stage" data-globe={far && webgl ? "true" : "false"}>
       <a className="skip-link" href="#atlas-places">Skip to places</a>
       <div className="atlas-scene">
@@ -149,9 +159,7 @@ export default function Atlas() {
         <div className="atlas-brand-block">
           <div className="atlas-brand-row">
             <Compass />
-            <h1 className="atlas-brand">
-              <a href="/" title="Home">NOLA Atlas</a>
-            </h1>
+            <h1 className="atlas-brand">3D Atlas</h1>
           </div>
           <p className="atlas-tag">A living atlas of the city</p>
         </div>
@@ -202,13 +210,14 @@ export default function Atlas() {
         </div>
       </aside>
     </main>
+    </>
   );
 }
 
 function FloodLegend({ on, state, disabled, onToggle }) {
   const note = state === "error"
     ? "Flood tracts didn't load. The score is a FloodLens model estimate for FEMA A zones only."
-    : "Model estimate, FEMA A zones only. Height is exaggerated, not water depth. Gold lines are a schematic of the levees and outfall canals, not a survey.";
+    : "Model estimate, FEMA A zones only. Height is exaggerated, not water depth.";
   return (
     <div className="atlas-legend">
       <div className="atlas-legend-row">

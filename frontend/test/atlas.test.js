@@ -6,7 +6,6 @@ import {
   CITY_CAMERA,
   FLOOD_HEIGHT_STOPS,
   GLOBE_CAMERA,
-  LEVEES,
   METRO_BOUNDS,
   MODE_LABEL,
   MOTION,
@@ -49,17 +48,6 @@ test("the city camera sits over the crescent and the globe camera starts out in 
   assert.ok(lng < METRO_BOUNDS.east && lng > -100);
   assert.ok(lat < METRO_BOUNDS.south);
   assert.ok(GLOBE_CAMERA.zoom < 4);
-});
-
-test("levee lines are labeled and stay inside the metro", () => {
-  const names = LEVEES.features.map((feature) => feature.properties.name);
-  for (const name of ["River levee", "Lakefront levee", "17th Street Canal", "London Avenue Canal", "Industrial Canal"]) {
-    assert.ok(names.includes(name), name);
-  }
-  for (const feature of LEVEES.features) {
-    assert.equal(feature.geometry.type, "LineString");
-    for (const [lng, lat] of feature.geometry.coordinates) assert.ok(inMetro(lng, lat), feature.properties.name);
-  }
 });
 
 test("arrow keys wrap the list and treat the overview as before the first place", () => {
