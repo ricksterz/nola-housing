@@ -7,9 +7,13 @@
 
 const PARISH_SLUG = { 22051: "jefferson", 22071: "orleans" };
 const SLUG_PARISH = { jefferson: "22051", orleans: "22071" };
-// "atlas" is a client-only prototype. etl/prerender.py does not pre-build it; an unknown path
-// still opens the app shell (404.html) and this route then draws /atlas/.
+// "atlas" (the 3D view) is a client-only prototype. etl/prerender.py does not pre-build it; an
+// unknown path still opens the app shell (404.html) and this route then draws it.
 const TAB_PATHS = new Set(["scorecard", "compare", "macro", "property", "ownership", "power", "about", "watchlist", "terms", "privacy", "atlas"]);
+// A tab whose address isn't its name: the 3D view lives at /3d/, like FloodLens's flood.nolaatlas.com/3d.
+const VIEW_PATH = { atlas: "3d" };
+// Addresses that open a tab: its own path, plus /atlas/, where the 3D view first lived.
+const PATH_VIEW = { "3d": "atlas", atlas: "atlas" };
 // Tabs that show one area; elsewhere the area isn't part of the page, so it's left off.
 const AREA_VIEWS = new Set(["overview", "ownership"]);
 
@@ -37,7 +41,17 @@ export function paramsFromPath(pathname) {
     const geo = areaFromSlug(second);
     return geo ? { view: first === "market" ? "overview" : "ownership", geo } : {};
   }
-  return TAB_PATHS.has(first) && !second ? { view: first } : {};
+  const view = PATH_VIEW[first] || first;
+  return TAB_PATHS.has(view) && !second ? { view } : {};
+}
+
+/** The address a path should show, when it's an old one for the same page ("/atlas/" -> "/3d/");
+ * null when the path is already right. */
+export function canonicalPath(pathname) {
+  const params = paramsFromPath(pathname);
+  if (!params.view || params.geo) return null;
+  const path = pathFromParams({ view: params.view });
+  return path && path !== pathname ? path : null;
 }
 
 /** The URL for a page's parameters: its path, plus any other parameters as a query. Null for a
@@ -48,7 +62,7 @@ export function pathFromParams(params) {
   for (const [k, v] of Object.entries(params)) if (k !== "view" && k !== "geo" && v != null && v !== "") extra.set(k, v);
   const query = extra.toString() ? `?${extra}` : "";
   if (view === "home") return `/${query}`;
-  if (!AREA_VIEWS.has(view)) return TAB_PATHS.has(view) ? `/${view}/${query}` : null;
+  if (!AREA_VIEWS.has(view)) return TAB_PATHS.has(view) ? `/${VIEW_PATH[view] || view}/${query}` : null;
   const slug = params.geo ? slugFromArea(params.geo) : null;
   if (slug === undefined) return null;
   if (view === "overview") return `${slug ? `/market/${slug}/` : "/market/"}${query}`;
