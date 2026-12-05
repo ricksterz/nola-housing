@@ -108,7 +108,7 @@ from a database (`NOLA_DB_PATH=... python -m etl.export_static`), build with
 - FloodLens and School Finder each carry a thin NOLA Atlas bar at the top with the same labels
   and order (NOLA Atlas · Address · Market · Schools · Flood, the current site highlighted), so
   every page has a way back here. Change the labels in all three repos together.
-- The full-screen 3D Atlas (`/atlas/`) carries the same bar, since it has no main nav. Its flood
+- The full-screen 3D Atlas (`/3d/`, view `atlas`; `/atlas/` still opens it) carries the same bar, since it has no main nav. Its flood
   tracts are `etl/data/floodlens_tracts.geojson`, the backtest's ranking; FloodLens's `/3d` draws
   the same ranking from its own snapshot (`data/sources/validated_tracts.json`), so refresh both
   together. No hand-drawn levee or canal lines on either: FEMA's NFHL levee layer or nothing.

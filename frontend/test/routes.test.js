@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { paramsFromPath, pathFromParams } from "../src/lib/routes.js";
+import { canonicalPath, paramsFromPath, pathFromParams } from "../src/lib/routes.js";
 
 test("paths the deploy pre-builds (etl/prerender.py) read back as views and areas", () => {
   assert.deepEqual(paramsFromPath("/"), {});
@@ -10,9 +10,17 @@ test("paths the deploy pre-builds (etl/prerender.py) read back as views and area
   assert.deepEqual(paramsFromPath("/ownership/orleans/"), { view: "ownership", geo: "county:22071" });
   assert.deepEqual(paramsFromPath("/scorecard/"), { view: "scorecard" });
   assert.deepEqual(paramsFromPath("/property"), { view: "property" });
+  // The 3D view lives at /3d/, like FloodLens's; /atlas/, its first address, still opens it.
+  assert.deepEqual(paramsFromPath("/3d/"), { view: "atlas" });
   assert.deepEqual(paramsFromPath("/atlas/"), { view: "atlas" });
-  assert.equal(pathFromParams({ view: "atlas" }), "/atlas/");
-  assert.equal(pathFromParams(paramsFromPath("/atlas/")), "/atlas/");
+  assert.equal(pathFromParams({ view: "atlas" }), "/3d/");
+  assert.equal(pathFromParams(paramsFromPath("/atlas/")), "/3d/");
+  assert.equal(canonicalPath("/atlas/"), "/3d/");
+  assert.equal(canonicalPath("/atlas"), "/3d/");
+  assert.equal(canonicalPath("/3d/"), null);
+  assert.equal(canonicalPath("/property/"), null);
+  assert.equal(canonicalPath("/ownership/70130/"), null);
+  assert.equal(canonicalPath("/"), null);
 });
 
 test("unknown paths are the hub, never a guess", () => {
@@ -20,6 +28,7 @@ test("unknown paths are the hub, never a guess", () => {
   assert.deepEqual(paramsFromPath("/scorecard/extra/"), {});
   assert.deepEqual(paramsFromPath("/nope/"), {});
   assert.deepEqual(paramsFromPath("/atlas/extra/"), {});
+  assert.deepEqual(paramsFromPath("/3d/extra/"), {});
   assert.deepEqual(paramsFromPath(""), {});
 });
 
