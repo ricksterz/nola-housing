@@ -112,6 +112,11 @@ from a database (`NOLA_DB_PATH=... python -m etl.export_static`), build with
   tracts are `etl/data/floodlens_tracts.geojson`, the backtest's ranking; FloodLens's `/3d` draws
   the same ranking from its own snapshot (`data/sources/validated_tracts.json`), so refresh both
   together. No hand-drawn levee or canal lines on either: FEMA's NFHL levee layer or nothing.
+- The 3D Atlas reads only this site's own files: the ZIP outlines (`etl/data/zip_boundaries.geojson`)
+  with `scorecard.json` for its Market layer, the address search and `props/` for a searched
+  property, and the `near/` cells for parcel dots (assessed value; Orleans grey). Flood and Market
+  are exclusive layers. Its cards link to the full pages; owner names follow the title-case and
+  "not proof of ownership" rules, and assessed values are labeled assessed.
 
 ## Accessibility
 
