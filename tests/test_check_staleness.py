@@ -1,13 +1,16 @@
 import json
-from datetime import date
+import re
+from datetime import date, timedelta
 
 from etl import check_staleness
 
 TODAY = date(2026, 11, 16)
 
 
-def _fresh_meta():
-    return {
+def _fresh_meta(today=TODAY):
+    """Every source fresh as of ``today``: the dates below are for TODAY, moved by the same number
+    of days, so a test that runs main() (which uses the real date) doesn't go stale with the calendar."""
+    meta = {
         "sources": {
             "redfin": {"latest_period": "2026-10-01"},
             "zillow": {"latest_month": "2026-10-31"},
@@ -22,6 +25,15 @@ def _fresh_meta():
             "costs": {"flood_pulled_at": "2026-10-01T00:00:00", "tax_acs_year": 2025},
         }
     }
+    shift = today - TODAY
+    if not shift:
+        return meta
+    moved = re.sub(
+        r"\d{4}-\d{2}-\d{2}",
+        lambda m: (date.fromisoformat(m.group()) + shift).isoformat(),
+        json.dumps(meta),
+    )
+    return json.loads(moved)
 
 
 def test_all_fresh_returns_no_problems():
@@ -75,17 +87,17 @@ def test_tax_year_stale_is_flagged():
 
 def test_main_exit_codes(tmp_path, capsys):
     path = tmp_path / "meta.json"
-    path.write_text(json.dumps(_fresh_meta()))
+    path.write_text(json.dumps(_fresh_meta(date.today())))
     assert check_staleness.main([str(path)]) == 0
     assert "all sources fresh" in capsys.readouterr().out
 
-    meta = _fresh_meta()
-    meta["sources"]["redfin"]["latest_period"] = "2026-05-01"
+    meta = _fresh_meta(date.today())
+    meta["sources"]["redfin"]["latest_period"] = (date.today() - timedelta(days=400)).isoformat()
     path.write_text(json.dumps(meta))
     assert check_staleness.main([str(path)]) == 1
     out = capsys.readouterr().out
     # main() uses the real today, so assert on the stable parts only.
-    assert "redfin: 2026-05-01 is" in out and "days old (threshold 180)" in out
+    assert "redfin: " in out and "400 days old (threshold 180)" in out
 
 
 def test_db_mode_reads_source_dates_from_the_database(tmp_path, capsys):

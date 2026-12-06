@@ -495,3 +495,43 @@
   outline: 2px solid #e8b15a;
   outline-offset: 2px;
 }
+
+/* The site's address search, in the Atlas's night colors (it draws from these variables). */
+.atlas-stage {
+  --panel: #0d131c;
+  --border: #2a3848;
+  --border-alt: #1e2733;
+  --text: #cfd8e3;
+  --text-bright: #e7eef8;
+  --text-dim: #9aabbf;
+  --text-dimmer: #9aabbf;
+  --gold: #e8b15a;
+}
+.atlas-search { margin: 0 0 0.85rem; user-select: text; }
+.atlas-search .search-box { width: 100%; }
+.atlas-search .suggestions { max-height: 18rem; overflow-y: auto; }
+
+/* Flood | Market */
+.atlas-layers { display: flex; gap: 0.35rem; margin: 0.7rem 0 0.2rem; }
+.atlas-layers button {
+  flex: 1;
+  min-height: 34px;
+  border: 1px solid #2a3848;
+  border-radius: 999px;
+  background: transparent;
+  color: #cfd8e3;
+  font: inherit;
+  font-size: 0.82rem;
+  cursor: pointer;
+}
+.atlas-layers button[aria-pressed="true"] { background: #e8b15a; border-color: #e8b15a; color: #07090f; font-weight: 650; }
+.atlas-layers button:disabled { opacity: 0.5; cursor: default; }
+
+/* The right-hand card: facts and its links. */
+.atlas-facts { display: grid; grid-template-columns: auto 1fr; gap: 0.25rem 0.7rem; margin: 0.5rem 0; font-size: 0.84rem; }
+.atlas-facts dt { color: #9aabbf; }
+.atlas-facts dd { margin: 0; color: #e7eef8; }
+.atlas-detail-links { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.9rem; margin-top: 0.55rem; font-size: 0.84rem; }
+.atlas-detail-links a { color: #e8b15a; font-weight: 600; text-decoration: none; }
+.atlas-detail-links a:hover { text-decoration: underline; }
+.atlas-detail-links .atlas-tract-close { margin: 0; font-size: 0.84rem; }

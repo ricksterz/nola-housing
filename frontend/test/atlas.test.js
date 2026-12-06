@@ -151,3 +151,50 @@ test("the tract file is the A-zone FloodLens set the layer extrudes", () => {
   assert.ok(props.quintile >= 1 && props.quintile <= 5);
   assert.equal(typeof props.score, "number");
 });
+
+test("ZIP outlines carry their latest market row; ZIPs without one are left out", async () => {
+  const { zipMarketCollection, fifthBreaks, marketColorExpression } = await import("../src/lib/atlas.js");
+  const square = { type: "Polygon", coordinates: [[[0, 0], [1, 0], [1, 1], [0, 1], [0, 0]]] };
+  const zips = { features: ["70130", "70115", "70999"].map((zip) => ({ properties: { zip }, geometry: square })) };
+  const rows = [
+    { geo_level: "zip", geo_id: "70130", zhvi: 300000, zhvi_yoy_pct: 2.1, zhvi_month: "2026-09-01", median_sale_price: 350000, price_month: "2026-05-01", zori: 1600, months_supply: 4.2 },
+    { geo_level: "zip", geo_id: "70115", zhvi: 450000 },
+    { geo_level: "county", geo_id: "70999", zhvi: 1 },
+  ];
+  const data = zipMarketCollection(zips, rows);
+  assert.deepEqual(data.features.map((f) => f.properties.zip), ["70130", "70115"]);
+  assert.equal(data.features[0].id, 70130);
+  assert.equal(data.features[0].properties.median_sale_price, 350000);
+  assert.equal(data.features[1].properties.zori, null);
+  const breaks = fifthBreaks([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+  assert.deepEqual(breaks, [3, 5, 7, 9]);
+  assert.deepEqual(fifthBreaks([]), [0, 0, 0, 0]);
+  const expr = marketColorExpression(breaks);
+  assert.equal(expr[0], "case");
+  assert.deepEqual(expr[3].slice(0, 3), ["step", ["get", "zhvi"], "#1d3b3a"]);
+});
+
+test("parcel rows become points; a parcel with no assessed value is grey", async () => {
+  const { parcelCollection, parcelColorExpression, PARCEL_NO_VALUE } = await import("../src/lib/atlas.js");
+  const rows = [
+    ["505 Yale Dr", "505 YALE DR", 30.0164, -90.2651, 22800, null, "AE"],
+    ["505 Yale Dr", "505 YALE DR", 30.0164, -90.2651, 22800, null, "AE"], // the same parcel from a neighboring cell
+    ["1033 Joliet St", "1033 JOLIET ST", 29.95, -90.11, null, 125000, "X"],
+    ["No point", "NO POINT", null, null, 1, null, ""],
+  ];
+  const data = parcelCollection(rows);
+  assert.equal(data.features.length, 2);
+  assert.deepEqual(data.features[0].geometry.coordinates, [-90.2651, 30.0164]);
+  assert.equal(data.features[0].properties.assessed, 22800);
+  assert.equal(data.features[1].properties.assessed, -1);
+  const expr = parcelColorExpression();
+  assert.deepEqual(expr.slice(0, 3), ["case", ["<", ["get", "assessed"], 0], PARCEL_NO_VALUE]);
+});
+
+test("links go to the site's own pages and to FloodLens 3D at the tapped point", async () => {
+  const { propertyReportUrl, marketPageUrl, ownershipPageUrl, floodLens3dUrl } = await import("../src/lib/atlas.js");
+  assert.equal(propertyReportUrl("505 Yale Dr"), "/property/?q=505+Yale+Dr");
+  assert.equal(marketPageUrl("70130"), "/market/70130/");
+  assert.equal(ownershipPageUrl("70130"), "/ownership/70130/");
+  assert.equal(floodLens3dUrl(29.96412, -90.0365), "https://flood.nolaatlas.com/3d?lat=29.96412&lng=-90.03650");
+});

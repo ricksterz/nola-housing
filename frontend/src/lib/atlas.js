@@ -355,3 +355,106 @@ export function buildingExtrusionLayer(source) {
     },
   };
 }
+
+// ---- NOLA Atlas's own data on the 3D view: ZIP markets and parcels ----------------------------
+
+// Typical home value (Zillow ZHVI) by ZIP, in fifths across the 24 ZIPs. Green, so it can't be
+// read as the flood layer's ice-to-gold.
+export const MARKET_COLOR = ["#1d3b3a", "#2a5f5a", "#3f8a7d", "#7bbf9a", "#c7e8a5"];
+
+// Meters of extrusion per $1,000 of typical home value, by zoom: tall enough at the city scale to
+// compare ZIPs, a thin carpet once buildings are in view.
+export const MARKET_HEIGHT_STOPS = [
+  [9, 2.2],
+  [11.2, 0.9],
+  [12.4, 0.45],
+  [14.2, 0.04],
+  [15.2, 0.008],
+];
+
+/** The ZIP outlines with each ZIP's latest market row attached; ZIPs with no row are left out. */
+export function zipMarketCollection(zips, rows) {
+  const byZip = new Map((rows || []).filter((r) => r.geo_level === "zip").map((r) => [String(r.geo_id), r]));
+  const features = [];
+  for (const feature of zips?.features || []) {
+    const zip = String(feature.properties?.zip || "");
+    const row = byZip.get(zip);
+    if (!row || !Number.isFinite(row.zhvi)) continue;
+    features.push({
+      type: "Feature",
+      id: Number(zip),
+      geometry: feature.geometry,
+      properties: {
+        zip,
+        zhvi: row.zhvi,
+        zhvi_yoy_pct: row.zhvi_yoy_pct ?? null,
+        zhvi_month: row.zhvi_month || "",
+        median_sale_price: row.median_sale_price ?? null,
+        price_month: row.price_month || "",
+        zori: row.zori ?? null,
+        months_supply: row.months_supply ?? null,
+      },
+    });
+  }
+  return { type: "FeatureCollection", features };
+}
+
+/** Four cut points that split the values into equal-count fifths. */
+export function fifthBreaks(values) {
+  const sorted = values.filter(Number.isFinite).sort((a, b) => a - b);
+  if (!sorted.length) return [0, 0, 0, 0];
+  return [1, 2, 3, 4].map((i) => sorted[Math.min(sorted.length - 1, Math.floor((sorted.length * i) / 5))]);
+}
+
+export function marketColorExpression(breaks) {
+  const step = ["step", ["get", "zhvi"], MARKET_COLOR[0]];
+  breaks.forEach((b, i) => step.push(b, MARKET_COLOR[i + 1]));
+  return ["case", ["boolean", ["feature-state", "selected"], false], "#f4e2c2", step];
+}
+
+export function marketHeightExpression() {
+  const expr = ["interpolate", ["linear"], ["zoom"]];
+  for (const [zoom, perThousand] of MARKET_HEIGHT_STOPS) expr.push(zoom, ["*", ["/", ["get", "zhvi"], 1000], perThousand]);
+  return expr;
+}
+
+// Parcels by assessed value. Jefferson's roll carries assessed amounts (10% of market value for a
+// home); Orleans publishes none yet, so its parcels are grey.
+export const PARCEL_BREAKS = [10000, 25000, 50000, 100000];
+export const PARCEL_COLOR = ["#38506b", "#4f7fa6", "#7eb8ff", "#d9b26b", "#f0c879"];
+export const PARCEL_NO_VALUE = "#5b6573";
+export const PARCEL_MIN_ZOOM = 15;
+
+/** The near/ rows ([label, address, lat, lng, assessed, sale, zone]) as map points. */
+export function parcelCollection(rows) {
+  const seen = new Set();
+  const features = [];
+  for (const row of rows || []) {
+    const [label, address, lat, lng, assessed, sale, zone] = row;
+    if (!Number.isFinite(lat) || !Number.isFinite(lng)) continue;
+    const key = `${address}|${lat}|${lng}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    features.push({
+      type: "Feature",
+      geometry: { type: "Point", coordinates: [lng, lat] },
+      properties: { label: label || address || "", address: address || "", assessed: Number.isFinite(assessed) ? assessed : -1, sale: sale ?? null, zone: zone || "" },
+    });
+  }
+  return { type: "FeatureCollection", features };
+}
+
+export function parcelColorExpression() {
+  const step = ["step", ["get", "assessed"], PARCEL_COLOR[0]];
+  PARCEL_BREAKS.forEach((b, i) => step.push(b, PARCEL_COLOR[i + 1]));
+  return ["case", ["<", ["get", "assessed"], 0], PARCEL_NO_VALUE, step];
+}
+
+/** The site's own pages, and FloodLens's 3D view at a point. */
+export const propertyReportUrl = (query) => `/property/?${new URLSearchParams({ q: query })}`;
+export const marketPageUrl = (zip) => `/market/${zip}/`;
+export const ownershipPageUrl = (zip) => `/ownership/${zip}/`;
+export function floodLens3dUrl(lat, lng, base = "https://flood.nolaatlas.com") {
+  const params = new URLSearchParams({ lat: lat.toFixed(5), lng: lng.toFixed(5) });
+  return `${base}/3d?${params}`;
+}
