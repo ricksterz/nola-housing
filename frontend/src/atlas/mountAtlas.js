@@ -40,10 +40,15 @@ const SKY = {
  * @param {{ tractsUrl: string, reducedMotion: boolean }} options
  */
 export async function mountAtlas(container, bridge, { tractsUrl, reducedMotion }) {
-  const [{ default: maplibregl }] = await Promise.all([
+  const [mod, worker] = await Promise.all([
     import("maplibre-gl"),
+    import("maplibre-gl/dist/maplibre-gl-worker.mjs?url"),
     import("maplibre-gl/dist/maplibre-gl.css"),
   ]);
+  // MapLibre 6 exports its members by name only, and its worker is a separate file the build
+  // must ship and the map must be told about.
+  const maplibregl = mod.default?.Map ? mod.default : mod;
+  maplibregl.setWorkerUrl?.(worker.default);
   if (!maplibregl?.Map) throw new Error("MapLibre didn't load");
 
   const abort = new AbortController();
