@@ -1,21 +1,39 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import tractsUrl from "../../../etl/data/floodlens_tracts.geojson?url";
+import zipsUrl from "../../../etl/data/zip_boundaries.geojson?url";
+import { getNearbyRows, getPropertyLookup, getScorecard, recordQuery } from "../api";
 import { mountAtlas } from "../atlas/mountAtlas.js";
+import AddressSearch from "../components/AddressSearch";
+import { assessorMarket } from "../lib/costs.js";
+import { FLOODLENS_URL, SCHOOLS_URL } from "../lib/links.js";
+import { titleCase } from "../lib/names.js";
+import { fmt } from "../lib/theme.js";
 import "../atlas/atlas.css";
 import {
   CITY_CARD,
+  MARKET_COLOR,
   MODE_LABEL,
+  PARCEL_BREAKS,
+  PARCEL_COLOR,
+  PARCEL_NO_VALUE,
   PLACES,
   QUINTILE_COLOR,
+  fifthBreaks,
+  floodLens3dUrl,
   formatCoords,
   formatScore,
+  marketPageUrl,
+  ownershipPageUrl,
+  parcelCollection,
   prefersReducedMotion,
+  propertyReportUrl,
   quintileLabel,
   stepPlace,
   webglSupported,
+  zipMarketCollection,
 } from "../lib/atlas.js";
 
-const HINT = "Drag to look · it coasts, then drifts · ↑↓ places";
+const HINT = "Drag to look · it coasts, then drifts · ↑↓ places · zoom in close for parcels";
 
 export default function Atlas() {
   const sceneRef = useRef(null);
@@ -25,6 +43,9 @@ export default function Atlas() {
     onSelect: () => {},
     onMode: () => {},
     onTract: () => {},
+    onZip: () => {},
+    onParcel: () => {},
+    onNeedParcels: () => {},
     onProblem: () => {},
     onFar: () => {},
     onFlood: () => {},
@@ -33,7 +54,12 @@ export default function Atlas() {
   const [ready, setReady] = useState(false);
   const [mode, setMode] = useState("focus");
   const [selectedId, setSelectedId] = useState(null);
-  const [tract, setTract] = useState(null);
+  // What the right-hand card shows: a tract, a ZIP, a searched property or a parcel dot.
+  const [detail, setDetail] = useState(null);
+  const [layer, setLayer] = useState("flood");
+  const [marketBreaks, setMarketBreaks] = useState(null);
+  const [address, setAddress] = useState("");
+  const [searching, setSearching] = useState(false);
   const [problem, setProblem] = useState("");
   const [far, setFar] = useState(true);
   const [floodOn, setFloodOn] = useState(true);
@@ -41,7 +67,7 @@ export default function Atlas() {
 
   const choose = useCallback((id) => {
     setSelectedId(id);
-    setTract(null);
+    setDetail(null);
     const place = PLACES.find((item) => item.id === id);
     const run = () => apiRef.current?.showPlace(place);
     if (apiRef.current) run();
@@ -50,7 +76,7 @@ export default function Atlas() {
 
   const showCity = useCallback(() => {
     setSelectedId(null);
-    setTract(null);
+    setDetail(null);
     const run = () => apiRef.current?.showCity();
     if (apiRef.current) run();
     else pendingRef.current = run;
@@ -69,7 +95,14 @@ export default function Atlas() {
     const sink = bridge.current;
     sink.onSelect = choose;
     sink.onMode = setMode;
-    sink.onTract = setTract;
+    sink.onTract = (t) => setDetail(t ? { kind: "tract", ...t } : null);
+    sink.onZip = (z) => setDetail({ kind: "zip", ...z });
+    sink.onParcel = (parcel) => setDetail({ kind: "parcel", ...parcel });
+    sink.onNeedParcels = ({ lat, lng }) => {
+      getNearbyRows(lat, lng)
+        .then((rows) => apiRef.current?.setParcels(parcelCollection(rows)))
+        .catch(() => {});
+    };
     sink.onProblem = setProblem;
     sink.onFar = setFar;
     sink.onFlood = setFloodState;
@@ -111,6 +144,60 @@ export default function Atlas() {
   }, [floodOn, ready]);
 
   useEffect(() => {
+    apiRef.current?.setLayer(layer);
+  }, [layer, ready]);
+
+  // The market layer: the site's own ZIP outlines and latest ZIP market rows.
+  useEffect(() => {
+    if (!ready) return undefined;
+    let live = true;
+    Promise.all([fetch(zipsUrl).then((r) => r.json()), getScorecard()])
+      .then(([zips, scorecard]) => {
+        if (!live) return;
+        const data = zipMarketCollection(zips, scorecard?.rows);
+        const breaks = fifthBreaks(data.features.map((f) => f.properties.zhvi));
+        setMarketBreaks(breaks);
+        apiRef.current?.setMarket(data, breaks);
+      })
+      .catch(() => live && setMarketBreaks(false));
+    return () => {
+      live = false;
+    };
+  }, [ready]);
+
+  // A searched address flies to its parcel and opens its card; owners and streets open their pages.
+  async function lookup(text) {
+    const query = String(text || "").trim();
+    if (!query) return;
+    setSearching(true);
+    try {
+      const doc = await getPropertyLookup(query);
+      const p = doc?.parcel;
+      if (!p || !Number.isFinite(p.lat) || !Number.isFinite(p.lng)) {
+        window.location.href = propertyReportUrl(query);
+        return;
+      }
+      setSelectedId(null);
+      setDetail({ kind: "property", p, query: p.full_address || query });
+      apiRef.current?.showPoint(p.lng, p.lat);
+    } catch (err) {
+      setProblem(err?.message || "That address wasn't found.");
+    } finally {
+      setSearching(false);
+    }
+  }
+
+  function pick(s) {
+    if (s.kind === "owner") window.location.href = `/ownership/?${new URLSearchParams({ owner: s.slug })}`;
+    else if (s.kind === "street") window.location.href = `/property/?${new URLSearchParams({ street: s.slug })}`;
+    else {
+      const query = s.slug ? recordQuery(s.slug, s.full || s.address) : s.full || s.address;
+      setAddress(s.full || s.address);
+      lookup(query);
+    }
+  }
+
+  useEffect(() => {
     function onKey(event) {
       if (event.altKey || event.metaKey || event.ctrlKey) return;
       const tag = document.activeElement?.tagName;
@@ -134,6 +221,15 @@ export default function Atlas() {
   const hint = webgl ? (selectedId ? `${HINT} · esc for the city` : HINT) : "This browser can't draw the 3D map. The places still open here.";
 
   return (
+    <>
+    {/* The same bar as FloodLens and School Finder: the way back to the rest of the site. */}
+    <nav className="atlas-bar" aria-label="NOLA Atlas sites">
+      <a className="atlas-bar-home" href="/">NOLA Atlas</a>
+      <a href="/property/">Address</a>
+      <a href="/market/">Market</a>
+      <a href={SCHOOLS_URL}>Schools</a>
+      <a href={FLOODLENS_URL}>Flood</a>
+    </nav>
     <main className="atlas-stage" data-globe={far && webgl ? "true" : "false"}>
       <a className="skip-link" href="#atlas-places">Skip to places</a>
       <div className="atlas-scene">
@@ -149,32 +245,40 @@ export default function Atlas() {
         <div className="atlas-brand-block">
           <div className="atlas-brand-row">
             <Compass />
-            <h1 className="atlas-brand">
-              <a href="/" title="Home">NOLA Atlas</a>
-            </h1>
+            <h1 className="atlas-brand">3D Atlas</h1>
           </div>
           <p className="atlas-tag">A living atlas of the city</p>
         </div>
         <p className="atlas-status" data-mode={mode}>{webgl ? MODE_LABEL[mode] || "Centering" : "List only"}</p>
       </header>
-      {tract && (
-        <aside className="atlas-tract" aria-label="Flood tract">
-          <p className="atlas-eyebrow">FloodLens · model estimate</p>
-          <h2>{`Census tract ${tract.geoid}`}</h2>
-          <p className="atlas-coords">{`${quintileLabel(tract.quintile)} within FEMA A zones · score ${formatScore(tract.score)}`}</p>
-          <p className="atlas-note">Validated only inside FEMA A zones. The height is exaggerated so the pattern reads on a flat city. It is not water depth or a flood-zone determination.</p>
-          <button type="button" className="atlas-tract-close" onClick={() => setTract(null)}>Close tract</button>
-        </aside>
-      )}
+      {detail && <DetailCard detail={detail} onClose={() => setDetail(null)} />}
       <aside className="atlas-sheet" aria-label="Featured places">
         <div className="atlas-sheet-card">
           <div className="atlas-sheet-body">
+            <div className="atlas-search">
+              <AddressSearch value={address} onChange={setAddress} onPick={pick} onSubmit={lookup} loading={searching} idPrefix="atlas-address" />
+            </div>
             <p className="atlas-eyebrow">{card.area}</p>
             <h2 className="atlas-place-title" key={card.id}>{card.name}</h2>
             <p className="atlas-coords">{formatCoords(card.lat, card.lng)}</p>
             <p className="atlas-note">{card.blurb}</p>
             <p className="atlas-hint">{hint}</p>
-            <FloodLegend on={floodOn} state={floodState} disabled={!webgl || floodState === "error"} onToggle={() => setFloodOn((value) => !value)} />
+            <div className="atlas-layers" role="group" aria-label="Map layer">
+              {[
+                ["flood", "Flood"],
+                ["market", "Market"],
+              ].map(([id, label]) => (
+                <button key={id} type="button" aria-pressed={layer === id} disabled={!webgl || (id === "market" && marketBreaks === false)} onClick={() => setLayer(id)}>
+                  {label}
+                </button>
+              ))}
+            </div>
+            {layer === "flood" ? (
+              <FloodLegend on={floodOn} state={floodState} disabled={!webgl || floodState === "error"} onToggle={() => setFloodOn((value) => !value)} />
+            ) : (
+              <MarketLegend breaks={marketBreaks} />
+            )}
+            <ParcelLegend />
           </div>
           <ul id="atlas-places" className="atlas-place-list" aria-label="Places">
             {PLACES.map((place) => {
@@ -202,13 +306,161 @@ export default function Atlas() {
         </div>
       </aside>
     </main>
+    </>
+  );
+}
+
+function DetailCard({ detail, onClose }) {
+  const close = (
+    <button type="button" className="atlas-tract-close" onClick={onClose}>
+      Close
+    </button>
+  );
+  if (detail.kind === "tract") {
+    return (
+      <aside className="atlas-tract" aria-label="Flood tract">
+        <p className="atlas-eyebrow">FloodLens · model estimate</p>
+        <h2>{`Census tract ${detail.geoid}`}</h2>
+        <p className="atlas-coords">{`${quintileLabel(detail.quintile)} within FEMA A zones · score ${formatScore(detail.score)}`}</p>
+        <p className="atlas-note">Validated only inside FEMA A zones. The height is exaggerated so the pattern reads on a flat city. It is not water depth or a flood-zone determination.</p>
+        <div className="atlas-detail-links">
+          {Number.isFinite(detail.lat) && <a href={floodLens3dUrl(detail.lat, detail.lng)}>Drains, levees and surge here in FloodLens 3D →</a>}
+          {close}
+        </div>
+      </aside>
+    );
+  }
+  if (detail.kind === "zip") {
+    return (
+      <aside className="atlas-tract" aria-label="ZIP market">
+        <p className="atlas-eyebrow">Market · Zillow and Redfin</p>
+        <h2>{`ZIP ${detail.zip}`}</h2>
+        <dl className="atlas-facts">
+          <dt>Typical home value</dt>
+          <dd>{`${fmt.currency(detail.zhvi)} · ${fmt.signedPct(detail.zhvi_yoy_pct)} in a year (Zillow, ${fmt.monthYear(detail.zhvi_month)})`}</dd>
+          {detail.median_sale_price != null && (
+            <>
+              <dt>Median sale price</dt>
+              <dd>{`${fmt.currency(detail.median_sale_price)} (Redfin, ${fmt.monthYear(detail.price_month)})`}</dd>
+            </>
+          )}
+          {detail.zori != null && (
+            <>
+              <dt>Typical rent</dt>
+              <dd>{`${fmt.currency(detail.zori)}/mo`}</dd>
+            </>
+          )}
+          {detail.months_supply != null && (
+            <>
+              <dt>Months of supply</dt>
+              <dd>{fmt.num(detail.months_supply)}</dd>
+            </>
+          )}
+        </dl>
+        <p className="atlas-note">Height and color are the typical home value, a smoothed index across every home, not an appraisal.</p>
+        <div className="atlas-detail-links">
+          <a href={marketPageUrl(detail.zip)}>The ZIP's market →</a>
+          <a href={ownershipPageUrl(detail.zip)}>Who owns it →</a>
+          {close}
+        </div>
+      </aside>
+    );
+  }
+  if (detail.kind === "property") {
+    const p = detail.p;
+    const market = assessorMarket(p);
+    return (
+      <aside className="atlas-tract" aria-label="Property">
+        <p className="atlas-eyebrow">{`Property · ${p.parish === "orleans" ? "Orleans" : "Jefferson"} Parish Assessor's roll`}</p>
+        <h2>{p.full_address || detail.query}</h2>
+        <dl className="atlas-facts">
+          <dt>Owner on the roll</dt>
+          <dd>{p.owner_name ? titleCase(p.owner_name) : "—"}</dd>
+          <dt>Assessed value</dt>
+          <dd>
+            {p.assessed_val > 0
+              ? `${fmt.currency(p.assessed_val)}${market ? ` · ≈ ${fmt.currency(market)} at the Assessor's market value` : ""}`
+              : "Not published for this parcel"}
+          </dd>
+          <dt>FEMA flood zone</dt>
+          <dd>{p.flood_zone || "—"}</dd>
+        </dl>
+        <p className="atlas-note">The owner is the name on the roll, not verified and not proof of ownership.</p>
+        <div className="atlas-detail-links">
+          <a href={propertyReportUrl(detail.query)}>Open the property report →</a>
+          {close}
+        </div>
+      </aside>
+    );
+  }
+  return (
+    <aside className="atlas-tract" aria-label="Parcel">
+      <p className="atlas-eyebrow">Parcel · Assessor's roll</p>
+      <h2>{detail.label}</h2>
+      <dl className="atlas-facts">
+        <dt>Assessed value</dt>
+        <dd>{detail.assessed >= 0 ? fmt.currency(detail.assessed) : "Not published (Orleans has no assessed values yet)"}</dd>
+        {detail.zone && (
+          <>
+            <dt>FEMA flood zone</dt>
+            <dd>{detail.zone}</dd>
+          </>
+        )}
+      </dl>
+      <div className="atlas-detail-links">
+        <a href={propertyReportUrl(detail.label)}>Open the property report →</a>
+        {close}
+      </div>
+    </aside>
+  );
+}
+
+function MarketLegend({ breaks }) {
+  if (breaks === false) return <p className="atlas-legend-note">Market data didn't load.</p>;
+  if (!breaks) return <p className="atlas-legend-note">Loading market data…</p>;
+  const labels = [`under ${fmt.compact(breaks[0])}`, ...breaks.slice(0, 3).map((b, i) => `${fmt.compact(b)}–${fmt.compact(breaks[i + 1])}`), `${fmt.compact(breaks[3])}+`];
+  return (
+    <div className="atlas-legend">
+      <p className="atlas-legend-title">Typical home value by ZIP</p>
+      <div className="atlas-swatches" aria-hidden="true">
+        {MARKET_COLOR.map((color, i) => (
+          <span key={color} className="atlas-swatch">
+            <i style={{ background: color }} />
+            <span>{labels[i]}</span>
+          </span>
+        ))}
+      </div>
+      <p className="atlas-legend-note">Zillow Home Value Index, fifths of the 24 ZIPs. Tap a ZIP for its market.</p>
+    </div>
+  );
+}
+
+function ParcelLegend() {
+  const labels = [`under ${fmt.compact(PARCEL_BREAKS[0])}`, ...PARCEL_BREAKS.slice(0, 3).map((b, i) => `${fmt.compact(b)}–${fmt.compact(PARCEL_BREAKS[i + 1])}`), `${fmt.compact(PARCEL_BREAKS[3])}+`];
+  return (
+    <div className="atlas-legend">
+      <p className="atlas-legend-title">Parcels, close in: assessed value</p>
+      <div className="atlas-swatches" aria-hidden="true">
+        {PARCEL_COLOR.map((color, i) => (
+          <span key={color} className="atlas-swatch">
+            <i style={{ background: color }} />
+            <span>{labels[i]}</span>
+          </span>
+        ))}
+        <span className="atlas-swatch">
+          <i style={{ background: PARCEL_NO_VALUE }} />
+          <span>none</span>
+        </span>
+      </div>
+      <p className="atlas-legend-note">The tax value on the roll (10% of market for a home). Orleans publishes none yet.</p>
+    </div>
   );
 }
 
 function FloodLegend({ on, state, disabled, onToggle }) {
   const note = state === "error"
     ? "Flood tracts didn't load. The score is a FloodLens model estimate for FEMA A zones only."
-    : "Model estimate, FEMA A zones only. Height is exaggerated, not water depth. Gold lines are a schematic of the levees and outfall canals, not a survey.";
+    : "Model estimate, FEMA A zones only. Height is exaggerated, not water depth.";
   return (
     <div className="atlas-legend">
       <div className="atlas-legend-row">

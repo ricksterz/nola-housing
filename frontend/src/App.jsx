@@ -4,7 +4,7 @@ import ErrorBoundary from "./components/ErrorBoundary";
 import { EVENTS, trackEvent, trackView } from "./lib/metrics";
 import { FLOODLENS_URL, SCHOOLS_URL } from "./lib/links";
 import { geoLabel, parseGeo } from "./lib/geo";
-import { paramsFromPath, pathFromParams } from "./lib/routes";
+import { canonicalPath, paramsFromPath, pathFromParams } from "./lib/routes";
 import Footer from "./components/Footer";
 import MacroStrip from "./components/MacroStrip";
 import About from "./views/About";
@@ -36,7 +36,7 @@ const VIEWS = [
   ["watchlist", "Watchlist"],
   ["terms", "Terms of Use"],
   ["privacy", "Privacy Policy"],
-  ["atlas", "Atlas"],
+  ["atlas", "3D Atlas"],
 ];
 // The main bar is home and the four things a reader comes for: an address, the market, schools,
 // flood. Schools and Flood are the sister sites, opened in this tab: each carries a NOLA Atlas bar
@@ -78,7 +78,7 @@ function pageMeta(view, url, geos) {
     watchlist: "Your watchlist",
     terms: "Terms of Use",
     privacy: "Privacy Policy",
-    atlas: "Atlas",
+    atlas: "3D Atlas",
   };
   const canonicalGeo = view === "overview" || (view === "ownership" && !url.owner) ? url.geo : undefined;
   const path = pathFromParams({ view, geo: canonicalGeo }) || pathFromParams({ view }) || "/"; // no query: just the tab or area
@@ -87,6 +87,9 @@ function pageMeta(view, url, geos) {
 
 // Navigation state: the path's view and area ("/ownership/70130/"), then the query on top.
 function readUrl() {
+  // An old address for a page ("/atlas/") shows its current one ("/3d/"); the query and hash stay.
+  const moved = canonicalPath(window.location.pathname);
+  if (moved) history.replaceState(null, "", `${moved}${window.location.search}${window.location.hash}`);
   const p = new URLSearchParams(window.location.search);
   return { ...paramsFromPath(window.location.pathname), ...Object.fromEntries(p.entries()) };
 }

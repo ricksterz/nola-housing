@@ -1,4 +1,5 @@
 import { legal, legalValues } from "../lib/legal";
+import { pathFromParams } from "../lib/routes";
 
 const LEGAL = legalValues();
 
@@ -22,18 +23,19 @@ const TERMS =
 
 // Pages that left the main bar (App.jsx) still need a way in from every page.
 const FOOTER_LINKS = [
-  ["power", "/power/", "AI data centers and your power bill"],
-  ["about", "/about/", "About, sources and methods"],
-  ["atlas", "/atlas/", "3D Atlas (prototype)"],
-  ["terms", "/terms/", "Terms of Use"],
-  ["privacy", "/privacy/", "Privacy Policy"],
+  // The address comes from the route table (lib/routes.js), so a moved page can't leave a stale link.
+  ["power", "AI data centers and your power bill"],
+  ["about", "About, sources and methods"],
+  ["atlas", "3D Atlas (prototype)"],
+  ["terms", "Terms of Use"],
+  ["privacy", "Privacy Policy"],
 ];
 
 /** A link to one of the site's own pages that opens in the app (or a new tab with a modifier key). */
 function FooterLink({ view, navigate, children }) {
   return (
     <a
-      href={`/${view}/`}
+      href={pathFromParams({ view }) || `/${view}/`}
       onClick={(e) => {
         if (!navigate || e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
         e.preventDefault();
@@ -54,7 +56,7 @@ export default function Footer({ generated, sources, navigate }) {
     <footer className="footer">
       <div className="footer-inner">
         <nav className="footer-links" aria-label="More from NOLA Atlas">
-          {FOOTER_LINKS.map(([view, , label]) => (
+          {FOOTER_LINKS.map(([view, label]) => (
             <FooterLink key={view} view={view} navigate={navigate}>
               {label}
             </FooterLink>

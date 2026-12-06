@@ -8,7 +8,7 @@
     "operator_full": "JCE Labs LLC, a Louisiana limited liability company",
     "contact": "hello@nolaatlas.com"
   },
-  "updated": "2026-12-02",
+  "updated": "2026-12-05",
   "terms": {
     "title": "Terms of Use",
     "intro": "NOLA Atlas (nolaatlas.com){operated_by} (\"we\"). By using the site, you agree to these terms.",
@@ -112,7 +112,7 @@
       {
         "heading": "Maps",
         "paragraphs": [
-          "Address, ownership and power maps load picture tiles from OpenStreetMap. The Atlas view (/atlas/) loads vector tiles from OpenFreeMap, which serves OpenStreetMap data. Either way, the tile service sees your IP address and which area of the map is on screen, under that service's own policy. The Atlas does not send an address, a name, a parcel number, or a point to FloodLens. Its flood tracts are a file on this site."
+          "Address, ownership and power maps load picture tiles from OpenStreetMap. The 3D Atlas (/3d/) loads vector tiles from OpenFreeMap, which serves OpenStreetMap data. Either way, the tile service sees your IP address and which area of the map is on screen, under that service's own policy. The Atlas does not send an address, a name, a parcel number, or a point to FloodLens. Its flood tracts are a file on this site."
         ]
       },
       {

@@ -5,8 +5,8 @@
 import {
   CITY_CAMERA,
   GLOBE_CAMERA,
-  LEVEES,
   MOTION,
+  PARCEL_MIN_ZOOM,
   PLACES,
   STYLE_URL,
   buildingExtrusionLayer,
@@ -15,6 +15,9 @@ import {
   floodHeightExpression,
   floodOpacityExpression,
   mapPadding,
+  marketColorExpression,
+  marketHeightExpression,
+  parcelColorExpression,
   placeCamera,
   stepMotion,
   vectorSourceId,
@@ -33,7 +36,7 @@ const SKY = {
 
 /**
  * @param {HTMLElement} container empty element MapLibre will own
- * @param {{ onSelect: Function, onMode: Function, onTract: Function, onProblem: Function, onFar: Function, onFlood: Function }} bridge latest callbacks
+ * @param {{ onSelect: Function, onMode: Function, onTract: Function, onZip: Function, onParcel: Function, onNeedParcels: Function, onProblem: Function, onFar: Function, onFlood: Function }} bridge latest callbacks
  * @param {{ tractsUrl: string, reducedMotion: boolean }} options
  */
 export async function mountAtlas(container, bridge, { tractsUrl, reducedMotion }) {
@@ -53,6 +56,10 @@ export async function mountAtlas(container, bridge, { tractsUrl, reducedMotion }
   let userTookOver = false;
   let selectedGeoid = null;
   let floodVisible = true;
+  let layer = "flood"; // which data layer shows: "flood" or "market"
+  let selectedZip = null;
+  let market = null; // { data, breaks } once the view hands it over
+  let lastParcelCenter = null;
   let removed = false;
   let motion = { mode: "focus", hold: 0, yawRate: 0 };
   let lastFrame = 0;
@@ -173,33 +180,6 @@ export async function mountAtlas(container, bridge, { tractsUrl, reducedMotion }
     if (!map.getLayer("atlas-river-glow")) map.addLayer(riverGlow, before);
     if (!map.getLayer("atlas-river")) map.addLayer(river, before);
     if (!map.getLayer("atlas-buildings")) map.addLayer(buildingExtrusionLayer(source), before);
-    if (!map.getLayer("atlas-levees")) {
-      map.addSource("atlas-levees", { type: "geojson", data: LEVEES });
-      map.addLayer(
-        {
-          id: "atlas-levees",
-          type: "line",
-          source: "atlas-levees",
-          minzoom: 10,
-          paint: { "line-color": "#e8b15a", "line-width": 1.5, "line-dasharray": [1.4, 1.5], "line-opacity": 0.8 },
-        },
-        before,
-      );
-      map.addLayer({
-        id: "atlas-levee-labels",
-        type: "symbol",
-        source: "atlas-levees",
-        minzoom: 11,
-        layout: {
-          "symbol-placement": "line",
-          "text-field": ["concat", ["get", "name"], " · schematic"],
-          "text-font": ["Noto Sans Regular"],
-          "text-size": 11,
-          "symbol-spacing": 420,
-        },
-        paint: { "text-color": "#e8b15a", "text-halo-color": "#07090f", "text-halo-width": 1.2 },
-      });
-    }
   }
 
   function addFlood(data) {
@@ -223,27 +203,104 @@ export async function mountAtlas(container, bridge, { tractsUrl, reducedMotion }
     );
     map.setLayoutProperty("atlas-flood", "visibility", floodVisible ? "visible" : "none");
     bridge.onFlood?.("ready");
-    map.on("click", "atlas-flood", (event) => {
-      const hit = event.features?.[0];
-      const geoid = hit?.properties?.geoid;
-      if (!geoid) return;
-      if (selectedGeoid && selectedGeoid !== geoid) {
-        map.setFeatureState({ source: "atlas-flood", id: selectedGeoid }, { selected: false });
-      }
-      selectedGeoid = geoid;
-      map.setFeatureState({ source: "atlas-flood", id: geoid }, { selected: true });
-      bridge.onTract?.({
-        geoid,
-        quintile: Number(hit.properties.quintile),
-        score: Number(hit.properties.score),
-      });
-    });
-    map.on("mouseenter", "atlas-flood", () => {
+    hoverPointer("atlas-flood");
+    applyLayer();
+  }
+
+  function hoverPointer(id) {
+    map.on("mouseenter", id, () => {
       map.getCanvas().style.cursor = "pointer";
     });
-    map.on("mouseleave", "atlas-flood", () => {
+    map.on("mouseleave", id, () => {
       map.getCanvas().style.cursor = "";
     });
+  }
+
+  function addMarket() {
+    if (dead || !market || !ready || map.getSource("atlas-market")) return;
+    map.addSource("atlas-market", { type: "geojson", data: market.data });
+    const before = map.getLayer("atlas-buildings") ? "atlas-buildings" : firstSymbolLayerId(map.getStyle()?.layers);
+    map.addLayer(
+      {
+        id: "atlas-market",
+        type: "fill-extrusion",
+        source: "atlas-market",
+        minzoom: 8,
+        paint: {
+          "fill-extrusion-color": marketColorExpression(market.breaks),
+          "fill-extrusion-height": marketHeightExpression(),
+          "fill-extrusion-opacity": floodOpacityExpression(),
+          "fill-extrusion-vertical-gradient": true,
+        },
+      },
+      before,
+    );
+    hoverPointer("atlas-market");
+    applyLayer();
+  }
+
+  function addParcelLayer() {
+    if (map.getSource("atlas-parcels")) return;
+    map.addSource("atlas-parcels", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
+    map.addLayer({
+      id: "atlas-parcels",
+      type: "circle",
+      source: "atlas-parcels",
+      minzoom: PARCEL_MIN_ZOOM,
+      paint: {
+        "circle-color": parcelColorExpression(),
+        "circle-radius": ["interpolate", ["linear"], ["zoom"], 15, 2.5, 17, 5, 19, 8],
+        "circle-stroke-color": "#07090f",
+        "circle-stroke-width": 0.8,
+        "circle-opacity": 0.92,
+      },
+    });
+    hoverPointer("atlas-parcels");
+  }
+
+  // Data layers are exclusive: the flood relief or the market, never both stacked.
+  function applyLayer() {
+    if (removed || !map?.style) return;
+    if (map.getLayer("atlas-flood")) map.setLayoutProperty("atlas-flood", "visibility", layer === "flood" && floodVisible ? "visible" : "none");
+    if (map.getLayer("atlas-market")) map.setLayoutProperty("atlas-market", "visibility", layer === "market" ? "visible" : "none");
+  }
+
+  function select(source, id, current) {
+    if (current != null && current !== id && map.getSource(source)) map.setFeatureState({ source, id: current }, { selected: false });
+    if (id != null && map.getSource(source)) map.setFeatureState({ source, id }, { selected: true });
+    return id;
+  }
+
+  // One click handler, top layer first: a parcel, then the visible data layer.
+  function onClick(event) {
+    const visible = (id) => map.getLayer(id) && map.getLayoutProperty(id, "visibility") !== "none";
+    const at = (id) => (visible(id) ? map.queryRenderedFeatures(event.point, { layers: [id] })[0] : null);
+    const { lng, lat } = event.lngLat;
+    const parcel = map.getZoom() >= PARCEL_MIN_ZOOM ? at("atlas-parcels") : null;
+    if (parcel) {
+      bridge.onParcel?.({ ...parcel.properties, lng: parcel.geometry.coordinates[0], lat: parcel.geometry.coordinates[1] });
+      return;
+    }
+    const zip = at("atlas-market");
+    if (zip) {
+      selectedZip = select("atlas-market", zip.id, selectedZip);
+      bridge.onZip?.({ ...zip.properties });
+      return;
+    }
+    const tract = at("atlas-flood");
+    if (tract?.properties?.geoid) {
+      selectedGeoid = select("atlas-flood", tract.properties.geoid, selectedGeoid);
+      bridge.onTract?.({ geoid: tract.properties.geoid, quintile: Number(tract.properties.quintile), score: Number(tract.properties.score), lng, lat });
+    }
+  }
+
+  // Parcels near the camera, once it is close enough to tell lots apart and has stopped moving.
+  function maybeNeedParcels() {
+    if (dead || map.getZoom() < PARCEL_MIN_ZOOM) return;
+    const { lng, lat } = map.getCenter();
+    if (lastParcelCenter && Math.hypot(lng - lastParcelCenter.lng, lat - lastParcelCenter.lat) < 0.002) return;
+    lastParcelCenter = { lng, lat };
+    bridge.onNeedParcels?.({ lng, lat });
   }
 
   function clearTract() {
@@ -289,6 +346,7 @@ export async function mountAtlas(container, bridge, { tractsUrl, reducedMotion }
   }
 
   function onMoveEnd() {
+    maybeNeedParcels();
     if (applying || armingFlight) return;
     const wasFlying = flying;
     if (wasFlying && map.isMoving()) return;
@@ -365,6 +423,8 @@ export async function mountAtlas(container, bridge, { tractsUrl, reducedMotion }
       markers.push(marker);
     }
     applyPadding();
+    addParcelLayer();
+    map.on("click", onClick);
     map.on("movestart", onGestureStart);
     map.on("moveend", onMoveEnd);
     map.on("zoom", onZoom);
@@ -377,6 +437,7 @@ export async function mountAtlas(container, bridge, { tractsUrl, reducedMotion }
     lastFrame = performance.now();
     raf = requestAnimationFrame(frame);
     ready = true;
+    addMarket();
     if (queued) {
       const job = queued;
       queued = null;
@@ -437,8 +498,27 @@ export async function mountAtlas(container, bridge, { tractsUrl, reducedMotion }
     setFlood(on) {
       floodVisible = !!on;
       // A removed map (strict-mode remount, or WebGL giving up) has no style. Don't throw into React.
-      if (removed || !map?.style || !map.getLayer("atlas-flood")) return;
-      map.setLayoutProperty("atlas-flood", "visibility", on ? "visible" : "none");
+      applyLayer();
+    },
+    setLayer(next) {
+      layer = next === "market" ? "market" : "flood";
+      applyLayer();
+    },
+    setMarket(data, breaks) {
+      market = { data, breaks };
+      addMarket();
+    },
+    setParcels(collection) {
+      if (removed || !map?.style) return;
+      map.getSource("atlas-parcels")?.setData(collection);
+    },
+    showPoint(lng, lat) {
+      const run = () => go({ center: [lng, lat], zoom: 16.6, pitch: 58, bearing: map.getBearing() }, 1800, { user: true });
+      if (!ready) queued = run;
+      else run();
+    },
+    clearZip() {
+      selectedZip = select("atlas-market", null, selectedZip);
     },
     clearTract,
   };
