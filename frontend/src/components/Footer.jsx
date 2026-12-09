@@ -13,7 +13,7 @@ const SOURCES = [
   { name: "FRED®", href: "https://fred.stlouisfed.org/", desc: "Federal Reserve Economic Data, Federal Reserve Bank of St. Louis: FHFA house price indexes, the Freddie Mac 30-year mortgage average and realtor.com listing series (sources cited on the Macro tab)" },
   { name: "U.S. Census Bureau", href: "https://www.census.gov/programs-surveys/acs", desc: "ZIP Code Tabulation Areas and American Community Survey 5-year estimates (property tax rates)" },
   { name: "OpenStreetMap", href: "https://www.openstreetmap.org/copyright", desc: "Base maps © OpenStreetMap contributors" },
-  { name: "OpenFreeMap", href: "https://openfreemap.org/", desc: "Vector tiles for the 3D Atlas prototype (© OpenMapTiles © OpenStreetMap contributors). No key. It does not replace the address maps." },
+  { name: "OpenFreeMap", href: "https://openfreemap.org/", desc: "Vector tiles for the 3D Atlas (© OpenMapTiles © OpenStreetMap contributors). No key. It does not replace the address maps." },
   { name: "AI & Power tracker", desc: "Compiled by hand from news reports, company releases and Louisiana Public Service Commission filings, each linked where it's used" },
 ];
 
@@ -26,7 +26,7 @@ const FOOTER_LINKS = [
   // The address comes from the route table (lib/routes.js), so a moved page can't leave a stale link.
   ["power", "AI data centers and your power bill"],
   ["about", "About, sources and methods"],
-  ["atlas", "3D Atlas (prototype)"],
+  ["atlas", "3D Atlas"],
   ["terms", "Terms of Use"],
   ["privacy", "Privacy Policy"],
 ];

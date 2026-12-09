@@ -127,7 +127,7 @@ export default function App() {
 
   useEffect(() => {
     startSync(); // only does anything once the reader has turned watchlist sync on
-    // The atlas is a self-contained prototype. Landing on it doesn't pull the market snapshot.
+    // The atlas loads its own files. Landing on it doesn't pull the market snapshot.
     if (paramsFromPath(window.location.pathname).view === "atlas") return;
     getMeta().then(setMeta);
     getMacroSnapshot().then(setMacro);
