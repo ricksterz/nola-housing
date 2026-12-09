@@ -45,6 +45,7 @@ export default function About({ ctx }) {
           <li><strong>Property Lookup</strong> — parcel records from the parish assessor (owner, assessed value, exemptions, value history, legal description), the FEMA flood zone, a map of the homes around it and the ZIP's market context. Copy link shares the page for that address.{orleansParcels ? " Orleans parcels have no assessed values yet — see Methodology." : " Currently Jefferson Parish only — see Methodology."}</li>
           <li><strong>Ownership</strong> — who owns each ZIP and parish by owner type (individuals, organizations, public bodies), the largest owners, and an owner page for anyone with two or more records. Names are matched as written on the rolls; see "Is the owner shown correct?" below.</li>
           <li><strong>AI &amp; Power</strong> — a hand-kept tracker of AI data centers in Louisiana, the power plants proposed to serve them, the Public Service Commission decisions and what they could mean for bills. Every item links its source; where the two sides of the bill question disagree, both are given, attributed. Pending cases change, so check the linked filings.</li>
+          <li><strong>3D Atlas</strong> — flood color is FloodLens&apos;s census-tract score inside FEMA A zones. Market height is typical home value by ZIP. Close in, dots are assessed value. Map tiles come from OpenFreeMap.</li>
         </ul>
       </div>
 

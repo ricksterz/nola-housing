@@ -270,6 +270,18 @@
   line-height: 1.4;
 }
 
+.atlas-disclaimer {
+  margin: 0.85rem 0 0;
+  color: #9aabbf;
+  font-size: 0.72rem;
+  line-height: 1.45;
+}
+
+.atlas-disclaimer a {
+  color: #e8b15a;
+  font-weight: 600;
+}
+
 .atlas-place-list {
   margin: 0;
   padding: 0.35rem;
@@ -459,6 +471,11 @@
 }
 
 @media (max-width: 799px) {
+  .atlas-sheet {
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
   .atlas-scene .maplibregl-ctrl-bottom-left,
   .atlas-scene .maplibregl-ctrl-bottom-right {
     bottom: calc(46dvh + 0.4rem);

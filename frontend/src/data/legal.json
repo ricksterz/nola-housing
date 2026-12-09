@@ -8,7 +8,7 @@
     "operator_full": "JCE Labs LLC, a Louisiana limited liability company",
     "contact": "hello@nolaatlas.com"
   },
-  "updated": "2026-12-05",
+  "updated": "2026-12-09",
   "terms": {
     "title": "Terms of Use",
     "intro": "NOLA Atlas (nolaatlas.com){operated_by} (\"we\"). By using the site, you agree to these terms.",
@@ -46,7 +46,8 @@
       {
         "heading": "Other sites and content",
         "paragraphs": [
-          "School Finder and FloodLens are separate sites {same_operator}. Data from other providers belongs to them, and we're not affiliated with them. You're welcome to link to the site and quote it with credit."
+          "School Finder and FloodLens are separate sites {same_operator}. Data from other providers belongs to them, and we're not affiliated with them. You're welcome to link to the site and quote it with credit.",
+          "The 3D Atlas loads map tiles from OpenFreeMap (OpenMapTiles and OpenStreetMap). Those providers' terms apply to the tiles."
         ]
       },
       {

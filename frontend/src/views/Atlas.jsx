@@ -279,6 +279,9 @@ export default function Atlas() {
               <MarketLegend breaks={marketBreaks} />
             )}
             <ParcelLegend />
+            <p className="atlas-disclaimer">
+              General information only, not financial, legal, tax, or insurance advice, and not an official FEMA determination. Sources and limits are on <a href="/about/">About</a>, <a href="/terms/">Terms</a>, and <a href="/privacy/">Privacy</a>.
+            </p>
           </div>
           <ul id="atlas-places" className="atlas-place-list" aria-label="Places">
             {PLACES.map((place) => {
@@ -386,6 +389,7 @@ function DetailCard({ detail, onClose }) {
           <dd>{p.flood_zone || "—"}</dd>
         </dl>
         <p className="atlas-note">The owner is the name on the roll, not verified and not proof of ownership.</p>
+        {p.flood_zone && <p className="atlas-note">Map zone, not an official determination.</p>}
         <div className="atlas-detail-links">
           <a href={propertyReportUrl(detail.query)}>Open the property report →</a>
           {close}
@@ -407,6 +411,7 @@ function DetailCard({ detail, onClose }) {
           </>
         )}
       </dl>
+      {detail.zone && <p className="atlas-note">Map zone, not an official determination.</p>}
       <div className="atlas-detail-links">
         <a href={propertyReportUrl(detail.label)}>Open the property report →</a>
         {close}
@@ -460,7 +465,7 @@ function ParcelLegend() {
 function FloodLegend({ on, state, disabled, onToggle }) {
   const note = state === "error"
     ? "Flood tracts didn't load. The score is a FloodLens model estimate for FEMA A zones only."
-    : "Model estimate, FEMA A zones only. Height is exaggerated, not water depth.";
+    : "FloodLens model estimate for the census tract, validated only inside FEMA A zones and untested elsewhere. It describes the tract, not one house. Height is exaggerated, not water depth or a flood-zone determination.";
   return (
     <div className="atlas-legend">
       <div className="atlas-legend-row">
