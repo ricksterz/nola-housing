@@ -294,7 +294,9 @@ def test_the_3d_atlas_is_its_own_indexable_page(dist):
     assert '<meta name="twitter:image" content="https://nolaatlas.com/og/3d.png" />' in page
     assert 'name="robots"' not in page  # indexable: no noindex
     assert "<h1>3D Atlas</h1>" in page
-    assert 'href="/property/"' in page and "flood.nolaatlas.com" in page
+    assert 'href="/property/"' in page
+    # Whole link, not a bare host (CodeQL reads a host checked with `in` as URL sanitizing).
+    assert 'href="https://flood.nolaatlas.com/"' in page
     assert '<script type="module" src="/assets/index.js"></script>' in page  # the app still boots
     with Image.open(dist / "og" / "3d.png") as img:
         assert img.size == (1200, 630)
