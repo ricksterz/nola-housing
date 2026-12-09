@@ -1,22 +1,17 @@
 {
-  "_about": "Who operates the site, and the Terms of Use and Privacy Policy text. Read by the app (lib/legal.js) and by etl/prerender.py, so both show the same words. Placeholders: {operated_by}, {owner}, {parties}, {same_operator} (filled from operator and operator_full; see lib/legal.js legalFill). Until the LLC is registered, operator and operator_full are null and the pages say 'an independent project based in Louisiana'; contact is the site's email (Cloudflare Email Routing). A draft for review by a Louisiana attorney.",
   "operator": null,
   "operator_full": null,
   "contact": "hello@nolaatlas.com",
-  "when_registered": {
-    "operator": "JCE Labs LLC",
-    "operator_full": "JCE Labs LLC, a Louisiana limited liability company",
-    "contact": "hello@nolaatlas.com"
-  },
   "updated": "2026-12-09",
   "terms": {
     "title": "Terms of Use",
-    "intro": "NOLA Atlas (nolaatlas.com){operated_by} (\"we\"). By using the site, you agree to these terms.",
+    "intro": "NOLA Atlas (nolaatlas.com){operated_by} (\"we\"). These terms cover nolaatlas.com and its School Finder (schools.nolaatlas.com) and FloodLens (flood.nolaatlas.com) sites. By using any of them, you agree to these terms.",
     "sections": [
       {
         "heading": "Information only",
         "paragraphs": [
-          "The site is free general information from public records and other sources. It isn't financial, legal, tax, insurance or real estate advice, an appraisal, a title search or an insurance quote. Flood zones come from FEMA's maps, but they're not an official flood zone determination, and FloodLens scores are estimates. Check with a licensed professional before relying on anything here."
+          "The site is free general information from public records and other sources. It isn't financial, legal, tax, insurance or real estate advice, an appraisal, a title search or an insurance quote. Flood zones come from FEMA's maps, but they're not an official flood zone determination, and FloodLens scores are estimates. Check with a licensed professional before relying on anything here.",
+          "School Finder's seat counts, chances, distances, tuition and dates are estimates from public data, not admission decisions or a ranking of schools. Only a school or district can say whether a child has a seat; confirm everything with them."
         ]
       },
       {
@@ -46,8 +41,14 @@
       {
         "heading": "Other sites and content",
         "paragraphs": [
-          "School Finder and FloodLens are separate sites {same_operator}. Data from other providers belongs to them, and we're not affiliated with them. You're welcome to link to the site and quote it with credit.",
+          "Links to other sites and data from other providers belong to those providers; we don't control them and aren't affiliated with them. You're welcome to link to these sites and quote them with credit.",
           "The 3D Atlas loads map tiles from OpenFreeMap (OpenMapTiles and OpenStreetMap). Those providers' terms apply to the tiles."
+        ]
+      },
+      {
+        "heading": "Names, logos and data belong to their owners",
+        "paragraphs": [
+          "We don't own the data, names, logos or trademarks shown on these sites. School names, logos and crests are owned by and belong to the schools; they're shown only so you can recognize each school, and showing them doesn't mean any school endorses or is affiliated with us. Public records and statistics belong to the agencies and companies that publish them. Anyone who wants their logo or mark removed can email us."
         ]
       },
       {
@@ -66,18 +67,24 @@
   },
   "privacy": {
     "title": "Privacy Policy",
-    "intro": "NOLA Atlas (nolaatlas.com){operated_by}. No accounts, no ads, nothing sold. Here's what leaves your browser and what we keep.",
+    "intro": "NOLA Atlas (nolaatlas.com){operated_by}. This policy covers nolaatlas.com and its School Finder (schools.nolaatlas.com) and FloodLens (flood.nolaatlas.com) sites. No accounts and no ads. We don't sell or share information about you or commercialize it. Here's what leaves your browser and what we keep.",
     "sections": [
       {
         "heading": "Usage counts",
         "paragraphs": [
-          "Google Analytics (which uses cookies) and Cloudflare Web Analytics (which doesn't) count which pages and features are used. They never receive the addresses, names or parcel numbers you search for, or your watchlist. Google Analytics doesn't load if your browser sends Global Privacy Control."
+          "To improve the sites, Google Analytics (which uses cookies) and Cloudflare Web Analytics count which pages and features are used, in aggregate. They never receive the addresses, names or parcel numbers you search for, your watchlist, or School Finder's ZIP code, grade, filters, map pin or child's birth month. Google Analytics doesn't load if your browser sends Global Privacy Control."
         ]
       },
       {
         "heading": "Flood details",
         "paragraphs": [
-          "Opening a property report sends its map point to FloodLens (flood.nolaatlas.com), a flood-risk service {same_operator}, for its flood details. FloodLens logs each lookup with the point rounded to about a kilometer, the flood details it returned, your browser type, and your IP address only as a keyed hash."
+          "Opening a property report sends its map point to FloodLens (flood.nolaatlas.com) for its flood details. To count usage, FloodLens logs each lookup with the point rounded to about a kilometer, the flood details it returned, your browser type, and your IP address only as a keyed hash. A search typed on FloodLens itself keeps only its ZIP code, never the address."
+        ]
+      },
+      {
+        "heading": "School Finder",
+        "paragraphs": [
+          "Your ZIP code, map pin, saved schools and child's birth month stay in your browser; we never receive or store them. A link you copy can include the grade, your ZIP code and the schools you're comparing, so whoever opens it sees the same view, but never your map pin or child's birth month."
         ]
       },
       {

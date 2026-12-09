@@ -1,7 +1,6 @@
-import { legal, legalValues } from "../lib/legal";
+import { legal } from "../lib/legal";
 import { pathFromParams } from "../lib/routes";
 
-const LEGAL = legalValues();
 
 const SOURCES = [
   { name: "Jefferson Parish Assessor", href: "https://www.jpassessor.net/", desc: "Public parcel records: owner, assessed value, exemptions, last sale, legal description" },
@@ -82,8 +81,9 @@ export default function Footer({ generated, sources, navigate }) {
           <FooterLink view="privacy" navigate={navigate}>Privacy Policy</FooterLink>.
         </p>
         <p style={{ margin: "0 0 10px" }}>
-          <b>School Finder and FloodLens</b> are separate sites {LEGAL.same_operator}. FloodLens&apos;s flood score is a
-          model estimate, not a FEMA determination or an insurance quote.
+          <b>School Finder and FloodLens</b> are part of NOLA Atlas and covered by the same Terms and Privacy Policy.
+          FloodLens&apos;s flood score is a model estimate, not a FEMA determination or an insurance quote. School
+          names, logos and other marks belong to their owners; we don&apos;t own them or the data.
         </p>
         <p style={{ margin: "0 0 10px" }}>
           NOLA Atlas is an independent project{legal.operator ? ` of ${legal.operator}` : ""} and is not affiliated with, endorsed by, or sponsored by either

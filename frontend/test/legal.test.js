@@ -5,7 +5,8 @@ import { test } from "node:test";
 import { legal, legalFill } from "../src/lib/legal.js";
 
 const unregistered = { ...legal, operator: null, operator_full: null, contact: null };
-const registered = { ...legal, ...legal.when_registered };
+// A made-up company: the real name stays out of the repo until it's registered and filled in.
+const registered = { ...legal, operator: "Example Labs LLC", operator_full: "Example Labs LLC, a Louisiana limited liability company" };
 const all = JSON.stringify([legal.terms, legal.privacy]);
 
 test("until the LLC is registered, the pages name the site, not a company", () => {
@@ -16,8 +17,19 @@ test("until the LLC is registered, the pages name the site, not a company", () =
 
 test("once registered, one change names the company everywhere", () => {
   const text = legalFill(`${legal.terms.intro} {parties}`, registered);
-  assert.match(text, /is operated by JCE Labs LLC, a Louisiana limited liability company/);
-  assert.match(text, /JCE Labs LLC and its members, managers and contributors/);
+  assert.match(text, /is operated by Example Labs LLC, a Louisiana limited liability company/);
+  assert.match(text, /Example Labs LLC and its members, managers and contributors/);
+});
+
+test("legal.json carries no internal notes (the app bundles it)", () => {
+  for (const key of Object.keys(legal)) assert.doesNotMatch(key, /^_|when_registered/);
+});
+
+test("the terms and privacy policy cover School Finder and FloodLens", () => {
+  for (const doc of [legal.terms, legal.privacy]) {
+    assert.match(doc.intro, /schools\.nolaatlas\.com/);
+    assert.match(doc.intro, /flood\.nolaatlas\.com/);
+  }
 });
 
 test("every placeholder in the text is one the fill knows", () => {
