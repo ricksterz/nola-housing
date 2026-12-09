@@ -23,10 +23,6 @@ permissions:
   pages: write
   id-token: write
 
-concurrency:
-  group: pages
-  cancel-in-progress: true
-
 jobs:
   build:
     # Manual dispatch always deploys. A workflow_run deploys only when the upstream run
@@ -36,6 +32,12 @@ jobs:
       (github.event.workflow_run.conclusion == 'success' &&
       (github.event.workflow_run.name != 'CI' ||
       (github.event.workflow_run.event == 'push' && github.event.workflow_run.head_branch == 'main'))) }}
+    # Concurrency sits on the job, not the workflow: every CI run on a pull request also starts
+    # this workflow, which skips its jobs, and a workflow-level group with cancel-in-progress let
+    # those skipped runs cancel a real deploy in flight. A skipped job never joins the group.
+    concurrency:
+      group: pages
+      cancel-in-progress: true
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -82,6 +84,10 @@ jobs:
 
   deploy:
     needs: build
+    # One publish at a time; a newer one waits rather than cancelling a deploy mid-flight.
+    concurrency:
+      group: pages-deploy
+      cancel-in-progress: false
     runs-on: ubuntu-latest
     environment:
       name: github-pages
