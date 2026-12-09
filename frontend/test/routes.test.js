@@ -50,7 +50,7 @@ test("areas only on the tabs that show one; the metro is the default area", () =
 });
 
 test("every pre-built area path round-trips", () => {
-  for (const path of ["/market/", "/market/70005/", "/market/orleans/", "/ownership/", "/ownership/70130/", "/ownership/jefferson/", "/compare/", "/about/"]) {
+  for (const path of ["/market/", "/market/70005/", "/market/orleans/", "/ownership/", "/ownership/70130/", "/ownership/jefferson/", "/compare/", "/about/", "/3d/"]) {
     assert.equal(pathFromParams(paramsFromPath(path)), path);
   }
 });

@@ -75,7 +75,8 @@ def dist(tmp_path):
 
 
 def test_builds_a_page_per_tab_and_area_and_lists_them(dist):
-    assert prerender.build(dist) == 1 + 1 + 4 + 1 + 4 + 6 + 2  # hub, markets, ownership + areas, tabs, legal
+    # hub, metro market, area markets, ownership, area ownership, tabs, legal, 3d atlas
+    assert prerender.build(dist) == 1 + 1 + 4 + 1 + 4 + 6 + 2 + 1
     for path in (
         "market",
         "market/70130",
@@ -85,12 +86,16 @@ def test_builds_a_page_per_tab_and_area_and_lists_them(dist):
         "scorecard",
         "power",
         "about",
+        "3d",
     ):
         assert (dist / path / "index.html").exists(), path
+    assert not (dist / "atlas").exists()  # /atlas/ stays the old address; the app sends it to /3d/
     assert (dist / "404.html").read_text() == SHELL  # any other path opens the plain app
     sitemap = (dist / "sitemap.xml").read_text()
     assert "<loc>https://nolaatlas.com/ownership/70130/</loc>" in sitemap
-    assert sitemap.count("<url>") == 19
+    assert "<loc>https://nolaatlas.com/3d/</loc>" in sitemap
+    assert "/atlas/" not in sitemap
+    assert sitemap.count("<url>") == 20
 
 
 def test_page_has_its_own_title_canonical_and_readable_content(dist):
@@ -177,7 +182,7 @@ def test_each_page_gets_its_own_preview_image(dist):
 
 def test_rebuilding_an_already_built_site_starts_from_the_plain_app(dist):
     prerender.build(dist)
-    assert prerender.build(dist) == 19
+    assert prerender.build(dist) == 20
     assert (dist / "404.html").read_text() == SHELL
     assert (dist / "index.html").read_text().count('class="prerender"') == 1
 
@@ -266,6 +271,38 @@ def test_llms_txt_describes_the_site_and_lists_its_pages(dist):
         "aren't proof of ownership" in text
         and "Nothing here is financial, legal, tax or insurance advice" in text
     )
+
+
+def test_the_3d_atlas_is_its_own_indexable_page(dist):
+    from PIL import Image
+
+    prerender.build(dist)
+    page = (dist / "3d" / "index.html").read_text()
+    assert "<title>3D Atlas · NOLA Atlas</title>" in page
+    assert (
+        '<meta name="description" content="A three-dimensional map of New Orleans and Metairie: flood tracts '
+        "from FloodLens (a model estimate, validated only inside FEMA A zones)" in page
+    )
+    assert '<link rel="canonical" href="https://nolaatlas.com/3d/" />' in page
+    assert '<meta property="og:url" content="https://nolaatlas.com/3d/" />' in page
+    assert '<meta property="og:title" content="3D Atlas · NOLA Atlas" />' in page
+    desc = "A three-dimensional map of New Orleans and Metairie:"
+    assert f'<meta property="og:description" content="{desc}' in page
+    assert '<meta property="og:image" content="https://nolaatlas.com/og/3d.png" />' in page
+    assert '<meta name="twitter:title" content="3D Atlas · NOLA Atlas" />' in page
+    assert f'<meta name="twitter:description" content="{desc}' in page
+    assert '<meta name="twitter:image" content="https://nolaatlas.com/og/3d.png" />' in page
+    assert 'name="robots"' not in page  # indexable: no noindex
+    assert "<h1>3D Atlas</h1>" in page
+    assert 'href="/property/"' in page
+    # Whole link, not a bare host (CodeQL reads a host checked with `in` as URL sanitizing).
+    assert 'href="https://flood.nolaatlas.com/"' in page
+    assert '<script type="module" src="/assets/index.js"></script>' in page  # the app still boots
+    with Image.open(dist / "og" / "3d.png") as img:
+        assert img.size == (1200, 630)
+    text = (dist / "llms.txt").read_text()
+    assert "- [3D Atlas](https://nolaatlas.com/3d/): " in text
+    assert "validated only inside FEMA A zones" in text
 
 
 def test_the_watchlist_opens_from_a_bookmark_but_stays_out_of_search(dist):
