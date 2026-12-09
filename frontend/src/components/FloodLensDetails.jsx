@@ -175,7 +175,7 @@ export default function FloodLensDetails({ p, notes }) {
           ))}
           {state.status === "ok" && (
             <p>
-              FloodLens&apos;s score and details are estimates for general information, provided under the{" "}
+              FloodLens&apos;s score and details are estimates for general information. See the{" "}
               <a href="/terms/">Terms of Use</a>.
             </p>
           )}

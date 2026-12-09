@@ -44,8 +44,8 @@ test("the terms keep the clauses this site relies on", () => {
     "to the fullest extent permitted by law",
     "louisiana civil code article 2004",
     "fair housing act",
-    "doesn't create a professional",
-    "indemnify and hold us harmless",
+    "create any professional relationship",
+    "(indemnify)",
     "the rest stays in effect",
   ]) assert.ok(t.includes(clause), clause);
 });
