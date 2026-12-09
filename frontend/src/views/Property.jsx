@@ -583,6 +583,7 @@ function yearlyCostStat(p, y) {
     value: `≈ ${fmt.currency(y.total)}/yr`,
     wide: true,
     note: `${tax}${flood} Estimates, not a tax bill or an insurance quote${exempted ? "; an owner without these exemptions pays more tax" : ""}.`,
+    terms: true,
   };
 }
 
@@ -760,7 +761,12 @@ function ParcelCard({ data, trend, theme, navigate, onPick, floodlensSummary }) 
           <div key={s.label} className={`stat${s.wide ? " stat--wide" : ""}`}>
             <div className="stat-label">{s.label}</div>
             <div className="stat-value">{s.value}</div>
-            {s.note && <div className="stat-sub">{s.note}</div>}
+            {s.note && (
+              <div className="stat-sub">
+                {s.note}
+                {s.terms && <> See the <a href="/terms/">Terms of Use</a>.</>}
+              </div>
+            )}
           </div>
         ))}
       </div>
@@ -899,6 +905,7 @@ function ParcelCard({ data, trend, theme, navigate, onPick, floodlensSummary }) 
             {fmt.int(v.sqft_used)} sq ft × the ZIP's Redfin median sale price per square foot over the last {v.months_used} months
             (25th / 50th / 75th percentile ≈ ${v.ppsf_low} / ${v.ppsf_mid} / ${v.ppsf_high} per sq ft, as of {fmt.monthYear(v.as_of)}).
             A market-level indicator scaled to this home's size — not a professional appraisal; condition, lot and renovations are not considered.
+            Use it under the <a href="/terms/">Terms of Use</a>.
           </div>
         </div>
       )}
