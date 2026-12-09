@@ -10,7 +10,7 @@ import re
 import unicodedata
 from datetime import date
 
-from etl import config
+from etl import changes, config
 
 TREND_COLUMNS = [
     "month",
@@ -707,13 +707,20 @@ def _property_payload(con, parcel: dict) -> dict:
         [parcel["parish"], parcel["parcel_id"]],
     )
     parcel.pop("assessed_value_history", None)
-    return {
+    payload = {
         "parcel": parcel,
         "value_history": history,
         "valuation": implied_valuation(con, parcel),
         "comparison": comparison,
         "floodlens": floodlens,
     }
+    moved = changes.by_parcel(con, parcel=(parcel["parish"], parcel["parcel_id"])).get(
+        (parcel["parish"], parcel["parcel_id"])
+    )
+    if moved:
+        payload["changes"] = moved
+        payload["changes_since"] = changes.first_tracked(con)
+    return payload
 
 
 def implied_valuation(con, parcel: dict) -> dict | None:

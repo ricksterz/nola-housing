@@ -5,6 +5,7 @@ import AddressSearch from "../components/AddressSearch";
 import ChartPanel from "../components/ChartPanel";
 import { EVENTS, trackEvent } from "../lib/metrics";
 import { floodInfo } from "../lib/flood";
+import { changeTimeline } from "../lib/changes";
 import { subdivisionName, titleCase } from "../lib/names";
 import { assessorMarket, yearlyCost } from "../lib/costs";
 import { utilityFor } from "../lib/power";
@@ -423,6 +424,48 @@ function CopyLinkButton({ address }) {
   );
 }
 
+// What moved on the Assessor's roll (and FEMA's map) between refreshes, newest first. Dates are when
+// a change was first seen here; the record starts with the first refresh that kept one.
+function changeText(c) {
+  const arrow = (a, b) => (a != null && b != null ? `${a} → ${b}` : b ?? a ?? "");
+  if (c.field === "owner") return c.to == null ? "The owner on the roll changed" : arrow(c.from && ownerName(c.from), ownerName(c.to));
+  if (c.field === "sale") {
+    const { date, price } = c.to || {};
+    const was = c.from?.price != null && c.from.price !== price ? ` (was ${fmt.currency(c.from.price)})` : "";
+    return `${date ? `${fmt.date(date)} · ` : ""}${price != null ? fmt.currency(price) : "price not published"}${was}`;
+  }
+  if (c.field === "zone") return arrow(c.from, c.to);
+  const pct = c.pct != null ? ` (${c.pct > 0 ? "+" : ""}${c.pct.toFixed(1)}%)` : "";
+  const year = c.taxYear ? `, tax year ${c.taxYear}` : "";
+  return `${arrow(fmt.currency(c.from), fmt.currency(c.to))}${pct}${year}`;
+}
+
+function RollChanges({ groups, since }) {
+  return (
+    <div className="panel">
+      <h2 className="panel-title">Changes on the roll</h2>
+      <div className="panel-subtitle">
+        What changed on the Assessor's roll or FEMA's flood map between our refreshes{since ? `, recorded since ${fmt.date(since)}` : ""}.
+        A date is when we first saw the change, not when it happened. The roll is not proof of ownership.
+      </div>
+      <ol className="roll-changes">
+        {groups.map((g) => (
+          <li key={g.date}>
+            <div className="roll-changes-date">{fmt.date(g.date)}</div>
+            <ul>
+              {g.items.map((c) => (
+                <li key={c.field}>
+                  <span className="roll-changes-label">{c.label}</span> {changeText(c)}
+                </li>
+              ))}
+            </ul>
+          </li>
+        ))}
+      </ol>
+    </div>
+  );
+}
+
 // The Jefferson Assessor publishes a sale price and whether it was a qualified (arm's-length)
 // sale, but not the sale date. $0 means none recorded; family transfers and successions carry
 // nominal prices, which is exactly why the qualified flag has to travel with the number.
@@ -689,6 +732,7 @@ function ParcelCard({ data, trend, theme, navigate, onPick, floodlensSummary }) 
   const history = (data.value_history || [])
     .filter((h) => ["land_val", "bld_val", "tot_mkt_val", "assessed_val"].some((k) => h[k] != null))
     .map((h) => ({ ...h, monthLabel: String(h.tax_year) }));
+  const rollChanges = changeTimeline(data.changes);
   const implied = trend && v ? trend.filter((d) => d.zhvi != null).map((d, _, arr) => ({ monthLabel: monthLabel(d.month), month: d.month, implied: Math.round((d.zhvi / arr[arr.length - 1].zhvi) * v.est_mid) })) : [];
 
   // The numbers most readers came for, in one row under the address; the flood card follows.
@@ -738,6 +782,7 @@ function ParcelCard({ data, trend, theme, navigate, onPick, floodlensSummary }) 
     ["report-schools", "Schools", true],
     ["report-compare", "Compare", Boolean(data.comparison && p.assessed_val)],
     ["report-map", "Map", p.lat != null && p.lng != null],
+    ["report-changes", "Changes", rollChanges.length > 0],
     ["report-history", "History", history.length > 0],
   ].filter(([, , on]) => on);
 
@@ -857,6 +902,9 @@ function ParcelCard({ data, trend, theme, navigate, onPick, floodlensSummary }) 
           </div>
         </div>
       )}
+
+      <div id="report-changes" className="report-anchor" />
+      {rollChanges.length > 0 && <RollChanges groups={rollChanges} since={data.changes_since} />}
 
       <div id="report-history" className="report-anchor" />
       {history.length > 1 && (

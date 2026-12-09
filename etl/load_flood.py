@@ -21,7 +21,7 @@ from pathlib import Path
 
 import duckdb
 
-from . import config
+from . import changes, config
 from .assessor.http import PoliteSession
 
 log = logging.getLogger(__name__)
@@ -134,6 +134,8 @@ def assign_zones(con: duckdb.DuckDBPyConnection, parish: str, pages: list[Path],
         "FROM assessor_parcels WHERE parish = ? AND lat IS NOT NULL AND lng IS NOT NULL",
         [parish],
     )
+    # The zones before this pull, so a parcel whose zone moved (a new map) is recorded (etl/changes.py).
+    had_before = changes.snapshot(con, "parcel_flood", changes.FLOOD_FIELDS, "_flood_before", parish)
     con.execute("BEGIN")
     con.execute("DELETE FROM parcel_flood WHERE parish = ?", [parish])
     con.execute(
@@ -159,6 +161,8 @@ def assign_zones(con: duckdb.DuckDBPyConnection, parish: str, pages: list[Path],
     con.execute("COMMIT")
     for t in ("_nfhl", "_nfhl_tiles", "_pts"):
         con.execute(f"DROP TABLE {t}")
+    if had_before:
+        changes.record(con, "_flood_before", "parcel_flood", changes.FLOOD_FIELDS, "flood", parish)
     return con.execute("SELECT COUNT(*) FROM parcel_flood WHERE parish = ?", [parish]).fetchone()[0]
 
 

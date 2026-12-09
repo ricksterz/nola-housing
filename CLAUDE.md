@@ -30,6 +30,10 @@ from a database (`NOLA_DB_PATH=... python -m etl.export_static`), build with
   change to the assessor tables or the join, add the new column there.
 - Any path that runs `load_assessor.build_derived` must also rebuild the join
   (`build_join.build`) before the workflow publishes, or the site shows stale columns.
+- `parcel_changes` is the only record of what moved between refreshes (owner, sale, assessed,
+  market, exemptions, flood zone; `etl/changes.py`). `build_derived` and `assign_zones` append to it
+  by comparing against the tables they replace, so it exists only in the published database: never
+  drop or rebuild it, and never add owners' mailing addresses to its fields.
 - Jefferson's `HOMESTEADV` is every exemption combined: it maps to `exempt_val`, not
   `homestead_exempt_val`.
 - The data jobs install exact versions from `requirements-jobs.txt`; don't add unpinned

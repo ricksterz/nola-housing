@@ -30,7 +30,7 @@ sys.path.insert(0, str(ROOT))
 
 from backend import queries  # noqa: E402
 from backend.db import get_connection  # noqa: E402
-from etl import db_store, export_owners  # noqa: E402
+from etl import changes, db_store, export_owners  # noqa: E402
 
 OUT_DIR = ROOT / "frontend" / "public" / "data"
 REDACT_OWNER_NAMES = False  # assessor records are public; mirror the Houston default
@@ -212,6 +212,9 @@ def export_properties(con) -> int:
     comparisons = queries.assessment_comparisons(con)
     print("Placing high-risk-zone parcels in FloodLens's validated census tracts...")
     floodlens = queries.floodlens_flags(con)
+    # What moved on the roll at each refresh (etl/changes.py), and when that record starts.
+    timeline = changes.by_parcel(con)
+    tracked_since = changes.first_tracked(con)
 
     print(f"Writing property files for {len(parcels)} parcels...")
     # Condos and apartments become buildings: an address with any numbered unit, or several records
@@ -288,6 +291,10 @@ def export_properties(con) -> int:
             # Its address opens another page (a building, or another parcel), so links and reloads
             # go by parcel number.
             data["lookup"] = f"Parcel {parcel['parcel_id']}"
+        moved = timeline.get((parcel["parish"], parcel["parcel_id"]))
+        if moved:
+            data["changes"] = changes.redact_owners(moved) if REDACT_OWNER_NAMES else moved
+            data["changes_since"] = tracked_since
         if in_building:
             data["building"] = {"address": addr, "full": buildings[key]["full"]}
         owner_ref = owners.ref(parcel)
@@ -473,6 +480,7 @@ def main():
     meta["generated"] = datetime.now(timezone.utc).isoformat()
     meta["property_count"] = count
     meta["owner_names_redacted"] = REDACT_OWNER_NAMES
+    meta["changes_since"] = changes.first_tracked(con)
     write_json(OUT_DIR / "meta.json", meta)
     print(f"Done. {count} properties, {len(queries.geos())} geographies.")
 
