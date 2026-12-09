@@ -6,14 +6,16 @@ different canonical"). This writes a real page per tab and area at the paths the
 (frontend/src/lib/routes.js; keep the two in step):
 
   /                      the hub                   /market/  /market/{zip|parish}/   market overview
-  /scorecard/  /compare/  /macro/  /property/  /power/  /about/
+  /scorecard/  /compare/  /macro/  /property/  /power/  /about/  /3d/
   /ownership/            who owns the metro        /ownership/{zip|parish}/
 
 Each page is the built index.html with its own title, description, canonical and link-preview
 tags (and a preview image, etl/og_images.py, at /og/{page}.png), and readable content in place of the empty app root: a heading, the area's numbers from
 the exported data, and links to the related pages. The app replaces that content when it loads,
 so visitors see the same app as before. 404.html is the plain app shell, so any other path still
-opens the app. sitemap.xml lists every page here, and llms.txt describes the site and its pages
+opens the app. /3d/ is the 3D Atlas (the app's atlas view). /atlas/, where that view first lived,
+is not a page of its own: the app still opens it and replaces the URL with /3d/. sitemap.xml lists
+every page here, and llms.txt describes the site and its pages
 for AI search tools (llmstxt.org). Pages carry schema.org JSON-LD: the site and its publisher on the
 home page, a Dataset covering the ZIP, parish or metro (as a Place) on market, ownership and
 scorecard pages, and a BreadcrumbList everywhere else.
@@ -680,6 +682,34 @@ def build_pages(meta: dict, scorecard: dict, ownership: dict, power: dict) -> li
             "names and property records are shown as published, without verification, and aren't proof of "
             "ownership. Nothing on the site is financial, legal or tax advice.</p>",
         ),
+        Page(
+            "/3d/",
+            "3D Atlas · NOLA Atlas",
+            "A three-dimensional map of New Orleans and Metairie: flood tracts from FloodLens (a model "
+            "estimate, validated only inside FEMA A zones), typical home value by ZIP, and assessed value "
+            "on parcels close in.",
+            "<h1>3D Atlas</h1>"
+            "<p>A full-screen three-dimensional map of New Orleans and Metairie. Search any address, step "
+            "through places, and switch between the flood and market layers. Zoom in and parcels appear.</p>"
+            "<h2>Flood</h2>"
+            "<p>Census tracts colored by FloodLens's 0–100 score, a model estimate validated only inside "
+            "FEMA A zones. Elsewhere it is untested. Height is exaggerated so the pattern reads on a flat "
+            "city; it is not water depth or an official flood-zone determination.</p>"
+            "<h2>Market</h2>"
+            "<p>ZIP codes raised and colored by typical home value (the Zillow Home Value Index), a smoothed "
+            "index across every home, not an appraisal of one house.</p>"
+            "<h2>Parcels, close in</h2>"
+            "<p>Dots colored by assessed value on the Assessor's roll (10% of market for a home). Orleans "
+            "publishes no assessed values yet, so those parcels stay grey. The owner is the name on the "
+            "roll, not verified and not proof of ownership.</p>"
+            '<p><a href="/property/">Look up an address</a> · <a href="/market/">Housing market</a> · '
+            f'<a href="{FLOODLENS_URL}">FloodLens</a></p>',
+            card=(
+                "3D Atlas",
+                "New Orleans and Metairie, in three dimensions",
+                [],
+            ),
+        ),
     ]
     # The tab pages without a dataset still say where they sit in the site.
     for page in pages:
@@ -823,7 +853,16 @@ def llms_txt(pages: list[Page], meta: dict) -> str:
     def line(p: Page) -> str:
         return f"- [{p.title.removesuffix(' · NOLA Atlas')}]({SITE}{p.path}): {p.description}"
 
-    tabs = ["/property/", "/market/", "/scorecard/", "/compare/", "/macro/", "/ownership/", "/power/"]
+    tabs = [
+        "/property/",
+        "/market/",
+        "/scorecard/",
+        "/compare/",
+        "/macro/",
+        "/ownership/",
+        "/power/",
+        "/3d/",
+    ]
     markets = [p for p in pages if p.path.startswith("/market/") and p.path != "/market/"]
     owners = [p for p in pages if p.path.startswith("/ownership/") and p.path != "/ownership/"]
     count = meta.get("property_count") or 0
