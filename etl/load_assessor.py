@@ -21,7 +21,7 @@ from datetime import date, datetime, timezone
 import duckdb
 import requests
 
-from . import config, geocode
+from . import changes, config, geocode
 from .assessor import ADAPTERS, bulk
 from .assessor.base import PARCEL_FIELDS, ParcelRecord
 from .assessor.http import BudgetExhausted, PoliteSession
@@ -332,6 +332,9 @@ def build_derived(con: duckdb.DuckDBPyConnection) -> None:
     """assessor_parcels = latest record per (parish, parcel_id); assessed_value_history = per tax year."""
     ensure_tables(con)
     migrate_exempt_val(con)
+    # What the roll said before this rebuild, so what moved can be recorded (etl/changes.py).
+    changes.ensure_table(con)
+    had_before = changes.snapshot(con, "assessor_parcels", changes.ASSESSOR_FIELDS, "_parcels_before")
     cols = ", ".join(PARCEL_FIELDS)
     con.execute(
         f"""
@@ -362,6 +365,8 @@ def build_derived(con: duckdb.DuckDBPyConnection) -> None:
         ORDER BY parish, parcel_id, tax_year
         """
     )
+    if had_before:
+        changes.record(con, "_parcels_before", "assessor_parcels", changes.ASSESSOR_FIELDS, "assessor")
     for t in ("assessor_parcels", "assessed_value_history"):
         n = con.execute(f"SELECT COUNT(*) FROM {t}").fetchone()[0]
         print(f"  {t}: {n} rows")
