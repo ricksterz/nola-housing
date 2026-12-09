@@ -78,8 +78,12 @@ from a database (`NOLA_DB_PATH=... python -m etl.export_static`), build with
   `frontend/src/data/legal.json`, read by the app (`lib/legal.js`) and `etl/prerender.py`
   (/terms/, /privacy/). Placeholders (`{operated_by}`, `{owner}`, `{parties}`, `{same_operator}`)
   are filled the same way in both (`legalFill`, `legal_fill`).
-- `operator` and `operator_full` stay null until the LLC is registered; `when_registered` holds the
-  values to copy in. `contact` (hello@nolaatlas.com, Cloudflare Email Routing to the operator's
+- The Terms and Privacy Policy cover all three sites: nolaatlas.com, School Finder
+  (schools.nolaatlas.com) and FloodLens (flood.nolaatlas.com), which link to /terms/ and /privacy/.
+  A change to what any of them collects belongs in this Privacy Policy and in that site's own note.
+- `legal.json` ships in the app's bundle, so it holds only public text: no internal notes, no
+  planned company name. `operator` and `operator_full` stay null until the LLC is registered; then
+  fill them in. `contact` (hello@nolaatlas.com, Cloudflare Email Routing to the operator's
   inbox) shows in the footer's Contact section and on /terms/ and /privacy/. Bump `updated` with any wording
   change. When the site starts sending or storing something new, update the Privacy Policy too.
 

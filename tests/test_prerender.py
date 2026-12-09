@@ -343,10 +343,14 @@ def test_the_operator_is_named_only_once_registered():
     unregistered = {**legal, "operator": None, "operator_full": None, "contact": None}
     text = prerender.legal_fill(legal["terms"]["intro"] + " {owner} {parties} {same_operator}", unregistered)
     assert "independent project based in Louisiana" in text and "LLC" not in text
-    registered = {**legal, **legal["when_registered"]}
+    registered = {
+        **legal,
+        "operator": "Example Labs LLC",
+        "operator_full": "Example Labs LLC, a Louisiana limited liability company",
+    }
     text = prerender.legal_fill(legal["terms"]["intro"] + " {parties}", registered)
-    assert "is operated by JCE Labs LLC, a Louisiana limited liability company" in text
-    assert "JCE Labs LLC and its members, managers and contributors" in text
+    assert "is operated by Example Labs LLC, a Louisiana limited liability company" in text
+    assert "Example Labs LLC and its members, managers and contributors" in text
     pages = prerender.legal_pages(registered)
     assert "mailto:hello@nolaatlas.com" in pages[0].body
 
