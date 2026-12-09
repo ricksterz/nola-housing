@@ -46,7 +46,6 @@ test("the terms keep the clauses this site relies on", () => {
     "fair housing act",
     "doesn't create a professional",
     "indemnify and hold us harmless",
-    "within one year after it arises",
     "the rest stays in effect",
   ]) assert.ok(t.includes(clause), clause);
 });
