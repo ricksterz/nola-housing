@@ -173,6 +173,12 @@ export default function FloodLensDetails({ p, notes }) {
           {detailNotes.map((n) => (
             <p key={n.slice(0, 24)}>{n}</p>
           ))}
+          {state.status === "ok" && (
+            <p>
+              FloodLens&apos;s score and details are estimates for general information, provided under the{" "}
+              <a href="/terms/">Terms of Use</a>.
+            </p>
+          )}
           <p>Drainage and pump stations, the levee map and surge by hurricane category: {open}</p>
         </div>
       </details>

@@ -11,7 +11,8 @@
         "heading": "Information only",
         "paragraphs": [
           "The site is free general information from public records and other sources. It isn't financial, legal, tax, insurance or real estate advice, an appraisal, a title search or an insurance quote. Flood zones come from FEMA's maps, but they're not an official flood zone determination, and FloodLens scores are estimates. Check with a licensed professional before relying on anything here.",
-          "School Finder's seat counts, chances, distances, tuition and dates are estimates from public data, not admission decisions or a ranking of schools. Only a school or district can say whether a child has a seat; confirm everything with them."
+          "School Finder's seat counts, chances, distances, tuition and dates are estimates from public data, not admission decisions or a ranking of schools. Only a school or district can say whether a child has a seat; confirm everything with them.",
+          "Don't rely on the sites in place of a licensed professional. Using them doesn't create a professional, advisory, fiduciary or any other relationship between you and us."
         ]
       },
       {
@@ -58,9 +59,22 @@
         ]
       },
       {
-        "heading": "Changes and governing law",
+        "heading": "If you misuse the sites",
         "paragraphs": [
-          "We may change the site or these terms at any time; the date above shows the latest version. These terms are governed by the laws of the State of Louisiana, and disputes go to courts in Louisiana."
+          "You agree to indemnify and hold us harmless from any claim, loss or cost, including reasonable attorney's fees, that arises from your misuse of the sites or your breach of these terms, to the extent the law allows."
+        ]
+      },
+      {
+        "heading": "Time limit for claims",
+        "paragraphs": [
+          "To the extent the law allows, any claim about the sites must be brought within one year after it arises, or it is barred."
+        ]
+      },
+      {
+        "heading": "Changes, governing law and the rest",
+        "paragraphs": [
+          "We may change the site or these terms at any time; the date above shows the latest version. These terms are governed by the laws of the State of Louisiana, and disputes go to courts in Louisiana.",
+          "If any part of these terms is found unenforceable, it is limited only as far as needed and the rest stays in effect. These terms are the whole agreement between you and us about the sites, and not enforcing a term isn't a waiver of it."
         ]
       }
     ]
