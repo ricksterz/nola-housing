@@ -214,6 +214,7 @@ def export_properties(con) -> int:
     floodlens = queries.floodlens_flags(con)
     # What moved on the roll at each refresh (etl/changes.py), and when that record starts.
     timeline = changes.by_parcel(con)
+    feed = changes.Feed()
     tracked_since = changes.first_tracked(con)
 
     print(f"Writing property files for {len(parcels)} parcels...")
@@ -295,6 +296,9 @@ def export_properties(con) -> int:
         if moved:
             data["changes"] = changes.redact_owners(moved) if REDACT_OWNER_NAMES else moved
             data["changes_since"] = tracked_since
+            feed.add(
+                data.get("lookup") or parcel["full_address"] or f"Parcel {parcel['parcel_id']}", parcel, moved
+            )
         if in_building:
             data["building"] = {"address": addr, "full": buildings[key]["full"]}
         owner_ref = owners.ref(parcel)
@@ -395,6 +399,7 @@ def export_properties(con) -> int:
     # street-name index that street search matches against.
     _write_dir(street_dir, {queries.slugify(k): sorted(v) for k, v in streets.items()})
     write_json(OUT_DIR / "streets.json", queries.street_index(streets), compact=True)
+    write_json(OUT_DIR / "changes.json", feed.payload(tracked_since), compact=True)
     owner_pages = owners.pages()
     owner_bundles = Bundles("owners")
     for owner_slug, page in owner_pages.items():

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { getOwner, getOwnershipCosts, getPropertyLookup, ownerKindLabel } from "../api";
+import { getChangesFeed, getOwner, getOwnershipCosts, getPropertyLookup, ownerKindLabel } from "../api";
 import StatTile from "../components/StatTile";
 import { assessorMarket, yearlyCost } from "../lib/costs";
 import { floodInfo } from "../lib/flood";
@@ -9,6 +9,7 @@ import { copyText } from "../lib/clipboard";
 import { EVENTS, trackEvent } from "../lib/metrics";
 import { disableSync, enableSync, formatCode, joinSync, normalizeCode, syncAvailable, syncNow, useSync } from "../lib/sync";
 import { changesSince, decodeList, encodeList, hasItem, itemKey, snapshotOf, useWatchlist } from "../lib/watchlist";
+import { countsText, fieldsText, watchDigest } from "../lib/watch";
 import { lastSale, ownerName } from "./Property";
 
 // The reader's saved addresses, ZIP codes and owners, each with its latest numbers and what changed
@@ -62,6 +63,16 @@ export default function Watchlist({ ctx }) {
   const report = (key, n) => setChanged((c) => (c[key] === n ? c : { ...c, [key]: n }));
   const counted = list.filter((it) => changed[itemKey(it)] != null);
   const nChanged = counted.filter((it) => changed[itemKey(it)] > 0).length;
+  const [feed, setFeed] = useState(null);
+  const watchesRoll = list.some((it) => it.type === "property" || it.type === "zip");
+  useEffect(() => {
+    if (!watchesRoll) return;
+    let live = true;
+    getChangesFeed().then((f) => live && setFeed(f));
+    return () => {
+      live = false;
+    };
+  }, [watchesRoll]);
   useEffect(() => {
     if (!list.some((it) => it.type === "property")) return;
     let live = true;
@@ -99,6 +110,8 @@ export default function Watchlist({ ctx }) {
         setJoinCode(null);
       }} />}
 
+      {feed && <RollDigest digest={watchDigest(feed, list)} navigate={ctx.navigate} />}
+
       {list.length === 0 && (
         <div className="panel">
           <div className="empty">
@@ -134,12 +147,40 @@ export default function Watchlist({ ctx }) {
   );
 }
 
+/** Atlas Watch: what the Assessor's roll and FEMA's map show for the saved homes and ZIPs lately. */
+function RollDigest({ digest, navigate }) {
+  const { homes, zips, since, updated } = digest;
+  if (!homes.length && !zips.length) return null;
+  return (
+    <section className="panel" aria-labelledby="watch-roll">
+      <h2 className="panel-title" id="watch-roll">On the roll lately</h2>
+      <div className="panel-subtitle">
+        {`What changed on the Assessor's roll or FEMA's flood map, ${fmt.date(since)} – ${fmt.date(updated)}, by the date the change first appeared here.`}
+      </div>
+      <ul className="roll-digest">
+        {homes.map((h) => (
+          <li key={h.id}>
+            <OpenLink className="roll-digest-link" params={{ view: "property", q: h.id }} navigate={navigate}>{h.label}</OpenLink>
+            {`: ${fieldsText(h.fields)} (${fmt.date(h.date)})`}
+          </li>
+        ))}
+        {zips.map((z) => (
+          <li key={z.id}>
+            <OpenLink className="roll-digest-link" params={{ view: "overview", geo: `zip:${z.id}` }} navigate={navigate}>{z.label}</OpenLink>
+            {`: ${countsText(z.counts)}`}
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 /** A link that opens a page in the app (or a new tab with a modifier key). */
-function OpenLink({ params, navigate, children }) {
+function OpenLink({ params, navigate, children, className = "watch-title" }) {
   const href = pathFromParams(params) || "/";
   return (
     <a
-      className="watch-title"
+      className={className}
       href={href}
       onClick={(e) => {
         if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;

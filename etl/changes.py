@@ -14,7 +14,7 @@ the two say the same thing. Owners' mailing addresses are never tracked.
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 
 import duckdb
 
@@ -166,9 +166,9 @@ def by_parcel(con, limit: int = 25, parcel: tuple[str, str] | None = None) -> di
         [*params, limit],
     ).fetchall()
     out: dict[tuple, list[dict]] = {}
-    for parish, pid, date, field, old, new, year in rows:
+    for parish, pid, seen, field, old, new, year in rows:
         out.setdefault((parish, pid), []).append(
-            {"date": date, "field": field, "old": old, "new": new, "tax_year": year}
+            {"date": seen, "field": field, "old": old, "new": new, "tax_year": year}
         )
     return out
 
@@ -184,3 +184,33 @@ def first_tracked(con) -> str | None:
         return None
     row = con.execute("SELECT CAST(CAST(MIN(detected_at) AS DATE) AS VARCHAR) FROM parcel_changes").fetchone()
     return row[0] if row else None
+
+
+# How far back the site-wide feed (data/changes.json) reaches. Atlas Watch reads it to tell a reader
+# which saved homes moved; it is weekly at most, so a few months covers a long absence.
+FEED_DAYS = 120
+
+
+class Feed:
+    """The site-wide "what changed" feed: [lookup, field, date, zip] per change in the last
+    FEED_DAYS days. ``lookup`` is what the watchlist stores for a property (the text that opens its
+    page), so a browser can match it against a saved list without asking anyone. No owner names
+    and no values: those stay on each property's own page."""
+
+    def __init__(self, today: date | None = None):
+        self.today = today or datetime.now(timezone.utc).date()
+        self.cutoff = (self.today - timedelta(days=FEED_DAYS)).isoformat()
+        self.items: list[list] = []
+
+    def add(self, lookup: str, parcel: dict, moved: list[dict]) -> None:
+        for c in moved:
+            if c["date"] >= self.cutoff:
+                self.items.append([lookup, c["field"], c["date"], parcel.get("zip_code") or None])
+
+    def payload(self, tracked_since: str | None) -> dict:
+        items = sorted(self.items, key=lambda r: (r[2], r[0], r[1]), reverse=True)
+        return {
+            "updated": items[0][2] if items else None,
+            "from": max(self.cutoff, tracked_since) if tracked_since else None,
+            "items": items,
+        }
