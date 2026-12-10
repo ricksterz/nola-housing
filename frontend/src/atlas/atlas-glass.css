@@ -64,21 +64,10 @@
         }
       }
 
-      /* The bottom sheet: rounder, with a grab handle like a native sheet. */
+      /* The bottom sheet: rounder. (No grab handle: the sheet doesn't drag, and a handle would
+         promise that it does.) */
       :root[data-ui="glass"] .atlas-sheet-card {
-        position: relative;
         border-radius: 1.6rem 1.6rem 1.25rem 1.25rem;
-      }
-      :root[data-ui="glass"] .atlas-sheet-card::before {
-        content: "";
-        position: absolute;
-        top: 6px;
-        left: 50%;
-        width: 36px;
-        height: 4px;
-        border-radius: 999px;
-        background: rgba(231, 238, 248, 0.3);
-        transform: translateX(-50%);
       }
       :root[data-ui="glass"] .atlas-sheet-body,
       :root[data-ui="glass"] .atlas-place-list {
