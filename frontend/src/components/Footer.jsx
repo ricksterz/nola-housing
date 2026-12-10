@@ -97,9 +97,10 @@ export default function Footer({ generated, sources, navigate }) {
           <a href="https://fred.stlouisfed.org/docs/api/terms_of_use.html" target="_blank" rel="noreferrer">FRED® API Terms of Use</a>.
           This product uses the Federal Emergency Management Agency’s OpenFEMA API, but is not endorsed by FEMA. The
           Federal Government or FEMA cannot vouch for the data or analyses derived from these data after the data have
-          been retrieved from the Agency's website(s). Flood insurance costs use OpenFEMA&apos;s FIMA NFIP Redacted
-          Policies v2 dataset{femaDay && <>, retrieved {femaDay}</>}. FEMA has since replaced it with{" "}
-          <a href="https://www.fema.gov/openfema-data-page/nfip-redacted-policies-v3" target="_blank" rel="noreferrer">NFIP Redacted Policies v3</a>.
+          been retrieved from the Agency's website(s). Flood insurance costs use OpenFEMA&apos;s NFIP redacted policies
+          data{femaDay && <>, retrieved {femaDay}</>}: the{" "}
+          <a href="https://www.fema.gov/openfema-data-page/nfip-redacted-policies-v3" target="_blank" rel="noreferrer">NFIP Redacted Policies v3</a>{" "}
+          dataset from December 2026, and FIMA NFIP Redacted Policies v2, which it replaced, before then.
         </p>
         {legal.contact && (
           <>

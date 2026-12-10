@@ -23,8 +23,10 @@ on, and the pulled_at dates shown in the app say how current each is.
 
 import csv
 import io
+import itertools
 import logging
 import statistics
+import time
 from datetime import date, datetime, timedelta, timezone
 
 import duckdb
@@ -34,6 +36,7 @@ from . import config
 from .assessor.http import PoliteSession
 
 log = logging.getLogger(__name__)
+_sleep = time.sleep  # tests replace it
 
 TAX_SQL = """
     CREATE TABLE IF NOT EXISTS zip_tax_rate (
@@ -143,25 +146,60 @@ def load_tax(con: duckdb.DuckDBPyConnection, session: PoliteSession, today: date
 # ---------------------------------------------------------------------------
 # Flood insurance (OpenFEMA NFIP policies)
 # ---------------------------------------------------------------------------
+# The fields each policy is read for. Their order in $select is what a retry changes (below).
+NFIP_FIELDS = ("policyCost", "ratedFloodZone", "occupancyType", "policyTermIndicator", "policyCount")
+
+
+def _policy_page(session: PoliteSession, params: dict, where: str) -> list[dict]:
+    """One page of policies, retried until it reads or NFIP_PAGE_ATTEMPTS run out (then the refresh
+    fails and keeps its previous rows).
+
+    OpenFEMA can take about a minute on a query, and the CDN in front of it gives up there: it
+    answers with a 503 page and keeps serving that 503 for the same address for a while, and
+    OpenFEMA itself sometimes answers a long query with an empty 200. Retrying the same address
+    only replays the 503, so each attempt lists the fields in another order: the same query at a
+    new address (Dec 2026)."""
+    orders = itertools.permutations(NFIP_FIELDS)
+    delay = config.NFIP_RETRY_SECONDS
+    for attempt in range(1, config.NFIP_PAGE_ATTEMPTS + 1):
+        try:
+            resp = session.get(config.NFIP_POLICIES_URL, params={**params, "$select": ",".join(next(orders))})
+        except requests.RequestException as e:  # timed out or dropped: also worth a new address
+            resp, status = None, type(e).__name__
+        else:
+            status = resp.status_code
+        if resp is not None and resp.status_code < 500:
+            resp.raise_for_status()
+            try:
+                body = resp.json()
+            except ValueError:
+                body = None
+            if isinstance(body, dict) and isinstance(body.get("NfipPolicies"), list):
+                return body["NfipPolicies"]
+        log.warning("NFIP page %s failed (%s, attempt %d)", where, status, attempt)
+        if attempt < config.NFIP_PAGE_ATTEMPTS:
+            _sleep(delay)
+            delay *= 2
+    raise RuntimeError(f"NFIP kept failing for {where}")
+
+
 def _policies(session: PoliteSession, zip_code: str, since: date) -> list[dict]:
-    rows, skip = [], 0
+    rows, skip, size = [], 0, config.NFIP_PAGE_SIZE
     while True:
-        resp = session.get(
-            config.NFIP_POLICIES_URL,
-            params={
+        page = _policy_page(
+            session,
+            {
                 "$filter": (
                     f"reportedZipCode eq '{zip_code}' and "
                     f"policyEffectiveDate ge '{since.isoformat()}T00:00:00.000Z'"
                 ),
-                "$select": "policyCost,ratedFloodZone,occupancyType,policyTermIndicator,policyCount",
-                "$top": "10000",
+                "$top": str(size),
                 "$skip": str(skip),
             },
+            f"from record {skip}",
         )
-        resp.raise_for_status()
-        page = resp.json().get("FimaNfipPolicies", [])
         rows += page
-        if len(page) < 10000:
+        if len(page) < size:
             return rows
         skip += len(page)
 
@@ -218,10 +256,19 @@ def load_flood_costs(
 
 def load(con: duckdb.DuckDBPyConnection, session: PoliteSession | None = None) -> None:
     ensure_tables(con)
-    session = session or PoliteSession(min_interval=1.0, max_retries=5)
-    for name, fn in (("property tax (ACS)", load_tax), ("flood insurance (NFIP)", load_flood_costs)):
+    # NFIP pages retry themselves at a new address (see _policy_page), so its session only rides
+    # out a dropped connection; the Census downloads keep the usual retries.
+    tax_session = session or PoliteSession(min_interval=1.0, max_retries=5)
+    nfip_session = session or PoliteSession(
+        min_interval=1.0, max_retries=1, timeout=config.NFIP_TIMEOUT_SECONDS
+    )
+    jobs = (
+        ("property tax (ACS)", load_tax, tax_session),
+        ("flood insurance (NFIP)", load_flood_costs, nfip_session),
+    )
+    for name, fn, job_session in jobs:
         try:
-            fn(con, session)
+            fn(con, job_session)
         except (requests.RequestException, RuntimeError, ValueError) as e:
             try:
                 con.execute("ROLLBACK")
