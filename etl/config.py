@@ -144,10 +144,10 @@ NFIP_LOOKBACK_DAYS = 365
 # and returns an empty 200 (Dec 2026), so pages stay small and the wait is long.
 NFIP_PAGE_SIZE = 1000
 NFIP_TIMEOUT_SECONDS = 120
-NFIP_PAGE_ATTEMPTS = 3
-# OpenFEMA has answered 503 for over 30 s at a time (Dec 2026): back off 1, 2, 4 … 128 s (~4 min)
-# before a refresh gives up and keeps its previous rows.
-NFIP_RETRIES = 8
+# A page that fails is asked again (at a new address, see load_costs._policy_page) after 15, 30, 60,
+# 120 and 240 s: about 8 minutes before a refresh gives up and keeps its previous rows.
+NFIP_PAGE_ATTEMPTS = 6
+NFIP_RETRY_SECONDS = 15
 # Louisiana homestead exemption: the first $7,500 of assessed value, i.e. $75,000 of market value
 # at the 10% residential assessment ratio (La. Const. art. VII, sec. 20).
 HOMESTEAD_EXEMPT_VALUE = 75_000
