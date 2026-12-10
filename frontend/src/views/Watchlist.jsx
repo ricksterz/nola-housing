@@ -10,6 +10,7 @@ import { EVENTS, trackEvent } from "../lib/metrics";
 import { disableSync, enableSync, formatCode, joinSync, normalizeCode, syncAvailable, syncNow, useSync } from "../lib/sync";
 import { changesSince, decodeList, encodeList, hasItem, itemKey, snapshotOf, useWatchlist } from "../lib/watchlist";
 import { countsText, fieldsText, watchDigest } from "../lib/watch";
+import { alertsOn, disableAlerts, enableAlerts, getPushKey, hasSubscription, pushSupport } from "../lib/alerts";
 import { lastSale, ownerName } from "./Property";
 
 // The reader's saved addresses, ZIP codes and owners, each with its latest numbers and what changed
@@ -111,6 +112,7 @@ export default function Watchlist({ ctx }) {
       }} />}
 
       {feed && <RollDigest digest={watchDigest(feed, list)} navigate={ctx.navigate} />}
+      {watchesRoll && <AlertsPanel seen={feed?.updated || null} />}
 
       {list.length === 0 && (
         <div className="panel">
@@ -171,6 +173,66 @@ function RollDigest({ digest, navigate }) {
           </li>
         ))}
       </ul>
+    </section>
+  );
+}
+
+/** Atlas Watch alerts: offered only where the browser can take them and the sync Worker is set up. */
+function AlertsPanel({ seen }) {
+  const support = pushSupport();
+  const [key, setKey] = useState(undefined); // undefined while asking, null when not set up
+  const [on, setOn] = useState(alertsOn);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState(null);
+  useEffect(() => {
+    let live = true;
+    getPushKey().then((k) => live && setKey(k));
+    // Permission withdrawn in the browser's settings: show alerts as off.
+    if (alertsOn()) hasSubscription().then((has) => live && !has && setOn(false));
+    return () => {
+      live = false;
+    };
+  }, []);
+  if (!key || support === "unsupported") return null;
+
+  async function toggle() {
+    setBusy(true);
+    setError(null);
+    try {
+      if (on) {
+        await disableAlerts();
+        setOn(false);
+      } else {
+        await enableAlerts(key, seen);
+        setOn(true);
+        trackEvent(EVENTS.watchAlertsOn);
+      }
+    } catch (e) {
+      setError(e.message || "Couldn't change alerts here.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <section className="panel" aria-labelledby="watch-alerts">
+      <h2 className="panel-title" id="watch-alerts">Weekly alerts</h2>
+      <p className="text-block" style={{ margin: "6px 0 0" }}>
+        A notification at most once a week when the Assessor&apos;s roll or FEMA&apos;s flood map shows something new: what changed for the homes and ZIPs
+        you saved, or a short note that nothing you saved did. Your list stays on this device. The server keeps only this browser&apos;s push address,
+        and your device checks the site&apos;s public list of changes against your saved items itself.
+      </p>
+      {support === "ios-install" ? (
+        <p className="stat-note">On iPhone and iPad, alerts work once NOLA Atlas is on your Home Screen: tap Share, then Add to Home Screen, and open it from there.</p>
+      ) : (
+        <div className="watch-actions">
+          <button type="button" className="btn" onClick={toggle} disabled={busy} aria-live="polite">
+            {busy ? "One moment…" : on ? "Turn off alerts" : "Turn on alerts"}
+          </button>
+          {on && !busy && <span className="stat-note">On for this browser.</span>}
+        </div>
+      )}
+      {error && <p className="stat-note" role="alert">{error}</p>}
     </section>
   );
 }

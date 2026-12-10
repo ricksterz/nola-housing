@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { countsText, digestLine, feedRows, fieldsText, watchDigest } from "../src/lib/watch.js";
+import { alertFor, countsText, digestLine, feedRows, fieldsText, watchDigest } from "../src/lib/watch.js";
 
 const HOME = "1116 Vallette St, New Orleans, LA 70114";
 const FEED = {
@@ -52,4 +52,23 @@ test("text for counts, fields and a notification line", () => {
   assert.equal(countsText({ sale: 2, owner: 1, zone: 1 }), "1 new owner · 2 sales · 1 flood zone change");
   assert.equal(fieldsText(["owner", "sale"]), "new owner, sale");
   assert.equal(digestLine(watchDigest(FEED, LIST)), "1116 Vallette St: new owner, sale. 70114 (Algiers): 1 new owner · 2 sales");
+});
+
+test("an alert covers only what came after the last one, and says so when nothing moved", () => {
+  const first = alertFor(FEED, LIST);
+  assert.equal(first.title, "NOLA Atlas: 2 saved items changed");
+  assert.equal(first.body, "1116 Vallette St: new owner, sale. 70114 (Algiers): 1 new owner · 2 sales");
+  assert.equal(first.updated, "2026-12-01");
+  // The last alert covered up to Nov 20: only Dec 1 is news.
+  const next = alertFor(FEED, LIST, "2026-11-20");
+  assert.equal(next.body, "1116 Vallette St: new owner, sale. 70114 (Algiers): 1 new owner · 1 sale");
+  // Nothing after the last alert: a plain "updated" notice.
+  const none = alertFor(FEED, LIST, "2026-12-01");
+  assert.deepEqual(none, {
+    title: "NOLA Atlas: new data",
+    body: "The Assessor's roll and FEMA's flood map were updated. Nothing you saved changed.",
+    updated: "2026-12-01",
+    changed: false,
+  });
+  assert.equal(alertFor(FEED, []).changed, false);
 });

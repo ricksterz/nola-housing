@@ -75,6 +75,10 @@ from a database (`NOLA_DB_PATH=... python -m etl.export_static`), build with
   backup/share link carries the list after "#", so it never reaches a server or the analytics.
   Sync (`lib/sync.js`, opt-in) stores the list encrypted in the browser with keys derived from
   the sync code (HKDF; AES-GCM); the code itself is never sent. Keep it that way.
+- Atlas Watch alerts (opt-in, `lib/alerts.js`, `src/sw.js`): the server stores only the browser's
+  push address and when it last pushed; pushes are empty, and the service worker matches the public
+  `changes.json` against the list copy in Cache Storage (`lib/alertStore.js`). Never send the list,
+  its ZIPs or anything derived from it to the Worker, and never put content in a push.
 
 ## Terms, Privacy and the operator
 
@@ -99,6 +103,13 @@ from a database (`NOLA_DB_PATH=... python -m etl.export_static`), build with
   `wrangler deploy`. A schema change is a new file in `migrations/`.
 - The site shows the Sync panel only when `/api/sync/health` answers, so the site works the
   same while the Worker is down or not deployed.
+- It also sends Atlas Watch's weekly pushes (`src/push.js`, table `push_subs`): an hourly cron wakes
+  up to 40 due browsers a run (the free plan allows 50 subrequests), and only the browsers' own push
+  services are accepted as addresses. Signing needs the `VAPID_PRIVATE_JWK` secret
+  (`node scripts/vapid-key.mjs | npx wrangler secret put VAPID_PRIVATE_JWK`, once: a new key signs
+  everyone out of alerts). Without it `/api/sync/push/key` answers 404 and the site offers no alerts.
+- `/sw.js` is built by a second Vite pass (`vite.sw.config.js`, part of `npm run build`) as one
+  classic script, so it imports nothing at run time.
 
 ## FloodLens from this site
 

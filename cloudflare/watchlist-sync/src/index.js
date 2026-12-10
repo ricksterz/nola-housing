@@ -8,6 +8,9 @@
 //   PUT    /api/sync/<id>     {rev, auth, data}: rev is the version the browser last saw (0 for a
 //                             new list); 409 with the current {rev, data} when it's out of date
 //   DELETE /api/sync/<id>     {auth}: removes the list
+//   /api/sync/push...         Atlas Watch alerts (src/push.js)
+
+import { publicKey, readJwk, sendDue, subscribe, unsubscribe } from "./push.js";
 
 const ID = /^[0-9a-f]{64}$/;
 export const MAX_DATA = 64 * 1024; // a full 60-item list encrypts to well under 32 KB
@@ -82,6 +85,18 @@ export async function handle(request, env) {
   const origin = request.headers.get("origin");
   if (origin && !ORIGINS.has(origin)) return json({ error: "forbidden" }, 403);
   if (path === "health" && request.method === "GET") return json({ ok: true });
+  if (path === "push/key" && request.method === "GET") {
+    const jwk = readJwk(env.VAPID_PRIVATE_JWK);
+    return jwk ? json({ key: publicKey(jwk) }) : json({ error: "not set up" }, 404);
+  }
+  if (path === "push") {
+    if (request.method !== "POST" && request.method !== "DELETE") return json({ error: "method not allowed" }, 405);
+    if (!readJwk(env.VAPID_PRIVATE_JWK)) return json({ error: "not set up" }, 404);
+    if (!(request.headers.get("content-type") || "").startsWith("application/json")) return json({ error: "json only" }, 415);
+    const body = await readBody(request);
+    const status = request.method === "POST" ? await subscribe(env.DB, body) : await unsubscribe(env.DB, body);
+    return status === 204 ? json(null, 204) : json({ error: "bad request" }, status);
+  }
   if (!ID.test(path)) return json({ error: "not found" }, 404);
   if (request.method === "GET") {
     const row = await current(env.DB, path);
@@ -111,7 +126,9 @@ export default {
       return json({ error: "unavailable" }, 503); // never echo details; the browser keeps its own copy
     }
   },
+  // Hourly (wrangler.toml): wake the browsers due an alert, in batches; once a day, the sweep.
   scheduled(event, env, ctx) {
-    ctx.waitUntil(sweep(env.DB));
+    ctx.waitUntil(sendDue(env));
+    if (new Date(event.scheduledTime).getUTCHours() === 9) ctx.waitUntil(sweep(env.DB));
   },
 };

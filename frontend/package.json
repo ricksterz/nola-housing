@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "vite build",
+    "build": "vite build && vite build -c vite.sw.config.js",
     "lint": "eslint .",
     "test": "node --test test/*.test.js",
     "preview": "vite preview"
