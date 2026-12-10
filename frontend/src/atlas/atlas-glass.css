@@ -53,6 +53,16 @@
         top: 7.8rem;
         border-radius: 1.4rem;
       }
+      /* The map now runs under the floating bar, so the desktop panel and card move down by the
+         bar's old height (36px) to keep clear of the title. */
+      @media (min-width: 800px) {
+        :root[data-ui="glass"] .atlas-sheet {
+          inset: calc(5.75rem + 36px) auto 2.75rem 1.25rem;
+        }
+        :root[data-ui="glass"] .atlas-tract {
+          top: calc(5.4rem + 36px);
+        }
+      }
 
       /* The bottom sheet: rounder, with a grab handle like a native sheet. */
       :root[data-ui="glass"] .atlas-sheet-card {
