@@ -143,25 +143,39 @@ def load_tax(con: duckdb.DuckDBPyConnection, session: PoliteSession, today: date
 # ---------------------------------------------------------------------------
 # Flood insurance (OpenFEMA NFIP policies)
 # ---------------------------------------------------------------------------
+def _policy_page(session: PoliteSession, params: dict) -> list[dict]:
+    """One page of policies. OpenFEMA answers a query that runs too long with an empty 200, not an
+    error, so an empty or unreadable body is retried, then fails the refresh (keeping the old rows)."""
+    for attempt in range(1, config.NFIP_PAGE_ATTEMPTS + 1):
+        resp = session.get(config.NFIP_POLICIES_URL, params=params)
+        resp.raise_for_status()
+        try:
+            body = resp.json()
+        except ValueError:
+            body = None
+        if isinstance(body, dict) and isinstance(body.get("NfipPolicies"), list):
+            return body["NfipPolicies"]
+        log.warning("NFIP page came back empty or unreadable (attempt %d): %s", attempt, params)
+    raise RuntimeError(f"NFIP kept returning empty pages for {params['$filter']}")
+
+
 def _policies(session: PoliteSession, zip_code: str, since: date) -> list[dict]:
-    rows, skip = [], 0
+    rows, skip, size = [], 0, config.NFIP_PAGE_SIZE
     while True:
-        resp = session.get(
-            config.NFIP_POLICIES_URL,
-            params={
+        page = _policy_page(
+            session,
+            {
                 "$filter": (
                     f"reportedZipCode eq '{zip_code}' and "
                     f"policyEffectiveDate ge '{since.isoformat()}T00:00:00.000Z'"
                 ),
                 "$select": "policyCost,ratedFloodZone,occupancyType,policyTermIndicator,policyCount",
-                "$top": "10000",
+                "$top": str(size),
                 "$skip": str(skip),
             },
         )
-        resp.raise_for_status()
-        page = resp.json().get("FimaNfipPolicies", [])
         rows += page
-        if len(page) < 10000:
+        if len(page) < size:
             return rows
         skip += len(page)
 
@@ -218,7 +232,7 @@ def load_flood_costs(
 
 def load(con: duckdb.DuckDBPyConnection, session: PoliteSession | None = None) -> None:
     ensure_tables(con)
-    session = session or PoliteSession(min_interval=1.0, max_retries=5)
+    session = session or PoliteSession(min_interval=1.0, max_retries=5, timeout=config.NFIP_TIMEOUT_SECONDS)
     for name, fn in (("property tax (ACS)", load_tax), ("flood insurance (NFIP)", load_flood_costs)):
         try:
             fn(con, session)

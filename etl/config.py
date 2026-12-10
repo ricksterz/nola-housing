@@ -135,8 +135,16 @@ ACS_TABLE_URL = os.environ.get(
     "https://www2.census.gov/programs-surveys/acs/summary_file/{year}/table-based-SF/data/5YRData/"
     "acsdt5y{year}-{table}.dat",
 )
-NFIP_POLICIES_URL = os.environ.get("NFIP_POLICIES_URL", "https://www.fema.gov/api/open/v2/FimaNfipPolicies")
+# OpenFEMA's NFIP Redacted Policies v3 (records under "NfipPolicies"). It replaced FIMA NFIP Redacted
+# Policies v2 (FimaNfipPolicies), which FEMA removed after Oct 15, 2026; the fields used here kept
+# their names and codes.
+NFIP_POLICIES_URL = os.environ.get("NFIP_POLICIES_URL", "https://www.fema.gov/api/open/v3/NfipPolicies")
 NFIP_LOOKBACK_DAYS = 365
+# v3 answers a ZIP's 1,000 records in ~25 s; asked for 5,000 or 10,000 it runs past its own limit
+# and returns an empty 200 (Dec 2026), so pages stay small and the wait is long.
+NFIP_PAGE_SIZE = 1000
+NFIP_TIMEOUT_SECONDS = 120
+NFIP_PAGE_ATTEMPTS = 3
 # Louisiana homestead exemption: the first $7,500 of assessed value, i.e. $75,000 of market value
 # at the 10% residential assessment ratio (La. Const. art. VII, sec. 20).
 HOMESTEAD_EXEMPT_VALUE = 75_000

@@ -99,7 +99,7 @@ def test_tax_rows_from_before_full_rate_are_reloaded(con, fake_http):
 
 def test_failed_nfip_fetch_keeps_previous_rows(con, fake_http):
     load_costs.ensure_tables(con)
-    good = json.dumps({"FimaNfipPolicies": [_policy(1000 + i) for i in range(25)]})
+    good = json.dumps({"NfipPolicies": [_policy(1000 + i) for i in range(25)]})
 
     def session(status, body):
         return PoliteSession(
@@ -120,3 +120,43 @@ def test_failed_nfip_fetch_keeps_previous_rows(con, fake_http):
     assert before == len(config.ZIPS) * 2  # sfha + all per ZIP
     load_costs.load(con, session=session(503, "down"))  # logs and moves on; doesn't raise
     assert con.execute("SELECT COUNT(*) FROM zip_flood_cost").fetchone()[0] == before
+
+
+def _nfip_session(fake_http, responder):
+    return PoliteSession(
+        session=fake_http({config.NFIP_POLICIES_URL: responder}),
+        min_interval=0,
+        max_retries=0,
+        sleep=lambda _: None,
+    )
+
+
+def test_nfip_pages_in_small_steps_and_retries_an_empty_answer(fake_http, monkeypatch):
+    # OpenFEMA v3 answers a query that runs too long with an empty 200: that page is asked again.
+    monkeypatch.setattr(config, "NFIP_PAGE_SIZE", 10)
+    policies = [_policy(1000 + i) for i in range(25)]
+    asked = []
+
+    def respond(url, params):
+        asked.append(params["$skip"])
+        if len(asked) == 2:
+            return FakeResponse(url, 200, "", "application/json")
+        skip, top = int(params["$skip"]), int(params["$top"])
+        body = json.dumps({"NfipPolicies": policies[skip : skip + top]})
+        return FakeResponse(url, 200, body, "application/json")
+
+    rows = load_costs._policies(_nfip_session(fake_http, respond), "70005", SINCE)
+    assert rows == policies
+    assert asked == ["0", "10", "10", "20"]
+
+
+def test_nfip_that_keeps_answering_empty_keeps_previous_rows(con, fake_http):
+    load_costs.ensure_tables(con)
+    con.execute(
+        "INSERT INTO zip_flood_cost VALUES ('70005', 'all', 30, 1, 2, 3, ?, ?, ?)", [SINCE, UNTIL, NOW]
+    )
+    empty = _nfip_session(fake_http, lambda url, params: FakeResponse(url, 200, "", "application/json"))
+    with pytest.raises(RuntimeError, match="empty pages"):
+        load_costs.load_flood_costs(con, empty, today=UNTIL)
+    load_costs.load(con, session=empty)  # logs and moves on
+    assert con.execute("SELECT COUNT(*) FROM zip_flood_cost").fetchone()[0] == 1
