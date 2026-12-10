@@ -144,7 +144,10 @@ from a database (`NOLA_DB_PATH=... python -m etl.export_static`), build with
 ## Accessibility
 
 Text colors meet WCAG AA (4.5:1) on every surface in both themes; check new color tokens
-before using them for text. Panel titles are `h2` under the page's `h1`; scrollable tables
+before using them for text. Map controls are glass by default (`atlas/atlas-glass.css`, `glass.css`, scoped
+under `<html data-ui="glass">`, which `lib/preview.js` sets unless the tab asked for `?ui=classic`):
+keep the tint at 70% or more so text holds 4.5:1 over a busy map, and keep the solid fallbacks for
+`prefers-reduced-transparency`, `prefers-contrast: more` and browsers without `backdrop-filter`. Panel titles are `h2` under the page's `h1`; scrollable tables
 are focusable regions with a label; anything clickable is a button or link (rows get a
 button in their first cell). Respect `prefers-reduced-motion`.
 
