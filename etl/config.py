@@ -145,6 +145,9 @@ NFIP_LOOKBACK_DAYS = 365
 NFIP_PAGE_SIZE = 1000
 NFIP_TIMEOUT_SECONDS = 120
 NFIP_PAGE_ATTEMPTS = 3
+# OpenFEMA has answered 503 for over 30 s at a time (Dec 2026): back off 1, 2, 4 … 128 s (~4 min)
+# before a refresh gives up and keeps its previous rows.
+NFIP_RETRIES = 8
 # Louisiana homestead exemption: the first $7,500 of assessed value, i.e. $75,000 of market value
 # at the 10% residential assessment ratio (La. Const. art. VII, sec. 20).
 HOMESTEAD_EXEMPT_VALUE = 75_000

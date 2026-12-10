@@ -233,7 +233,9 @@ def load_flood_costs(
 
 def load(con: duckdb.DuckDBPyConnection, session: PoliteSession | None = None) -> None:
     ensure_tables(con)
-    session = session or PoliteSession(min_interval=1.0, max_retries=5, timeout=config.NFIP_TIMEOUT_SECONDS)
+    session = session or PoliteSession(
+        min_interval=1.0, max_retries=config.NFIP_RETRIES, timeout=config.NFIP_TIMEOUT_SECONDS
+    )
     for name, fn in (("property tax (ACS)", load_tax), ("flood insurance (NFIP)", load_flood_costs)):
         try:
             fn(con, session)
