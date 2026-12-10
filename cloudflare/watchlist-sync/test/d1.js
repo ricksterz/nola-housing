@@ -14,6 +14,7 @@ export function fakeD1() {
       const bound = (args) => ({
         first: async () => stmt.get(...args) ?? null,
         run: async () => ({ meta: { changes: Number(stmt.run(...args).changes) } }),
+        all: async () => ({ results: stmt.all(...args) }),
       });
       return { bind: (...args) => bound(args), ...bound([]) };
     },

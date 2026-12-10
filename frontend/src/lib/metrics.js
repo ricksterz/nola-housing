@@ -30,6 +30,7 @@ export const EVENTS = {
   watchlistSave: "watchlist_save", // never which item: only that one was saved
   watchlistSyncOn: "watchlist_sync_on",
   watchlistSyncJoin: "watchlist_sync_join",
+  watchAlertsOn: "watch_alerts_on", // only that alerts were turned on
 };
 const ALLOWED = new Set(Object.values(EVENTS));
 

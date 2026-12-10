@@ -33,13 +33,16 @@ export function feedRows(feed) {
  * What moved for a saved list over the `days` before the feed's last update:
  *   homes  [{ id, label, fields, date }]  saved properties that moved after they were saved
  *   zips   [{ id, label, counts, total }] activity in saved ZIPs, by field
- * `since` is the first day counted. Empty lists when the feed has nothing.
+ * `since` is the first day counted; `after` (a feed date an alert already covered) moves it later.
+ * Empty lists when the feed has nothing.
  */
-export function watchDigest(feed, list, { days = 30 } = {}) {
+export function watchDigest(feed, list, { days = 30, after = null } = {}) {
   const updated = day(feed?.updated);
   if (!updated) return { since: null, updated: null, homes: [], zips: [] };
   let since = shiftDays(updated, days - 1);
   if (feed.from && feed.from > since) since = feed.from;
+  // Only what came after an earlier alert's feed date.
+  if (after && shiftDays(after, -1) > since) since = shiftDays(after, -1);
   const rows = feedRows(feed).filter((r) => r.date >= since && r.date <= updated);
 
   const homes = [];
@@ -84,4 +87,21 @@ export function digestLine(digest) {
     parts.push(`${top.label}: ${countsText(top.counts)}`);
   }
   return parts.length ? parts.join(". ") : null;
+}
+
+/**
+ * What a weekly alert says, from the feed, the saved list and the feed date the last alert
+ * covered (null for the first). Browsers require every push to show a notification, so when none
+ * of the saved items moved it says that plainly.
+ */
+export function alertFor(feed, list, lastUpdated = null) {
+  const digest = watchDigest(feed, list, { days: 30, after: lastUpdated });
+  const line = digestLine(digest);
+  const n = digest.homes.length + digest.zips.length;
+  return {
+    title: line ? `NOLA Atlas: ${n === 1 ? "1 saved item" : `${n} saved items`} changed` : "NOLA Atlas: new data",
+    body: line || "The Assessor's roll and FEMA's flood map were updated. Nothing you saved changed.",
+    updated: digest.updated,
+    changed: Boolean(line),
+  };
 }

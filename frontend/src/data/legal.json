@@ -2,7 +2,7 @@
   "operator": null,
   "operator_full": null,
   "contact": "hello@nolaatlas.com",
-  "updated": "2026-12-09",
+  "updated": "2026-12-10",
   "terms": {
     "title": "Terms of Use",
     "intro": "NOLA Atlas (nolaatlas.com){operated_by} (\"we\"). These terms cover nolaatlas.com and its School Finder (schools.nolaatlas.com) and FloodLens (flood.nolaatlas.com) sites. By using any of them, you agree to these terms.",
@@ -102,9 +102,15 @@
         ]
       },
       {
+        "heading": "Weekly alerts",
+        "paragraphs": [
+          "Alerts are off unless you turn them on. If you do, your browser's push service (Google, Apple, Mozilla or Microsoft, depending on your browser) gives your browser a push address, and our server stores only that address and when it last sent an alert. It never receives your watchlist: once a week at most, it sends an empty push, and your device compares the site's public list of recent changes with your saved items itself. Turning alerts off deletes the address, and so does the push service reporting it gone."
+        ]
+      },
+      {
         "heading": "In your browser",
         "paragraphs": [
-          "The site remembers your theme, Scorecard settings, watchlist and sync code in your browser's storage. Clearing this site's data removes them."
+          "The site remembers your theme, Scorecard settings, watchlist and sync code in your browser's storage. With alerts on, it also keeps a copy of your watchlist there for the alerts to read. Clearing this site's data removes them."
         ]
       },
       {

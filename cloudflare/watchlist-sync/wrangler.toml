@@ -5,6 +5,12 @@
 #   npx wrangler d1 create nolaatlas-watchlist-sync     # done: its database_id is below
 #   npx wrangler d1 migrations apply nolaatlas-watchlist-sync --remote
 #   npx wrangler deploy
+#
+# Atlas Watch alerts (src/push.js) need one secret, a signing key made here and piped straight in:
+#   npx wrangler d1 migrations apply nolaatlas-watchlist-sync --remote   # adds push_subs
+#   node scripts/vapid-key.mjs | npx wrangler secret put VAPID_PRIVATE_JWK
+#   npx wrangler deploy
+# Until the secret exists, /api/sync/push/key answers 404 and the site doesn't offer alerts.
 name = "nolaatlas-watchlist-sync"
 main = "src/index.js"
 compatibility_date = "2026-10-01"
@@ -18,6 +24,7 @@ database_name = "nolaatlas-watchlist-sync"
 database_id = "d05a8c36-309f-45ef-ac67-39e5bbdf9861"
 migrations_dir = "migrations"
 
-# Daily, 09:17 UTC: delete lists nobody has synced for 400 days.
+# Hourly at :17: wake the browsers due a weekly Atlas Watch alert (src/push.js), up to 40 a run;
+# at 09:17 UTC also delete lists nobody has synced for 400 days.
 [triggers]
-crons = ["17 9 * * *"]
+crons = ["17 * * * *"]

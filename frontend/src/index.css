@@ -771,3 +771,4 @@ a.btn { text-decoration: none; }
 
 /* Under the owner on a property report: when the roll it comes from was pulled. */
 .owner-asof { display: block; margin-bottom: 2px; }
+.watch-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 10px 0 0; }
