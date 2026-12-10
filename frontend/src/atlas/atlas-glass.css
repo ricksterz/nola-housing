@@ -1,6 +1,6 @@
-/* PREVIEW, off by default: the 3D Atlas's floating controls as glass, in the spirit of Apple's
-   Liquid Glass, in plain CSS (no WebGL). Only applies under <html data-ui="glass">, which only
-   ?ui=glass sets (lib/preview.js), so the live site is unchanged.
+/* The 3D Atlas's floating controls as glass, in the spirit of Apple's Liquid Glass, in plain CSS
+   (no WebGL). The default look: scoped under <html data-ui="glass">, which lib/preview.js sets
+   unless the tab asked for ?ui=classic (then atlas.css's solid panels show).
 
    Legibility: the glass darkens and blurs what's behind it (brightness 0.8) under a 70% tint, so
    even over the brightest map the light text keeps 4.5:1 or better. Readers who ask for less

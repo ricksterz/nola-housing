@@ -1,6 +1,7 @@
-/* PREVIEW, off by default: glass for what floats over the site's Leaflet maps (the property page's
-   "Map & nearby homes"): zoom buttons, map credits, the "This home" label and the nearby-home
-   popups. Only applies under <html data-ui="glass">, which only ?ui=glass sets (lib/preview.js).
+/* Glass for what floats over the site's Leaflet maps (the property page's "Map & nearby homes"):
+   zoom buttons, map credits, the "This home" label and the nearby-home popups. The default look:
+   scoped under <html data-ui="glass">, which lib/preview.js sets unless the tab asked for
+   ?ui=classic.
    The 3D Atlas has its own sheet (atlas/atlas-glass.css).
 
    Unlike the Atlas, these pages have both themes, so the glass follows them: a light frost over a
