@@ -143,7 +143,7 @@ def load_tax(con: duckdb.DuckDBPyConnection, session: PoliteSession, today: date
 # ---------------------------------------------------------------------------
 # Flood insurance (OpenFEMA NFIP policies)
 # ---------------------------------------------------------------------------
-def _policy_page(session: PoliteSession, params: dict) -> list[dict]:
+def _policy_page(session: PoliteSession, params: dict, where: str) -> list[dict]:
     """One page of policies. OpenFEMA answers a query that runs too long with an empty 200, not an
     error, so an empty or unreadable body is retried, then fails the refresh (keeping the old rows)."""
     for attempt in range(1, config.NFIP_PAGE_ATTEMPTS + 1):
@@ -155,8 +155,8 @@ def _policy_page(session: PoliteSession, params: dict) -> list[dict]:
             body = None
         if isinstance(body, dict) and isinstance(body.get("NfipPolicies"), list):
             return body["NfipPolicies"]
-        log.warning("NFIP page came back empty or unreadable (attempt %d): %s", attempt, params)
-    raise RuntimeError(f"NFIP kept returning empty pages for {params['$filter']}")
+        log.warning("NFIP page %s came back empty or unreadable (attempt %d)", where, attempt)
+    raise RuntimeError(f"NFIP kept returning empty pages for {where}")
 
 
 def _policies(session: PoliteSession, zip_code: str, since: date) -> list[dict]:
@@ -173,6 +173,7 @@ def _policies(session: PoliteSession, zip_code: str, since: date) -> list[dict]:
                 "$top": str(size),
                 "$skip": str(skip),
             },
+            f"ZIP {zip_code} from record {skip}",
         )
         rows += page
         if len(page) < size:
