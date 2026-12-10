@@ -173,7 +173,7 @@ def _policies(session: PoliteSession, zip_code: str, since: date) -> list[dict]:
                 "$top": str(size),
                 "$skip": str(skip),
             },
-            f"ZIP {zip_code} from record {skip}",
+            f"from record {skip}",
         )
         rows += page
         if len(page) < size:
