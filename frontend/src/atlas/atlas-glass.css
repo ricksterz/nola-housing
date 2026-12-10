@@ -1,0 +1,127 @@
+/* PREVIEW, off by default: the 3D Atlas's floating controls as glass, in the spirit of Apple's
+   Liquid Glass, in plain CSS (no WebGL). Only applies under <html data-ui="glass">, which only
+   ?ui=glass sets (lib/preview.js), so the live site is unchanged.
+
+   Legibility: the glass darkens and blurs what's behind it (brightness 0.8) under a 70% tint, so
+   even over the brightest map the light text keeps 4.5:1 or better. Readers who ask for less
+   transparency or more contrast, and browsers without backdrop-filter, get the solid panels. */
+
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  @media not (prefers-reduced-transparency: reduce) {
+    @media not (prefers-contrast: more) {
+      :root[data-ui="glass"] {
+        --glass-tint: rgba(14, 19, 27, 0.7);
+        --glass-blur: blur(22px) saturate(1.6) brightness(0.8);
+        --glass-edge: rgba(231, 238, 248, 0.14);
+        --glass-shine: inset 0 1px 0 rgba(255, 255, 255, 0.14), inset 0 -1px 0 rgba(255, 255, 255, 0.04);
+        --glass-shadow: 0 18px 40px rgba(0, 0, 0, 0.38), 0 2px 6px rgba(0, 0, 0, 0.25);
+      }
+
+      /* The shared surface: tint, blur, a lit top edge and a soft drop shadow. */
+      :root[data-ui="glass"] .atlas-sheet-card,
+      :root[data-ui="glass"] .atlas-tract,
+      :root[data-ui="glass"] .atlas-status,
+      :root[data-ui="glass"] .atlas-problem,
+      :root[data-ui="glass"] .atlas-bar {
+        background: var(--glass-tint);
+        -webkit-backdrop-filter: var(--glass-blur);
+        backdrop-filter: var(--glass-blur);
+        border: 1px solid var(--glass-edge);
+        box-shadow: var(--glass-shine), var(--glass-shadow);
+      }
+
+      /* The NOLA Atlas bar floats as a capsule over the map instead of a strip above it. */
+      :root[data-ui="glass"] .atlas-bar {
+        top: max(8px, env(safe-area-inset-top));
+        left: 50%;
+        right: auto;
+        transform: translateX(-50%);
+        width: max-content;
+        max-width: calc(100vw - 16px);
+        height: 38px;
+        padding: 0 18px;
+        border-radius: 999px;
+      }
+      :root[data-ui="glass"] .atlas-stage {
+        inset: 0;
+        height: 100dvh;
+      }
+      :root[data-ui="glass"] .atlas-topbar {
+        padding-top: max(3.6rem, calc(env(safe-area-inset-top) + 2.9rem));
+      }
+      :root[data-ui="glass"] .atlas-tract {
+        top: 7.8rem;
+        border-radius: 1.4rem;
+      }
+
+      /* The bottom sheet: rounder, with a grab handle like a native sheet. */
+      :root[data-ui="glass"] .atlas-sheet-card {
+        position: relative;
+        border-radius: 1.6rem 1.6rem 1.25rem 1.25rem;
+      }
+      :root[data-ui="glass"] .atlas-sheet-card::before {
+        content: "";
+        position: absolute;
+        top: 6px;
+        left: 50%;
+        width: 36px;
+        height: 4px;
+        border-radius: 999px;
+        background: rgba(231, 238, 248, 0.3);
+        transform: translateX(-50%);
+      }
+      :root[data-ui="glass"] .atlas-sheet-body,
+      :root[data-ui="glass"] .atlas-place-list {
+        border-color: var(--glass-edge);
+      }
+
+      /* Flood | Market as one segmented capsule. */
+      :root[data-ui="glass"] .atlas-layers {
+        gap: 0;
+        padding: 3px;
+        border: 1px solid var(--glass-edge);
+        border-radius: 999px;
+        background: rgba(7, 9, 15, 0.35);
+        box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.35);
+      }
+      :root[data-ui="glass"] .atlas-layers button {
+        min-height: 32px;
+        border: 0;
+      }
+      :root[data-ui="glass"] .atlas-layers button[aria-pressed="true"] {
+        background: linear-gradient(180deg, #f0c27a, #e0a84c);
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45), 0 2px 8px rgba(232, 177, 90, 0.35);
+      }
+
+      /* Small controls as raised glass chips. */
+      :root[data-ui="glass"] .atlas-flood-toggle,
+      :root[data-ui="glass"] .atlas-place[data-active="true"] {
+        background: rgba(231, 238, 248, 0.08);
+        border-color: var(--glass-edge);
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1);
+      }
+      :root[data-ui="glass"] .atlas-scene .maplibregl-ctrl-group,
+      :root[data-ui="glass"] .atlas-scene .maplibregl-ctrl-attrib {
+        background: var(--glass-tint);
+        -webkit-backdrop-filter: var(--glass-blur);
+        backdrop-filter: var(--glass-blur);
+        border: 1px solid var(--glass-edge);
+        box-shadow: var(--glass-shine);
+      }
+      :root[data-ui="glass"] .atlas-scene .maplibregl-ctrl-group {
+        border-radius: 14px;
+        overflow: hidden;
+      }
+
+      /* Muted text sits a step lighter on glass than on the solid panels. */
+      :root[data-ui="glass"] .atlas-coords,
+      :root[data-ui="glass"] .atlas-note,
+      :root[data-ui="glass"] .atlas-hint,
+      :root[data-ui="glass"] .atlas-legend-note,
+      :root[data-ui="glass"] .atlas-region,
+      :root[data-ui="glass"] .atlas-facts dt {
+        color: #b4c2d3;
+      }
+    }
+  }
+}

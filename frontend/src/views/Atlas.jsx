@@ -9,6 +9,7 @@ import { FLOODLENS_URL, SCHOOLS_URL } from "../lib/links.js";
 import { titleCase } from "../lib/names.js";
 import { fmt } from "../lib/theme.js";
 import "../atlas/atlas.css";
+import "../atlas/atlas-glass.css"; // preview only: applies under ?ui=glass
 import {
   CITY_CARD,
   MARKET_COLOR,

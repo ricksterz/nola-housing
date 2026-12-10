@@ -3,6 +3,9 @@ import { createRoot } from "react-dom/client";
 import "./index.css";
 import App from "./App.jsx";
 import { startAlertMirror } from "./lib/alerts";
+import { applyPreview } from "./lib/preview";
+
+applyPreview(); // ?ui=glass: the off-by-default design preview (lib/preview.js)
 
 startAlertMirror();
 
