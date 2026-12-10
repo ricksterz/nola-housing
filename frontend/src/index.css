@@ -267,6 +267,8 @@ a.btn { text-decoration: none; }
 .faq-q { font-size: 13px; font-weight: 600; color: var(--text-bright); margin-bottom: 6px; }
 .empty { border: 1px dashed var(--border); border-radius: var(--radius-sm); padding: 18px; color: var(--text-dim); font-size: 13px; line-height: 1.6; }
 .empty b { color: var(--text-bright); }
+.roll-digest { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 6px; }
+.roll-digest-link { font-weight: 600; }
 .roll-changes { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 12px; }
 .roll-changes ul { list-style: none; margin: 4px 0 0; padding: 0 0 0 12px; border-left: 2px solid var(--border); display: grid; gap: 4px; }
 .roll-changes-date { font-size: 12px; font-weight: 600; color: var(--text-dimmer); }

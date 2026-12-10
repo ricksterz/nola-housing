@@ -119,3 +119,29 @@ def test_timeline_for_the_pages(con):
         {"date": "2026-10-01", "field": "owner", "old": None, "new": None, "tax_year": 2026}
     ]
     assert [c for c in redacted if c["field"] != "owner"] == [c for c in full if c["field"] != "owner"]
+
+
+def test_feed_carries_lookups_fields_and_dates_but_no_names_or_values():
+    from datetime import date
+
+    feed = changes.Feed(today=date(2026, 12, 10))
+    moved = [
+        {"date": "2026-12-01", "field": "owner", "old": "A", "new": "B", "tax_year": 2026},
+        {"date": "2026-07-01", "field": "sale", "old": "|1", "new": "|2", "tax_year": 2026},  # too old
+    ]
+    feed.add("1116 Vallette St, New Orleans, LA 70114", {"zip_code": "70114"}, moved)
+    feed.add("Parcel 39W019833", {"zip_code": None}, [{**moved[0], "field": "zone", "date": "2026-11-03"}])
+    out = feed.payload(tracked_since="2026-11-01")
+    assert out == {
+        "updated": "2026-12-01",
+        "from": "2026-11-01",
+        "items": [
+            ["1116 Vallette St, New Orleans, LA 70114", "owner", "2026-12-01", "70114"],
+            ["Parcel 39W019833", "zone", "2026-11-03", None],
+        ],
+    }
+    assert changes.Feed(today=date(2026, 12, 10)).payload(None) == {
+        "updated": None,
+        "from": None,
+        "items": [],
+    }

@@ -56,6 +56,12 @@ async function getRecord(dir, key, missingMessage) {
   return bundle[key];
 }
 
+/** Atlas Watch's site-wide "what changed" feed (etl/changes.py Feed); null where there's none. */
+export function getChangesFeed() {
+  if (IS_STATIC) return getStatic("changes.json").catch(() => null);
+  return Promise.resolve(null);
+}
+
 export function getMeta() {
   if (IS_STATIC) return getStatic("meta.json").catch(() => null);
   return get("/api/meta").catch(() => null);

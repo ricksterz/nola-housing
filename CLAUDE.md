@@ -34,6 +34,10 @@ from a database (`NOLA_DB_PATH=... python -m etl.export_static`), build with
   market, exemptions, flood zone; `etl/changes.py`). `build_derived` and `assign_zones` append to it
   by comparing against the tables they replace, so it exists only in the published database: never
   drop or rebuild it, and never add owners' mailing addresses to its fields.
+- `data/changes.json` (`changes.Feed`) is Atlas Watch's site-wide feed: [lookup, field, date, zip]
+  for the last 120 days, where `lookup` is what the watchlist stores for a property. No owner names
+  or values; the browser matches it against the saved list (`lib/watch.js`), so nothing about the
+  list is sent anywhere.
 - Jefferson's `HOMESTEADV` is every exemption combined: it maps to `exempt_val`, not
   `homestead_exempt_val`.
 - The data jobs install exact versions from `requirements-jobs.txt`; don't add unpinned
