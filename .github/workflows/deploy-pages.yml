@@ -24,12 +24,15 @@ permissions:
   pages: write
   id-token: write
 
-concurrency:
-  group: pages
-  cancel-in-progress: true
-
+# One deploy at a time, the newest winning. The group is set on the jobs, not the workflow: every
+# finished upstream run (a pull request's CI too) starts this workflow, and a workflow-level group
+# let those runs, whose jobs are then skipped, cancel a real deploy in progress (Dec 2026, #168).
+# A job skipped by its `if` never joins the group.
 jobs:
   build:
+    concurrency:
+      group: pages
+      cancel-in-progress: true
     # Manual dispatch always deploys. A workflow_run deploys only when the upstream run
     # succeeded; for CI that must also be a push to main (never a pull request run).
     if: >-
@@ -82,6 +85,9 @@ jobs:
           path: frontend/dist
 
   deploy:
+    concurrency:
+      group: pages
+      cancel-in-progress: true
     needs: build
     runs-on: ubuntu-latest
     environment:
