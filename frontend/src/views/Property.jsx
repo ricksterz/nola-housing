@@ -6,6 +6,7 @@ import ChartPanel from "../components/ChartPanel";
 import { EVENTS, trackEvent } from "../lib/metrics";
 import { floodInfo } from "../lib/flood";
 import { changeTimeline } from "../lib/changes";
+import { CITY_DATASETS, activeRental, cityKinds, hearingLabel, stageLabel } from "../lib/cityRecords";
 import { subdivisionName, titleCase } from "../lib/names";
 import { assessorMarket, yearlyCost } from "../lib/costs";
 import { utilityFor } from "../lib/power";
@@ -440,6 +441,81 @@ function changeText(c) {
   return `${arrow(fmt.currency(c.from), fmt.currency(c.to))}${pct}${year}`;
 }
 
+// The City's records for an Orleans property (lib/cityRecords.js): building permits, code-enforcement
+// cases and short-term rental licenses, newest first, at most ten of each.
+const CITY_TITLES = { permits: "Building permits", cases: "Code enforcement cases", rentals: "Short-term rental licenses" };
+
+function cityLine(kind, r) {
+  const parts = [];
+  if (kind === "permits") {
+    parts.push(r.type || "Permit", r.status, r.value ? fmt.currency(r.value) : null);
+    return { date: r.filed || r.issued || r.status_date, text: parts.filter(Boolean).join(" · "), no: r.no };
+  }
+  if (kind === "cases") {
+    const hearing = hearingLabel(r.hearing_result);
+    const stage = stageLabel(r.stage);
+    // "Closed · Case closed" says it twice: the stage alone does when it's the closed one.
+    parts.push(r.open ? "Open" : r.open === false && !/closed/i.test(stage || "") ? "Closed" : null, stage);
+    if (r.inspection) parts.push(`inspection: ${r.inspection}`);
+    if (hearing) parts.push(`hearing${r.hearing ? ` ${fmt.date(r.hearing)}` : ""}: ${hearing}`);
+    return { date: r.filed || r.status_date, text: parts.filter(Boolean).join(" · "), no: r.no };
+  }
+  const span = r.issued ? `${fmt.date(r.issued)} to ${r.expires ? fmt.date(r.expires) : "—"}` : null;
+  parts.push(r.type || "Short-term rental", r.unit ? `Unit ${r.unit}` : null, r.status, span);
+  return { date: r.issued || r.applied, text: parts.filter(Boolean).join(" · "), no: r.no };
+}
+
+function CityRecords({ city }) {
+  const kinds = cityKinds(city);
+  if (kinds.length === 0) return null;
+  const rentalNow = activeRental(city);
+  return (
+    <div className="panel">
+      <h2 className="panel-title">City records</h2>
+      <div className="panel-subtitle">
+        Permits, code-enforcement cases and short-term rental licenses the City of New Orleans has on file for this property, newest first
+        {city.as_of ? `, as of ${fmt.date(city.as_of)}` : ""}. On a lot with several units (a condo building) they cover the whole lot.
+      </div>
+      {kinds.map(({ kind, items, total, more }) => (
+        <div key={kind} className="stat-section city-records">
+          <h3 className="stat-section-title">{`${CITY_TITLES[kind]} (${total.toLocaleString()})`}</h3>
+          {kind === "rentals" && (
+            <div className="stat-note">
+              {rentalNow ? "A short-term rental license here is in force. " : "No license here is in force now. "}
+              Licenses are for the address, not a promise it is rented.
+            </div>
+          )}
+          {kind === "cases" && (
+            <div className="stat-note">A case is about the property&apos;s condition, and can predate its current owner. A closed case may have ended in compliance.</div>
+          )}
+          <ul className="city-records-list">
+            {items.map((r) => {
+              const line = cityLine(kind, r);
+              return (
+                <li key={r.no}>
+                  <span className="city-records-date">{line.date ? fmt.date(line.date) : "Date not listed"}</span>
+                  <span>{line.text}</span>
+                  <span className="city-records-no">{line.no}</span>
+                </li>
+              );
+            })}
+          </ul>
+          <div className="stat-note">
+            {more > 0 ? `And ${more.toLocaleString()} earlier. ` : ""}
+            <a href={CITY_DATASETS[kind]} target="_blank" rel="noreferrer">
+              City dataset ↗
+            </a>
+          </div>
+        </div>
+      ))}
+      <div className="method-note" style={{ marginTop: 12 }}>
+        Source: City of New Orleans open data (data.nola.gov), matched to this parcel by tax bill, lot or address. Names and contact details on the
+        City&apos;s records aren&apos;t shown here.
+      </div>
+    </div>
+  );
+}
+
 function RollChanges({ groups, since }) {
   return (
     <div className="panel">
@@ -788,6 +864,7 @@ function ParcelCard({ data, trend, theme, navigate, onPick, floodlensSummary }) 
     ["report-schools", "Schools", true],
     ["report-compare", "Compare", Boolean(data.comparison && p.assessed_val)],
     ["report-map", "Map", p.lat != null && p.lng != null],
+    ["report-city", "City records", cityKinds(data.city).length > 0],
     ["report-changes", "Changes", rollChanges.length > 0],
     ["report-history", "History", history.length > 0],
   ].filter(([, , on]) => on);
@@ -909,6 +986,9 @@ function ParcelCard({ data, trend, theme, navigate, onPick, floodlensSummary }) 
           </div>
         </div>
       )}
+
+      <div id="report-city" className="report-anchor" />
+      <CityRecords city={data.city} />
 
       <div id="report-changes" className="report-anchor" />
       {rollChanges.length > 0 && <RollChanges groups={rollChanges} since={data.changes_since} />}

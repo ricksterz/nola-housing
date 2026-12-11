@@ -48,6 +48,7 @@ etl/
   refresh_assessor.py    assessor leg on the parish calendars, rebuild join
   refresh_flood.py       monthly: FEMA flood zones, rebuild join
   load_address_points.py monthly: City address points -> lot, for addresses the roll files under another
+  load_city_records.py   weekly: Orleans permits, code-enforcement cases, short-term rental licenses
   export_owners.py       owner pages, owner-name search and ownership stats
   export_schools.py      School Finder's school list -> data/schools.json (nearby schools in the report)
   prerender.py           after the site build: a real HTML page per tab and area, and sitemap.xml
@@ -58,7 +59,8 @@ cloudflare/link-previews/ Worker on nolaatlas.com/: link previews for property a
 cloudflare/watchlist-sync/ Worker on nolaatlas.com/api/sync/: stores watchlists encrypted in the
                          browser (D1), for the opt-in sync code on /watchlist/
 .github/workflows/       ci.yml, security.yml, refresh-market-data.yml, refresh-assessor.yml,
-                         refresh-flood.yml, refresh-addresses.yml, deploy-pages.yml,
+                         refresh-flood.yml, refresh-addresses.yml, refresh-city-records.yml,
+                         deploy-pages.yml,
                          check-staleness.yml
 ```
 
@@ -200,6 +202,7 @@ and commit it:
 | Redfin, Zillow, FRED, ownership costs | monthly, 06:00 UTC on the 5th | `refresh-market-data.yml` |
 | Orleans assessor | daily Jul 15 – Aug 20 (open-rolls window Jul 15 – Aug 15, plus final values) | `refresh-assessor.yml --auto` |
 | Jefferson assessor | daily Aug 15 – Sep 30 (inspection Aug 15 – Sep 15, then certification), then monthly on the 18th | `refresh-assessor.yml --auto`, `--parish jefferson` |
+| Orleans permits, code-enforcement cases, short-term rental licenses (data.nola.gov) | weekly, 08:40 UTC on Tuesdays | `refresh-city-records.yml` |
 
 Every refresh workflow (these two and the monthly flood zone refresh on the
 12th) downloads the database from the `data` release, updates it and publishes
@@ -261,6 +264,9 @@ that can reach them:
 
 - Jefferson Parish Assessor — https://www.jpassessor.net/
 - Orleans Parish Assessor — https://nolaassessor.com/
+- City of New Orleans open data (public domain) — permits https://data.nola.gov/d/rcm3-fn58, code-enforcement cases
+  https://data.nola.gov/d/u6yx-v2tw, short-term rental licenses https://data.nola.gov/d/en36-xvxg. Named fields only:
+  no owner, applicant, contractor or operator names or contact details, and no permit descriptions.
 - Redfin Data Center — https://www.redfin.com/news/data-center/ (bucket `redfin-public-data`)
 - Zillow Research — https://www.zillow.com/research/data/
 - FRED — https://fred.stlouisfed.org/ (API key required)
