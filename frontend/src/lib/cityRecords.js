@@ -24,18 +24,6 @@ export function hearingLabel(result) {
   return text.replace(/^Found Guilty$/i, "Guilty");
 }
 
-/** The kinds that have records, with how many are shown and how many there are. */
-export function cityKinds(city) {
-  if (!city) return [];
-  return ["permits", "cases", "rentals"]
-    .map((kind) => {
-      const items = Array.isArray(city[kind]) ? city[kind] : [];
-      const total = Math.max(city.counts?.[kind] ?? 0, items.length);
-      return { kind, items, total, more: total - items.length };
-    })
-    .filter((k) => k.items.length > 0);
-}
-
 /** Whether any short-term rental license here is in force (issued and not yet expired) on `today`. */
 export function activeRental(city, today = new Date().toISOString().slice(0, 10)) {
   return (city?.rentals || []).some((r) => /^issued$/i.test(r.status || "") && (!r.expires || r.expires >= today));

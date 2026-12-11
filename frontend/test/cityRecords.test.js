@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { activeRental, cityKinds, hearingLabel, stageLabel } from "../src/lib/cityRecords.js";
+import { activeRental, hearingLabel, stageLabel } from "../src/lib/cityRecords.js";
 
 test("case stages lose their number", () => {
   assert.equal(stageLabel("6 - Case Closed"), "Case closed");
@@ -15,18 +15,6 @@ test("hearing results read plainly; pending ones aren't reported", () => {
   assert.equal(hearingLabel("Result Pending"), null);
   assert.equal(hearingLabel("Reset"), null);
   assert.equal(hearingLabel(""), null);
-});
-
-test("kinds with records, with the count beyond those shown", () => {
-  const city = { permits: [{ no: "a" }, { no: "b" }], cases: [], rentals: [{ no: "r" }], counts: { permits: 14, rentals: 1 } };
-  assert.deepEqual(
-    cityKinds(city).map(({ kind, total, more }) => [kind, total, more]),
-    [
-      ["permits", 14, 12],
-      ["rentals", 1, 0],
-    ],
-  );
-  assert.deepEqual(cityKinds(null), []);
 });
 
 test("a rental license is active only when issued and not expired", () => {

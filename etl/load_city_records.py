@@ -3,7 +3,7 @@ licenses, from the City of New Orleans open-data portal (data.nola.gov, public d
 
 Each is a dated public record about a property: what was built or repaired, whether the City
 opened a case about its condition and how that ended, and whether it was licensed as a short-term
-rental. The property page lists them; the timeline (a later change) draws on the same tables.
+rental. The property page's Timeline lists them.
 
 Only named fields are requested, never ``*``: the datasets also carry owners', applicants',
 contractors' and short-term rental operators' names, phone numbers and email addresses, and the

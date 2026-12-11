@@ -1,4 +1,4 @@
-// A property's "Changes on the roll": what moved between refreshes, recorded by etl/changes.py
+// A property's roll changes (shown in its Timeline): what moved between refreshes, recorded by etl/changes.py
 // (the same fields as the watchlist's snapshot). Each change is { date, field, old, new, tax_year }
 // with values as text: whole dollars, "date|price" for a sale, the owner or zone as written.
 // Owner names are null when the export left them out.
@@ -11,7 +11,6 @@ export const CHANGE_LABELS = {
   exempt: "Exemptions (assessed)",
   zone: "FEMA flood zone",
 };
-const ORDER = ["owner", "sale", "assessed", "market", "exempt", "zone"];
 const MONEY = new Set(["assessed", "market", "exempt"]);
 
 const money = (v) => (v == null || v === "" || !Number.isFinite(Number(v)) ? null : Number(v));
@@ -40,18 +39,4 @@ export function readChange(c) {
     out.to = c.new ?? null;
   }
   return out;
-}
-
-/** The timeline grouped by the date each change was seen, newest first: [{ date, items }]. */
-export function changeTimeline(changes) {
-  const byDate = new Map();
-  for (const raw of changes || []) {
-    const c = readChange(raw);
-    if (!c?.date) continue;
-    if (!byDate.has(c.date)) byDate.set(c.date, []);
-    byDate.get(c.date).push(c);
-  }
-  return [...byDate.entries()]
-    .sort(([a], [b]) => (a < b ? 1 : a > b ? -1 : 0))
-    .map(([date, items]) => ({ date, items: items.sort((a, b) => ORDER.indexOf(a.field) - ORDER.indexOf(b.field)) }));
 }

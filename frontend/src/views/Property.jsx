@@ -5,8 +5,8 @@ import AddressSearch from "../components/AddressSearch";
 import ChartPanel from "../components/ChartPanel";
 import { EVENTS, trackEvent } from "../lib/metrics";
 import { floodInfo } from "../lib/flood";
-import { changeTimeline } from "../lib/changes";
-import { CITY_DATASETS, activeRental, cityKinds, hearingLabel, stageLabel } from "../lib/cityRecords";
+import { CITY_DATASETS, activeRental, hearingLabel, stageLabel } from "../lib/cityRecords";
+import { TIMELINE_KINDS, buildTimeline, byYear, timelineKinds } from "../lib/timeline";
 import { subdivisionName, titleCase } from "../lib/names";
 import { assessorMarket, yearlyCost } from "../lib/costs";
 import { utilityFor } from "../lib/power";
@@ -441,103 +441,127 @@ function changeText(c) {
   return `${arrow(fmt.currency(c.from), fmt.currency(c.to))}${pct}${year}`;
 }
 
-// The City's records for an Orleans property (lib/cityRecords.js): building permits, code-enforcement
-// cases and short-term rental licenses, newest first, at most ten of each.
-const CITY_TITLES = { permits: "Building permits", cases: "Code enforcement cases", rentals: "Short-term rental licenses" };
-
-function cityLine(kind, r) {
+// One line for each City record (lib/cityRecords.js): a permit's type, status and value; a case's
+// stage, first inspection and latest hearing; a rental license's type, unit, status and term.
+function cityText(kind, r) {
   const parts = [];
-  if (kind === "permits") {
+  if (kind === "permit") {
     parts.push(r.type || "Permit", r.status, r.value ? fmt.currency(r.value) : null);
-    return { date: r.filed || r.issued || r.status_date, text: parts.filter(Boolean).join(" · "), no: r.no };
-  }
-  if (kind === "cases") {
+  } else if (kind === "case") {
     const hearing = hearingLabel(r.hearing_result);
     const stage = stageLabel(r.stage);
     // "Closed · Case closed" says it twice: the stage alone does when it's the closed one.
     parts.push(r.open ? "Open" : r.open === false && !/closed/i.test(stage || "") ? "Closed" : null, stage);
     if (r.inspection) parts.push(`inspection: ${r.inspection}`);
     if (hearing) parts.push(`hearing${r.hearing ? ` ${fmt.date(r.hearing)}` : ""}: ${hearing}`);
-    return { date: r.filed || r.status_date, text: parts.filter(Boolean).join(" · "), no: r.no };
+  } else {
+    const span = r.issued ? `${fmt.date(r.issued)} to ${r.expires ? fmt.date(r.expires) : "—"}` : null;
+    parts.push(r.type || "Short-term rental", r.unit ? `Unit ${r.unit}` : null, r.status, span);
   }
-  const span = r.issued ? `${fmt.date(r.issued)} to ${r.expires ? fmt.date(r.expires) : "—"}` : null;
-  parts.push(r.type || "Short-term rental", r.unit ? `Unit ${r.unit}` : null, r.status, span);
-  return { date: r.issued || r.applied, text: parts.filter(Boolean).join(" · "), no: r.no };
+  return parts.filter(Boolean).join(" · ");
 }
 
-function CityRecords({ city }) {
-  const kinds = cityKinds(city);
-  if (kinds.length === 0) return null;
-  const rentalNow = activeRental(city);
+// ["permits", "code cases"] → "Permits and code cases" (capitalized when it starts a sentence).
+function listText(words, start = false) {
+  const text = words.length > 1 ? `${words.slice(0, -1).join(", ")} and ${words.at(-1)}` : words[0] || "";
+  return start ? text.charAt(0).toUpperCase() + text.slice(1) : text;
+}
+
+const KIND_BADGE = { permit: "Permit", case: "Code case", rental: "Rental license", roll: "Roll", sale: "Sale" };
+const KIND_DATASET = { permit: "permits", case: "cases", rental: "rentals" };
+const TIMELINE_FIRST = 12;
+
+function timelineText(item) {
+  if (item.kind === "roll") return `${item.record.label}: ${changeText(item.record)}`;
+  if (item.kind === "sale") return `Sold${item.record.price ? ` for ${fmt.currency(item.record.price)}` : ""} (Assessor's roll)`;
+  return cityText(item.kind, item.record);
+}
+
+// Every dated record for the property in one list (lib/timeline.js): the City's permits, code cases
+// and rental licenses, changes on the roll between refreshes, and a dated sale. A filter narrows it to
+// one kind; the notes under it say where each kind comes from and what it does and doesn't mean.
+function Timeline({ data }) {
+  const items = buildTimeline(data);
+  const kinds = timelineKinds(items, data.city);
+  const [only, setOnly] = useState(null);
+  const [all, setAll] = useState(false);
+  if (items.length === 0) return null;
+  const shownKinds = new Set(kinds.map((k) => k.kind));
+  const filtered = only ? items.filter((i) => i.kind === only) : items;
+  const visible = all ? filtered : filtered.slice(0, TIMELINE_FIRST);
+  const city = data.city;
+  const fromCity = ["permit", "case", "rental"].filter((k) => shownKinds.has(k));
+  const pick = (kind) => {
+    setOnly(kind);
+    setAll(false);
+  };
   return (
     <div className="panel">
-      <h2 className="panel-title">City records</h2>
-      <div className="panel-subtitle">
-        Permits, code-enforcement cases and short-term rental licenses the City of New Orleans has on file for this property, newest first
-        {city.as_of ? `, as of ${fmt.date(city.as_of)}` : ""}. On a lot with several units (a condo building) they cover the whole lot.
-      </div>
-      {kinds.map(({ kind, items, total, more }) => (
-        <div key={kind} className="stat-section city-records">
-          <h3 className="stat-section-title">{`${CITY_TITLES[kind]} (${total.toLocaleString()})`}</h3>
-          {kind === "rentals" && (
-            <div className="stat-note">
-              {rentalNow ? "A short-term rental license here is in force. " : "No license here is in force now. "}
-              Licenses are for the address, not a promise it is rented.
-            </div>
-          )}
-          {kind === "cases" && (
-            <div className="stat-note">A case is about the property&apos;s condition, and can predate its current owner. A closed case may have ended in compliance.</div>
-          )}
-          <ul className="city-records-list">
-            {items.map((r) => {
-              const line = cityLine(kind, r);
-              return (
-                <li key={r.no}>
-                  <span className="city-records-date">{line.date ? fmt.date(line.date) : "Date not listed"}</span>
-                  <span>{line.text}</span>
-                  <span className="city-records-no">{line.no}</span>
-                </li>
-              );
-            })}
-          </ul>
-          <div className="stat-note">
-            {more > 0 ? `And ${more.toLocaleString()} earlier. ` : ""}
-            <a href={CITY_DATASETS[kind]} target="_blank" rel="noreferrer">
-              City dataset ↗
-            </a>
-          </div>
+      <h2 className="panel-title">Timeline</h2>
+      <div className="panel-subtitle">Everything dated on file for this property, newest first.</div>
+      {kinds.length > 1 && (
+        <div className="seg timeline-filter" role="group" aria-label="Show in the timeline">
+          <button type="button" className={`seg-btn${only == null ? " is-active" : ""}`} aria-pressed={only == null} onClick={() => pick(null)}>
+            {`All ${items.length}`}
+          </button>
+          {kinds.map((k) => (
+            <button key={k.kind} type="button" className={`seg-btn${only === k.kind ? " is-active" : ""}`} aria-pressed={only === k.kind} onClick={() => pick(k.kind)}>
+              {`${k.label} ${k.shown}`}
+            </button>
+          ))}
         </div>
-      ))}
-      <div className="method-note" style={{ marginTop: 12 }}>
-        Source: City of New Orleans open data (data.nola.gov), matched to this parcel by tax bill, lot or address. Names and contact details on the
-        City&apos;s records aren&apos;t shown here.
-      </div>
-    </div>
-  );
-}
-
-function RollChanges({ groups, since }) {
-  return (
-    <div className="panel">
-      <h2 className="panel-title">Changes on the roll</h2>
-      <div className="panel-subtitle">
-        What changed on the Assessor's roll or FEMA's flood map between our refreshes{since ? `, recorded since ${fmt.date(since)}` : ""}.
-        A date is when we first saw the change, not when it happened. The roll is not proof of ownership.
-      </div>
-      <ol className="roll-changes">
-        {groups.map((g) => (
-          <li key={g.date}>
-            <div className="roll-changes-date">{fmt.date(g.date)}</div>
+      )}
+      <ol className="timeline">
+        {byYear(visible).map((g) => (
+          <li key={g.year}>
+            <h3 className="timeline-year">{g.year}</h3>
             <ul>
-              {g.items.map((c) => (
-                <li key={c.field}>
-                  <span className="roll-changes-label">{c.label}</span> {changeText(c)}
+              {g.items.map((item, n) => (
+                <li key={`${item.kind}-${item.record.no || item.record.field || n}-${item.date}`}>
+                  <span className="timeline-date">{fmt.date(item.date)}</span>
+                  <span className={`timeline-kind timeline-kind--${item.kind}`}>{KIND_BADGE[item.kind]}</span>
+                  <span className="timeline-text">{timelineText(item)}</span>
+                  {item.record.no && <span className="timeline-no">{item.record.no}</span>}
                 </li>
               ))}
             </ul>
           </li>
         ))}
       </ol>
+      {filtered.length > TIMELINE_FIRST && (
+        <button type="button" className="link-button" onClick={() => setAll(!all)}>
+          {all ? "Show fewer" : `Show all ${filtered.length}`}
+        </button>
+      )}
+      <div className="timeline-notes">
+        {fromCity.length > 0 && (
+          <p className="stat-note">
+            {`${listText(fromCity.map((k) => TIMELINE_KINDS[k].toLowerCase()), true)} are the City of New Orleans' records${city?.as_of ? ` as of ${fmt.date(city.as_of)}` : ""}, matched to this parcel by tax bill, lot or address; on a lot with several units (a condo building) they cover the whole lot. `}
+            {kinds
+              .filter((k) => k.more > 0)
+              .map((k) => `${k.more.toLocaleString()} earlier ${k.label.toLowerCase()} aren't listed here. `)
+              .join("")}
+            {shownKinds.has("case") && "A code case is about the property's condition and can predate its current owner. "}
+            {shownKinds.has("rental") &&
+              `${activeRental(city) ? "A short-term rental license here is in force now" : "No short-term rental license here is in force now"}; a license is for the address, not proof it is rented. `}
+            City datasets:{" "}
+            {fromCity.map((k, i) => (
+              <span key={k}>
+                {i > 0 && " · "}
+                <a href={CITY_DATASETS[KIND_DATASET[k]]} target="_blank" rel="noreferrer">
+                  {`${TIMELINE_KINDS[k].toLowerCase()} ↗`}
+                </a>
+              </span>
+            ))}
+            . Names and contact details on them aren&apos;t shown.
+          </p>
+        )}
+        {shownKinds.has("roll") && (
+          <p className="stat-note">
+            {`Roll changes are what moved on the Assessor's roll or FEMA's flood map between this site's refreshes${data.changes_since ? `, recorded since ${fmt.date(data.changes_since)}` : ""}: the date is when the change was first seen here, not when it happened. The roll is not proof of ownership.`}
+          </p>
+        )}
+      </div>
     </div>
   );
 }
@@ -809,7 +833,7 @@ function ParcelCard({ data, trend, theme, navigate, onPick, floodlensSummary }) 
   const history = (data.value_history || [])
     .filter((h) => ["land_val", "bld_val", "tot_mkt_val", "assessed_val"].some((k) => h[k] != null))
     .map((h) => ({ ...h, monthLabel: String(h.tax_year) }));
-  const rollChanges = changeTimeline(data.changes);
+  const timelineItems = buildTimeline(data);
   const implied = trend && v ? trend.filter((d) => d.zhvi != null).map((d, _, arr) => ({ monthLabel: monthLabel(d.month), month: d.month, implied: Math.round((d.zhvi / arr[arr.length - 1].zhvi) * v.est_mid) })) : [];
 
   // The numbers most readers came for, in one row under the address; the flood card follows.
@@ -864,8 +888,7 @@ function ParcelCard({ data, trend, theme, navigate, onPick, floodlensSummary }) 
     ["report-schools", "Schools", true],
     ["report-compare", "Compare", Boolean(data.comparison && p.assessed_val)],
     ["report-map", "Map", p.lat != null && p.lng != null],
-    ["report-city", "City records", cityKinds(data.city).length > 0],
-    ["report-changes", "Changes", rollChanges.length > 0],
+    ["report-timeline", "Timeline", timelineItems.length > 0],
     ["report-history", "History", history.length > 0],
   ].filter(([, , on]) => on);
 
@@ -987,11 +1010,8 @@ function ParcelCard({ data, trend, theme, navigate, onPick, floodlensSummary }) 
         </div>
       )}
 
-      <div id="report-city" className="report-anchor" />
-      <CityRecords city={data.city} />
-
-      <div id="report-changes" className="report-anchor" />
-      {rollChanges.length > 0 && <RollChanges groups={rollChanges} since={data.changes_since} />}
+      <div id="report-timeline" className="report-anchor" />
+      <Timeline key={`timeline-${p.parcel_id}`} data={data} />
 
       <div id="report-history" className="report-anchor" />
       {history.length > 1 && (
