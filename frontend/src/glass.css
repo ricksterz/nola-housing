@@ -1,5 +1,6 @@
-/* Glass for what floats over the site's Leaflet maps (the property page's "Map & nearby homes"):
-   zoom buttons, map credits, the "This home" label and the nearby-home popups. The default look:
+/* Glass for what floats over the site's Leaflet maps: the property page's "Map & nearby homes",
+   an owner's map (both .nearby-map) and the AI & Power map (.power-map). Zoom buttons, map
+   credits, labels, tooltips and popups. The default look:
    scoped under <html data-ui="glass">, which lib/preview.js sets unless the tab asked for
    ?ui=classic.
    The 3D Atlas has its own sheet (atlas/atlas-glass.css).
@@ -28,13 +29,13 @@
       }
 
       /* The map itself: rounder, with a faint inner edge so it reads as a pane under the glass. */
-      :root[data-ui="glass"] .nearby-map {
+      :root[data-ui="glass"] :is(.nearby-map, .power-map) {
         border-radius: 16px;
         box-shadow: inset 0 0 0 1px var(--map-glass-edge);
       }
 
       /* Zoom: one floating glass capsule with round buttons. */
-      :root[data-ui="glass"] .nearby-map .leaflet-bar {
+      :root[data-ui="glass"] :is(.nearby-map, .power-map) .leaflet-bar {
         border: 1px solid var(--map-glass-edge);
         border-radius: 999px;
         overflow: hidden;
@@ -43,7 +44,7 @@
         backdrop-filter: var(--map-glass-blur);
         box-shadow: var(--map-glass-shine), var(--map-glass-shadow);
       }
-      :root[data-ui="glass"] .nearby-map .leaflet-bar a {
+      :root[data-ui="glass"] :is(.nearby-map, .power-map) .leaflet-bar a {
         width: 36px;
         height: 36px;
         line-height: 36px;
@@ -51,13 +52,13 @@
         color: var(--text-bright);
         border-bottom-color: var(--map-glass-edge);
       }
-      :root[data-ui="glass"] .nearby-map .leaflet-bar a:hover,
-      :root[data-ui="glass"] .nearby-map .leaflet-bar a:focus-visible {
+      :root[data-ui="glass"] :is(.nearby-map, .power-map) .leaflet-bar a:hover,
+      :root[data-ui="glass"] :is(.nearby-map, .power-map) .leaflet-bar a:focus-visible {
         background: color-mix(in srgb, var(--text-bright) 10%, transparent);
       }
 
       /* Credits: a small frosted pill in the corner. */
-      :root[data-ui="glass"] .nearby-map .leaflet-control-container .leaflet-control-attribution {
+      :root[data-ui="glass"] :is(.nearby-map, .power-map) .leaflet-control-container .leaflet-control-attribution {
         margin: 0 8px 8px 0;
         padding: 2px 9px;
         border: 1px solid var(--map-glass-edge);
@@ -67,13 +68,13 @@
         backdrop-filter: var(--map-glass-blur);
         color: var(--text);
       }
-      :root[data-ui="glass"] .nearby-map .leaflet-control-attribution a {
+      :root[data-ui="glass"] :is(.nearby-map, .power-map) .leaflet-control-attribution a {
         color: var(--text);
       }
 
       /* Nearby-home popups and the "This home" label as glass cards. */
-      :root[data-ui="glass"] .nearby-map .leaflet-popup-content-wrapper,
-      :root[data-ui="glass"] .nearby-map .leaflet-tooltip {
+      :root[data-ui="glass"] :is(.nearby-map, .power-map) .leaflet-popup-content-wrapper,
+      :root[data-ui="glass"] :is(.nearby-map, .power-map) .leaflet-tooltip {
         border: 1px solid var(--map-glass-edge);
         border-radius: 14px;
         background: var(--map-glass-tint);
@@ -82,20 +83,29 @@
         box-shadow: var(--map-glass-shine), var(--map-glass-shadow);
         color: var(--text-bright);
       }
-      :root[data-ui="glass"] .nearby-map .leaflet-tooltip {
+      :root[data-ui="glass"] .nearby-map .leaflet-tooltip,
+      :root[data-ui="glass"] .power-map .leaflet-tooltip.pm-tip--label {
         padding: 4px 10px;
         border-radius: 999px;
         font-weight: 600;
       }
+      /* The power map's site cards are several lines: a rounded card, not a pill. */
+      :root[data-ui="glass"] .power-map .leaflet-tooltip.pm-tip:not(.pm-tip--label) {
+        padding: 7px 11px;
+        border-radius: 12px;
+      }
+      :root[data-ui="glass"] .power-map .pm-tip-sub {
+        color: var(--text);
+      }
       /* The little pointers can't blur behind themselves; a matching solid tip reads as one shape. */
-      :root[data-ui="glass"] .nearby-map .leaflet-popup-tip {
+      :root[data-ui="glass"] :is(.nearby-map, .power-map) .leaflet-popup-tip {
         background: var(--panel);
         box-shadow: none;
       }
       :root[data-ui="glass"] .nearby-map .leaflet-tooltip-top::before {
         border-top-color: var(--panel);
       }
-      :root[data-ui="glass"] .nearby-map .leaflet-popup-close-button {
+      :root[data-ui="glass"] :is(.nearby-map, .power-map) .leaflet-popup-close-button {
         color: var(--text-dim);
       }
     }
