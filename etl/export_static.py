@@ -30,7 +30,7 @@ sys.path.insert(0, str(ROOT))
 
 from backend import queries  # noqa: E402
 from backend.db import get_connection  # noqa: E402
-from etl import changes, db_store, export_owners  # noqa: E402
+from etl import changes, db_store, export_owners, load_city_records  # noqa: E402
 
 OUT_DIR = ROOT / "frontend" / "public" / "data"
 REDACT_OWNER_NAMES = False  # assessor records are public; mirror the Houston default
@@ -243,6 +243,9 @@ def export_properties(con) -> int:
     owners = export_owners.Owners(parcels, enabled=not REDACT_OWNER_NAMES)
     # What's on each lot (Orleans GEOPIN), so an address the roll files under another one opens it.
     lot_of = _lot_ids(con)
+    # Orleans permits, code-enforcement cases and short-term rental licenses, by parcel.
+    city = load_city_records.by_parcel(con, parcels, lot_of)
+    city_as_of = load_city_records.as_of(con)
     lot_targets: dict[tuple, set] = {}
     known: set[tuple] = set()
     for parcel in parcels:
@@ -299,6 +302,9 @@ def export_properties(con) -> int:
             feed.add(
                 data.get("lookup") or parcel["full_address"] or f"Parcel {parcel['parcel_id']}", parcel, moved
             )
+        records = city.get((parcel["parish"], parcel["parcel_id"]))
+        if records:
+            data["city"] = {**records, "as_of": city_as_of}
         if in_building:
             data["building"] = {"address": addr, "full": buildings[key]["full"]}
         owner_ref = owners.ref(parcel)

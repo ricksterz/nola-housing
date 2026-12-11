@@ -720,7 +720,30 @@ def _property_payload(con, parcel: dict) -> dict:
     if moved:
         payload["changes"] = moved
         payload["changes_since"] = changes.first_tracked(con)
+    city = city_records(con, parcel)
+    if city:
+        payload["city"] = city
     return payload
+
+
+def city_records(con, parcel: dict) -> dict | None:
+    """An Orleans parcel's permits, code-enforcement cases and short-term rental licenses
+    (etl/load_city_records.py), as the export writes them."""
+    if parcel.get("parish") != "orleans" or not _table_exists(con, "assessor_parcels_raw"):
+        return None
+    from etl import load_city_records  # imports this module
+
+    key = ("orleans", parcel["parcel_id"])
+    row = con.execute(
+        """SELECT json_extract_string(payload, '$.lot_id') FROM assessor_parcels_raw
+           WHERE parish = 'orleans' AND parcel_id = ? LIMIT 1""",
+        [parcel["parcel_id"]],
+    ).fetchone()
+    lot = (row and row[0]) or parcel["parcel_id"]
+    found = load_city_records.by_parcel(con, [parcel], {key: lot}).get(key)
+    if found:
+        found["as_of"] = load_city_records.as_of(con)
+    return found
 
 
 def implied_valuation(con, parcel: dict) -> dict | None:

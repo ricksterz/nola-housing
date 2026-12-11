@@ -47,6 +47,12 @@ from a database (`NOLA_DB_PATH=... python -m etl.export_static`), build with
   object ID because offset paging rejects named fields), never `*`, or they land in the raw
   cache. A main source that stops answering fails the refresh (at once when its server says the
   service is gone), so a moved layer can't leave the site on an old pull unnoticed.
+- Orleans City records (`etl/load_city_records.py`, weekly): permits, code-enforcement cases and
+  short-term rental licenses from data.nola.gov, matched to parcels by tax bill, lot (GEOPIN) or
+  address. Those datasets also carry owners', applicants', contractors' and STR operators' names,
+  phones and emails, and free-text permit descriptions: request named fields only, never `*`, and
+  never add those. A property page carries the latest ten of each kind; they add ~70–100 MB to the
+  Pages site (1 GB limit), so watch its size before adding fields.
 
 ## Copy and display rules
 

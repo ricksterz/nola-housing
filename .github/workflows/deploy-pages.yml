@@ -16,6 +16,7 @@ on:
       - "Assessor Refresh (Jefferson monthly, Orleans twice weekly)"
       - "Monthly Flood Zone Refresh (FEMA NFHL)"
       - "Address Points Refresh (City of New Orleans)"
+      - "City Records Refresh (permits, code enforcement, short-term rentals)"
     types: [completed]
 
 permissions:

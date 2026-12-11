@@ -63,6 +63,7 @@ export default function About({ ctx }) {
               : `Parcel ID, the Assessor's tax bill number, site address and owners from the City's public TaxParcel GIS layer, pulled twice a week.${orleansParcels ? ` ${n(orleansParcels)} parcels.` : " Not loaded yet."}`}{" "}
             Assessed values aren't published as open data anywhere; see Methodology.
           </li>
+          <li><strong>City of New Orleans open data</strong> — building permits, code-enforcement cases and short-term rental licenses for Orleans properties (data.nola.gov, public domain), matched to each parcel by tax bill, lot or address. Names and contact details on those records aren&apos;t kept. Weekly.</li>
           <li><strong>U.S. Census Bureau</strong> — ZIP Code Tabulation Area boundaries, used to place parcels in a ZIP, and American Community Survey 5-year estimates of property taxes paid and home values, used for each ZIP's effective tax rate. Checked monthly, updated when a new 5-year release comes out.</li>
           <li><strong>OpenFEMA NFIP policies</strong> — flood insurance policies in force by ZIP, used for typical flood insurance cost. Monthly.</li>
           <li><strong>OpenStreetMap</strong> — the base map on a property page (© OpenStreetMap contributors). The dots on it are Assessor parcels, placed by each lot's center point.</li>
