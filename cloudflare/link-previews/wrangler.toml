@@ -1,5 +1,6 @@
 # Link previews for property and owner lookups on nolaatlas.com (see src/index.js).
-# Deploy from this folder: `npx wrangler deploy` (after `npx wrangler login`).
+# Deploy from this folder: `npx wrangler deploy --config wrangler.toml` (after `npx wrangler login`).
+# Without --config, wrangler takes any wrangler.json or wrangler.jsonc in a parent folder over this file.
 name = "nolaatlas-link-previews"
 main = "src/index.js"
 compatibility_date = "2026-10-01"

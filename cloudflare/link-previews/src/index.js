@@ -1,7 +1,7 @@
 // Cloudflare Worker on nolaatlas.com/property/* and /ownership/* (wrangler.toml): fills the
 // link-preview tags of property and owner lookups, which share their tab's pre-built HTML, with
 // that property's or owner's details. See meta.js. Its cron trigger also keeps FloodLens awake
-// (keepawake.js). Deploy: `npx wrangler deploy` in this folder.
+// (keepawake.js). Deploy: `npx wrangler deploy --config wrangler.toml` in this folder.
 
 import { pingFloodLens } from "./keepawake.js";
 import { previewFor } from "./meta.js";

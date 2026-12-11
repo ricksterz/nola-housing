@@ -101,13 +101,18 @@ from a database (`NOLA_DB_PATH=... python -m etl.export_static`), build with
   link-preview Worker, CI tests it but doesn't deploy it: first deploy needs `wrangler d1 create`,
   the database id in its `wrangler.toml`, `wrangler d1 migrations apply --remote`, then
   `wrangler deploy`. A schema change is a new file in `migrations/`.
+- Give every wrangler command for either Worker `--config wrangler.toml`, run from the Worker's
+  folder. Wrangler looks for `wrangler.json` and `wrangler.jsonc` in every parent folder before it
+  looks for `wrangler.toml`, so a stray one in the home folder silently wins: the secret then goes
+  to a new, empty Worker and the deploy uploads that folder instead.
 - The site shows the Sync panel only when `/api/sync/health` answers, so the site works the
   same while the Worker is down or not deployed.
 - It also sends Atlas Watch's weekly pushes (`src/push.js`, table `push_subs`): an hourly cron wakes
   up to 40 due browsers a run (the free plan allows 50 subrequests), and only the browsers' own push
   services are accepted as addresses. Signing needs the `VAPID_PRIVATE_JWK` secret
-  (`node scripts/vapid-key.mjs | npx wrangler secret put VAPID_PRIVATE_JWK`, once: a new key signs
-  everyone out of alerts). Without it `/api/sync/push/key` answers 404 and the site offers no alerts.
+  (`node scripts/vapid-key.mjs | npx wrangler secret put VAPID_PRIVATE_JWK --config wrangler.toml`,
+  once: a new key signs everyone out of alerts). Without it `/api/sync/push/key` answers 404 and the
+  site offers no alerts.
 - `/sw.js` is built by a second Vite pass (`vite.sw.config.js`, part of `npm run build`) as one
   classic script, so it imports nothing at run time.
 
@@ -120,7 +125,7 @@ from a database (`NOLA_DB_PATH=... python -m etl.export_static`), build with
   the account's 750 free hours stretch to its other free services) calls the onrender.com
   address on purpose, so it works whatever happens to the custom domain's DNS. GitHub
   Actions schedules proved unreliable for this (a 5-minute cron never fired).
-- The link-preview Worker is not deployed by CI: run `npx wrangler deploy` in
+- The link-preview Worker is not deployed by CI: run `npx wrangler deploy --config wrangler.toml` in
   `cloudflare/link-previews` after changing it.
 
 ## Navigation across the three sites

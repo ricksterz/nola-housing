@@ -1,15 +1,19 @@
 # Watchlist sync for nolaatlas.com (see src/index.js). Stores encrypted watchlists in D1; the
 # site's /watchlist/ page shows its Sync panel only once this answers /api/sync/health.
 #
-# First deploy, from this folder (after `npx wrangler login`):
-#   npx wrangler d1 create nolaatlas-watchlist-sync     # done: its database_id is below
-#   npx wrangler d1 migrations apply nolaatlas-watchlist-sync --remote
-#   npx wrangler deploy
+# Run wrangler from this folder with `--config wrangler.toml`: without it wrangler takes any
+# wrangler.json or wrangler.jsonc in a parent folder (your home folder, say) over this file.
 #
-# Atlas Watch alerts (src/push.js) need one secret, a signing key made here and piped straight in:
-#   npx wrangler d1 migrations apply nolaatlas-watchlist-sync --remote   # adds push_subs
-#   node scripts/vapid-key.mjs | npx wrangler secret put VAPID_PRIVATE_JWK
-#   npx wrangler deploy
+# First deploy (after `npx wrangler login`):
+#   npx wrangler d1 create nolaatlas-watchlist-sync --config wrangler.toml   # done: id below
+#   npx wrangler d1 migrations apply nolaatlas-watchlist-sync --remote --config wrangler.toml
+#   npx wrangler deploy --config wrangler.toml
+#
+# Atlas Watch alerts (src/push.js) need the push_subs table (migration 0002) and one secret, a
+# signing key made here and piped straight in:
+#   npx wrangler d1 migrations apply nolaatlas-watchlist-sync --remote --config wrangler.toml
+#   node scripts/vapid-key.mjs | npx wrangler secret put VAPID_PRIVATE_JWK --config wrangler.toml
+#   npx wrangler deploy --config wrangler.toml
 # Until the secret exists, /api/sync/push/key answers 404 and the site doesn't offer alerts.
 name = "nolaatlas-watchlist-sync"
 main = "src/index.js"
