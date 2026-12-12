@@ -5,6 +5,7 @@
 import {
   CITY_CAMERA,
   GLOBE_CAMERA,
+  MAP_CREDIT,
   MOTION,
   PARCEL_MIN_ZOOM,
   PLACES,
@@ -88,7 +89,9 @@ export async function mountAtlas(container, bridge, { tractsUrl, reducedMotion }
     bearingSnap: 0,
     maxPitch: 60,
     hash: false,
-    attributionControl: { compact: false },
+    // The sources' own credits come as three separate links; the map gets one short line instead
+    // (MAP_CREDIT, added below), which still names every source its licence asks us to credit.
+    attributionControl: false,
     logoPosition: "bottom-left",
     keyboard: false,
     renderWorldCopies: false,
@@ -436,6 +439,19 @@ export async function mountAtlas(container, bridge, { tractsUrl, reducedMotion }
       bridge.onProblem?.("The basemap didn't load. The place list still works, and you can reload to try the map again.");
     }
   });
+
+  map.addControl(
+    {
+      onAdd() {
+        const el = document.createElement("div");
+        el.className = "maplibregl-ctrl maplibregl-ctrl-attrib atlas-credit";
+        el.innerHTML = MAP_CREDIT;
+        return el;
+      },
+      onRemove() {},
+    },
+    "bottom-right",
+  );
 
   map.on("load", () => {
     if (dead) return;
