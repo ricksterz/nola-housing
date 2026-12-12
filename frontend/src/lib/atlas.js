@@ -15,6 +15,11 @@ export const PALETTE = {
 // OpenFreeMap's dark style. No key. The style's vector source is named in the style itself;
 // vectorSourceId() reads it so a renamed source doesn't silently drop the buildings.
 export const STYLE_URL = "https://tiles.openfreemap.org/styles/dark";
+// One line for the basemap's credits, one link. OpenStreetMap's data (ODbL) asks for its credit and a
+// link to its copyright page; OpenMapTiles' tile schema (CC-BY) and OpenFreeMap, which serves the
+// tiles, each ask to be named.
+export const MAP_CREDIT =
+  '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a> · OpenMapTiles · OpenFreeMap';
 
 export const MOTION = {
   holdSeconds: 2.5,
