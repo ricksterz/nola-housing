@@ -8,106 +8,104 @@
    Unlike the Atlas, these pages have both themes, so the glass follows them: a light frost over a
    brightened map in light, a dark tint over a dimmed map in dark. Either way the tint is heavy
    enough (72%) that the theme's text colours keep 4.5:1 over the busiest blurred map. Less
-   transparency, more contrast or no backdrop-filter keeps today's solid controls. */
+   transparency or more contrast (checked in lib/preview.js, not here: Safari doesn't know
+   prefers-reduced-transparency, so a media query would hide the glass there) or no
+   backdrop-filter (the @supports below) keeps the solid controls. */
 
 @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  @media not (prefers-reduced-transparency: reduce) {
-    @media not (prefers-contrast: more) {
-      :root[data-ui="glass"] {
-        --map-glass-tint: rgba(16, 21, 31, 0.72);
-        --map-glass-blur: blur(16px) saturate(1.5) brightness(0.8);
-        --map-glass-edge: rgba(231, 238, 248, 0.14);
-        --map-glass-shine: inset 0 1px 0 rgba(255, 255, 255, 0.12);
-        --map-glass-shadow: 0 10px 28px rgba(0, 0, 0, 0.32), 0 1px 3px rgba(0, 0, 0, 0.2);
-      }
-      :root[data-ui="glass"][data-theme="light"] {
-        --map-glass-tint: rgba(255, 255, 255, 0.72);
-        --map-glass-blur: blur(16px) saturate(1.6) brightness(1.06);
-        --map-glass-edge: rgba(255, 255, 255, 0.7);
-        --map-glass-shine: inset 0 1px 0 rgba(255, 255, 255, 0.9);
-        --map-glass-shadow: 0 10px 28px rgba(22, 32, 47, 0.16), 0 1px 3px rgba(22, 32, 47, 0.1);
-      }
+  :root[data-ui="glass"] {
+    --map-glass-tint: rgba(16, 21, 31, 0.72);
+    --map-glass-blur: blur(16px) saturate(1.5) brightness(0.8);
+    --map-glass-edge: rgba(231, 238, 248, 0.14);
+    --map-glass-shine: inset 0 1px 0 rgba(255, 255, 255, 0.12);
+    --map-glass-shadow: 0 10px 28px rgba(0, 0, 0, 0.32), 0 1px 3px rgba(0, 0, 0, 0.2);
+  }
+  :root[data-ui="glass"][data-theme="light"] {
+    --map-glass-tint: rgba(255, 255, 255, 0.72);
+    --map-glass-blur: blur(16px) saturate(1.6) brightness(1.06);
+    --map-glass-edge: rgba(255, 255, 255, 0.7);
+    --map-glass-shine: inset 0 1px 0 rgba(255, 255, 255, 0.9);
+    --map-glass-shadow: 0 10px 28px rgba(22, 32, 47, 0.16), 0 1px 3px rgba(22, 32, 47, 0.1);
+  }
 
-      /* The map itself: rounder, with a faint inner edge so it reads as a pane under the glass. */
-      :root[data-ui="glass"] :is(.nearby-map, .power-map) {
-        border-radius: 16px;
-        box-shadow: inset 0 0 0 1px var(--map-glass-edge);
-      }
+  /* The map itself: rounder, with a faint inner edge so it reads as a pane under the glass. */
+  :root[data-ui="glass"] :is(.nearby-map, .power-map) {
+    border-radius: 16px;
+    box-shadow: inset 0 0 0 1px var(--map-glass-edge);
+  }
 
-      /* Zoom: one floating glass capsule with round buttons. */
-      :root[data-ui="glass"] :is(.nearby-map, .power-map) .leaflet-bar {
-        border: 1px solid var(--map-glass-edge);
-        border-radius: 999px;
-        overflow: hidden;
-        background: var(--map-glass-tint);
-        -webkit-backdrop-filter: var(--map-glass-blur);
-        backdrop-filter: var(--map-glass-blur);
-        box-shadow: var(--map-glass-shine), var(--map-glass-shadow);
-      }
-      :root[data-ui="glass"] :is(.nearby-map, .power-map) .leaflet-bar a {
-        width: 36px;
-        height: 36px;
-        line-height: 36px;
-        background: transparent;
-        color: var(--text-bright);
-        border-bottom-color: var(--map-glass-edge);
-      }
-      :root[data-ui="glass"] :is(.nearby-map, .power-map) .leaflet-bar a:hover,
-      :root[data-ui="glass"] :is(.nearby-map, .power-map) .leaflet-bar a:focus-visible {
-        background: color-mix(in srgb, var(--text-bright) 10%, transparent);
-      }
+  /* Zoom: one floating glass capsule with round buttons. */
+  :root[data-ui="glass"] :is(.nearby-map, .power-map) .leaflet-bar {
+    border: 1px solid var(--map-glass-edge);
+    border-radius: 999px;
+    overflow: hidden;
+    background: var(--map-glass-tint);
+    -webkit-backdrop-filter: var(--map-glass-blur);
+    backdrop-filter: var(--map-glass-blur);
+    box-shadow: var(--map-glass-shine), var(--map-glass-shadow);
+  }
+  :root[data-ui="glass"] :is(.nearby-map, .power-map) .leaflet-bar a {
+    width: 36px;
+    height: 36px;
+    line-height: 36px;
+    background: transparent;
+    color: var(--text-bright);
+    border-bottom-color: var(--map-glass-edge);
+  }
+  :root[data-ui="glass"] :is(.nearby-map, .power-map) .leaflet-bar a:hover,
+  :root[data-ui="glass"] :is(.nearby-map, .power-map) .leaflet-bar a:focus-visible {
+    background: color-mix(in srgb, var(--text-bright) 10%, transparent);
+  }
 
-      /* Credits: a small frosted pill in the corner. */
-      :root[data-ui="glass"] :is(.nearby-map, .power-map) .leaflet-control-container .leaflet-control-attribution {
-        margin: 0 8px 8px 0;
-        padding: 2px 9px;
-        border: 1px solid var(--map-glass-edge);
-        border-radius: 999px;
-        background: var(--map-glass-tint);
-        -webkit-backdrop-filter: var(--map-glass-blur);
-        backdrop-filter: var(--map-glass-blur);
-        color: var(--text);
-      }
-      :root[data-ui="glass"] :is(.nearby-map, .power-map) .leaflet-control-attribution a {
-        color: var(--text);
-      }
+  /* Credits: a small frosted pill in the corner. */
+  :root[data-ui="glass"] :is(.nearby-map, .power-map) .leaflet-control-container .leaflet-control-attribution {
+    margin: 0 8px 8px 0;
+    padding: 2px 9px;
+    border: 1px solid var(--map-glass-edge);
+    border-radius: 999px;
+    background: var(--map-glass-tint);
+    -webkit-backdrop-filter: var(--map-glass-blur);
+    backdrop-filter: var(--map-glass-blur);
+    color: var(--text);
+  }
+  :root[data-ui="glass"] :is(.nearby-map, .power-map) .leaflet-control-attribution a {
+    color: var(--text);
+  }
 
-      /* Nearby-home popups and the "This home" label as glass cards. */
-      :root[data-ui="glass"] :is(.nearby-map, .power-map) .leaflet-popup-content-wrapper,
-      :root[data-ui="glass"] :is(.nearby-map, .power-map) .leaflet-tooltip {
-        border: 1px solid var(--map-glass-edge);
-        border-radius: 14px;
-        background: var(--map-glass-tint);
-        -webkit-backdrop-filter: var(--map-glass-blur);
-        backdrop-filter: var(--map-glass-blur);
-        box-shadow: var(--map-glass-shine), var(--map-glass-shadow);
-        color: var(--text-bright);
-      }
-      :root[data-ui="glass"] .nearby-map .leaflet-tooltip,
-      :root[data-ui="glass"] .power-map .leaflet-tooltip.pm-tip--label {
-        padding: 4px 10px;
-        border-radius: 999px;
-        font-weight: 600;
-      }
-      /* The power map's site cards are several lines: a rounded card, not a pill. */
-      :root[data-ui="glass"] .power-map .leaflet-tooltip.pm-tip:not(.pm-tip--label) {
-        padding: 7px 11px;
-        border-radius: 12px;
-      }
-      :root[data-ui="glass"] .power-map .pm-tip-sub {
-        color: var(--text);
-      }
-      /* The little pointers can't blur behind themselves; a matching solid tip reads as one shape. */
-      :root[data-ui="glass"] :is(.nearby-map, .power-map) .leaflet-popup-tip {
-        background: var(--panel);
-        box-shadow: none;
-      }
-      :root[data-ui="glass"] .nearby-map .leaflet-tooltip-top::before {
-        border-top-color: var(--panel);
-      }
-      :root[data-ui="glass"] :is(.nearby-map, .power-map) .leaflet-popup-close-button {
-        color: var(--text-dim);
-      }
-    }
+  /* Nearby-home popups and the "This home" label as glass cards. */
+  :root[data-ui="glass"] :is(.nearby-map, .power-map) .leaflet-popup-content-wrapper,
+  :root[data-ui="glass"] :is(.nearby-map, .power-map) .leaflet-tooltip {
+    border: 1px solid var(--map-glass-edge);
+    border-radius: 14px;
+    background: var(--map-glass-tint);
+    -webkit-backdrop-filter: var(--map-glass-blur);
+    backdrop-filter: var(--map-glass-blur);
+    box-shadow: var(--map-glass-shine), var(--map-glass-shadow);
+    color: var(--text-bright);
+  }
+  :root[data-ui="glass"] .nearby-map .leaflet-tooltip,
+  :root[data-ui="glass"] .power-map .leaflet-tooltip.pm-tip--label {
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-weight: 600;
+  }
+  /* The power map's site cards are several lines: a rounded card, not a pill. */
+  :root[data-ui="glass"] .power-map .leaflet-tooltip.pm-tip:not(.pm-tip--label) {
+    padding: 7px 11px;
+    border-radius: 12px;
+  }
+  :root[data-ui="glass"] .power-map .pm-tip-sub {
+    color: var(--text);
+  }
+  /* The little pointers can't blur behind themselves; a matching solid tip reads as one shape. */
+  :root[data-ui="glass"] :is(.nearby-map, .power-map) .leaflet-popup-tip {
+    background: var(--panel);
+    box-shadow: none;
+  }
+  :root[data-ui="glass"] .nearby-map .leaflet-tooltip-top::before {
+    border-top-color: var(--panel);
+  }
+  :root[data-ui="glass"] :is(.nearby-map, .power-map) .leaflet-popup-close-button {
+    color: var(--text-dim);
   }
 }
