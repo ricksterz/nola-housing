@@ -543,6 +543,19 @@
     overscroll-behavior: contain;
   }
 
+  /* With a card open, the sheet shrinks to its search box so the map shows between the two (the
+     view aims there: Atlas.jsx). Closing the card brings the places back. */
+  .atlas-stage[data-detail="true"] .atlas-sheet-body > :not(.atlas-search),
+  .atlas-stage[data-detail="true"] .atlas-place-list {
+    display: none;
+  }
+  .atlas-stage[data-detail="true"] .atlas-sheet-body { border-bottom: 0; }
+  .atlas-stage[data-detail="true"] .atlas-search { margin-bottom: 0; }
+  .atlas-stage[data-detail="true"] .atlas-scene .maplibregl-ctrl-bottom-left,
+  .atlas-stage[data-detail="true"] .atlas-scene .maplibregl-ctrl-bottom-right {
+    bottom: calc(10.8rem + env(safe-area-inset-bottom));
+  }
+
   /* On a phone the card sits above the place sheet (46dvh) and scrolls inside itself, so its
      content and links are never hidden under the sheet. */
   .atlas-tract {
@@ -628,3 +641,31 @@
 .atlas-detail-links a { color: #e8b15a; font-weight: 600; text-decoration: none; }
 .atlas-detail-links a:hover { text-decoration: underline; }
 .atlas-detail-links .atlas-tract-close { margin: 0; font-size: 0.84rem; }
+
+/* The green pin over a found property (mountAtlas setPin). Its ring pulses unless motion is reduced. */
+.atlas-pin {
+  position: relative;
+  width: 30px;
+  height: 42px;
+  pointer-events: none;
+  filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.55));
+}
+.atlas-pin svg { display: block; }
+.atlas-pin::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: -5px;
+  width: 22px;
+  height: 10px;
+  border: 2px solid #22c55e;
+  border-radius: 50%;
+  transform: translateX(-50%);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .atlas-pin::after { animation: atlas-pin-pulse 1.8s ease-out infinite; }
+}
+@keyframes atlas-pin-pulse {
+  from { opacity: 0.95; transform: translateX(-50%) scale(0.7); }
+  to { opacity: 0; transform: translateX(-50%) scale(2.2); }
+}

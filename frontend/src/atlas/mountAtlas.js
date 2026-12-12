@@ -5,6 +5,7 @@
 import {
   CITY_CAMERA,
   GLOBE_CAMERA,
+  FOUND_GREEN,
   MAP_CREDIT,
   MOTION,
   PARCEL_MIN_ZOOM,
@@ -149,8 +150,10 @@ export async function mountAtlas(container, bridge, { tractsUrl, reducedMotion }
     publish("hold");
   }
 
+  // viewPad: the part of the map a card and the sheet leave open on a phone (setViewPadding).
+  let viewPad = null;
   function applyPadding() {
-    const pad = mapPadding(container.clientWidth, container.clientHeight);
+    const pad = viewPad || mapPadding(container.clientWidth, container.clientHeight);
     applying = true;
     map.setPadding(pad);
     applying = false;
@@ -267,8 +270,9 @@ export async function mountAtlas(container, bridge, { tractsUrl, reducedMotion }
     hoverPointer("atlas-parcels");
   }
 
-  // An owner's properties (Atlas search by owner name): white dots in gold rings at every zoom,
-  // above the parcels.
+  // An owner's properties (Atlas search by owner name): green dots in white rings with a green halo,
+  // at every zoom, above the parcels. Green is used nowhere else on the map (the flood relief is blue
+  // to gold, the market teal to pale green, the place lights gold), so "the green ones" is enough.
   function addOwnerLayer() {
     if (map.getSource("atlas-owner")) return;
     map.addSource("atlas-owner", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
@@ -277,10 +281,10 @@ export async function mountAtlas(container, bridge, { tractsUrl, reducedMotion }
       type: "circle",
       source: "atlas-owner",
       paint: {
-        "circle-color": "#e8b15a",
-        "circle-radius": ["interpolate", ["linear"], ["zoom"], 9, 7, 13, 11, 17, 18],
-        "circle-opacity": 0.22,
-        "circle-blur": 0.6,
+        "circle-color": FOUND_GREEN,
+        "circle-radius": ["interpolate", ["linear"], ["zoom"], 9, 9, 13, 14, 17, 22],
+        "circle-opacity": 0.35,
+        "circle-blur": 0.55,
       },
     });
     map.addLayer({
@@ -288,14 +292,35 @@ export async function mountAtlas(container, bridge, { tractsUrl, reducedMotion }
       type: "circle",
       source: "atlas-owner",
       paint: {
-        // White with a gold ring: the place lights are gold, and the top parcel colour is too.
-        "circle-color": "#ffffff",
-        "circle-radius": ["interpolate", ["linear"], ["zoom"], 9, 4, 13, 6, 17, 9.5],
-        "circle-stroke-color": "#e8b15a",
-        "circle-stroke-width": ["interpolate", ["linear"], ["zoom"], 9, 2, 17, 3],
+        "circle-color": FOUND_GREEN,
+        "circle-radius": ["interpolate", ["linear"], ["zoom"], 9, 5, 13, 7.5, 17, 11],
+        "circle-stroke-color": "#ffffff",
+        "circle-stroke-width": ["interpolate", ["linear"], ["zoom"], 9, 1.8, 17, 2.8],
       },
     });
     hoverPointer("atlas-owner");
+  }
+
+  // One found property (a searched address, a parcel or one of an owner's properties): a green pin
+  // standing over it, so it reads above the buildings at any pitch.
+  let pin = null;
+  let lastOwner = null;
+  function setPin(lng, lat) {
+    if (removed || !map) return;
+    if (!pin) {
+      const el = document.createElement("div");
+      el.className = "atlas-pin";
+      el.setAttribute("aria-hidden", "true");
+      el.innerHTML =
+        '<svg viewBox="0 0 30 42" width="30" height="42"><path d="M15 1.5C7.5 1.5 1.5 7.4 1.5 14.8c0 9.8 13.5 25.7 13.5 25.7S28.5 24.6 28.5 14.8C28.5 7.4 22.5 1.5 15 1.5z" fill="' +
+        FOUND_GREEN +
+        '" stroke="#fff" stroke-width="2.5"/><circle cx="15" cy="14.5" r="5" fill="#fff"/></svg>';
+      pin = new maplibregl.Marker({ element: el, anchor: "bottom" });
+    }
+    pin.setLngLat([lng, lat]).addTo(map);
+  }
+  function clearPin() {
+    pin?.remove();
   }
 
   // Data layers are exclusive: the flood relief or the market, never both stacked.
@@ -578,6 +603,7 @@ export async function mountAtlas(container, bridge, { tractsUrl, reducedMotion }
     },
     // An owner's properties on the map, the camera fitted around them (one property: close in).
     showOwner(collection) {
+      lastOwner = collection;
       const run = () => {
         if (removed || !map?.style) return;
         map.getSource("atlas-owner")?.setData(collection);
@@ -593,6 +619,17 @@ export async function mountAtlas(container, bridge, { tractsUrl, reducedMotion }
       };
       if (!ready) queued = run;
       else run();
+    },
+    setPin,
+    clearPin,
+    // Aim at the gap a phone's card and sheet leave open (null: the usual padding), then re-centre
+    // on what the card is about.
+    setViewPadding(pad) {
+      viewPad = pad;
+      if (!removed && map?.style) applyPadding();
+    },
+    refitOwner() {
+      if (lastOwner) this.showOwner(lastOwner);
     },
     clearOwner() {
       if (removed || !map?.style) return;
