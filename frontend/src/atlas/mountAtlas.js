@@ -19,6 +19,7 @@ import {
   marketHeightExpression,
   parcelColorExpression,
   placeCamera,
+  pointBounds,
   stepMotion,
   vectorSourceId,
   waterColorExpression,
@@ -263,6 +264,37 @@ export async function mountAtlas(container, bridge, { tractsUrl, reducedMotion }
     hoverPointer("atlas-parcels");
   }
 
+  // An owner's properties (Atlas search by owner name): white dots in gold rings at every zoom,
+  // above the parcels.
+  function addOwnerLayer() {
+    if (map.getSource("atlas-owner")) return;
+    map.addSource("atlas-owner", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
+    map.addLayer({
+      id: "atlas-owner-halo",
+      type: "circle",
+      source: "atlas-owner",
+      paint: {
+        "circle-color": "#e8b15a",
+        "circle-radius": ["interpolate", ["linear"], ["zoom"], 9, 7, 13, 11, 17, 18],
+        "circle-opacity": 0.22,
+        "circle-blur": 0.6,
+      },
+    });
+    map.addLayer({
+      id: "atlas-owner",
+      type: "circle",
+      source: "atlas-owner",
+      paint: {
+        // White with a gold ring: the place lights are gold, and the top parcel colour is too.
+        "circle-color": "#ffffff",
+        "circle-radius": ["interpolate", ["linear"], ["zoom"], 9, 4, 13, 6, 17, 9.5],
+        "circle-stroke-color": "#e8b15a",
+        "circle-stroke-width": ["interpolate", ["linear"], ["zoom"], 9, 2, 17, 3],
+      },
+    });
+    hoverPointer("atlas-owner");
+  }
+
   // Data layers are exclusive: the flood relief or the market, never both stacked.
   function applyLayer() {
     if (removed || !map?.style) return;
@@ -281,6 +313,11 @@ export async function mountAtlas(container, bridge, { tractsUrl, reducedMotion }
     const visible = (id) => map.getLayer(id) && map.getLayoutProperty(id, "visibility") !== "none";
     const at = (id) => (visible(id) ? map.queryRenderedFeatures(event.point, { layers: [id] })[0] : null);
     const { lng, lat } = event.lngLat;
+    const owned = at("atlas-owner");
+    if (owned) {
+      bridge.onOwnerPoint?.({ ...owned.properties, lng: owned.geometry.coordinates[0], lat: owned.geometry.coordinates[1] });
+      return;
+    }
     const parcel = map.getZoom() >= PARCEL_MIN_ZOOM ? at("atlas-parcels") : null;
     if (parcel) {
       bridge.onParcel?.({ ...parcel.properties, lng: parcel.geometry.coordinates[0], lat: parcel.geometry.coordinates[1] });
@@ -429,6 +466,7 @@ export async function mountAtlas(container, bridge, { tractsUrl, reducedMotion }
     }
     applyPadding();
     addParcelLayer();
+    addOwnerLayer();
     map.on("click", onClick);
     map.on("movestart", onGestureStart);
     map.on("moveend", onMoveEnd);
@@ -521,6 +559,28 @@ export async function mountAtlas(container, bridge, { tractsUrl, reducedMotion }
       const run = () => go({ center: [lng, lat], zoom: 16.6, pitch: 58, bearing: map.getBearing() }, 1800, { user: true });
       if (!ready) queued = run;
       else run();
+    },
+    // An owner's properties on the map, the camera fitted around them (one property: close in).
+    showOwner(collection) {
+      const run = () => {
+        if (removed || !map?.style) return;
+        map.getSource("atlas-owner")?.setData(collection);
+        const bounds = pointBounds(collection);
+        if (!bounds) return;
+        const [[w, s], [e, n]] = bounds;
+        if (w === e && s === n) {
+          go({ center: [w, s], zoom: 16.6, pitch: 58, bearing: map.getBearing() }, 1800, { user: true });
+          return;
+        }
+        const camera = map.cameraForBounds(bounds, { padding: 56, maxZoom: 16.2 });
+        if (camera) go({ center: camera.center, zoom: camera.zoom, pitch: 50, bearing: map.getBearing() }, 1900, { user: true });
+      };
+      if (!ready) queued = run;
+      else run();
+    },
+    clearOwner() {
+      if (removed || !map?.style) return;
+      map.getSource("atlas-owner")?.setData({ type: "FeatureCollection", features: [] });
     },
     clearZip() {
       selectedZip = select("atlas-market", null, selectedZip);

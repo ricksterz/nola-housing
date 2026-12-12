@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import tractsUrl from "../../../etl/data/floodlens_tracts.geojson?url";
 import zipsUrl from "../../../etl/data/zip_boundaries.geojson?url";
-import { getNearbyRows, getPropertyLookup, getScorecard, recordQuery } from "../api";
+import { getNearbyRows, getOwner, getPropertyLookup, getScorecard, recordQuery, suggestOwners } from "../api";
 import { mountAtlas } from "../atlas/mountAtlas.js";
 import AddressSearch from "../components/AddressSearch";
 import { assessorMarket } from "../lib/costs.js";
@@ -24,6 +24,8 @@ import {
   formatCoords,
   formatScore,
   marketPageUrl,
+  ownerCollection,
+  ownerPageUrl,
   ownershipPageUrl,
   parcelCollection,
   prefersReducedMotion,
@@ -40,6 +42,7 @@ export default function Atlas() {
   const sceneRef = useRef(null);
   const apiRef = useRef(null);
   const pendingRef = useRef(null);
+  const openRecordRef = useRef(null);
   const bridge = useRef({
     onSelect: () => {},
     onMode: () => {},
@@ -50,6 +53,7 @@ export default function Atlas() {
     onProblem: () => {},
     onFar: () => {},
     onFlood: () => {},
+    onOwnerPoint: () => {},
   });
   const [webgl] = useState(webglSupported);
   const [ready, setReady] = useState(false);
@@ -62,6 +66,8 @@ export default function Atlas() {
   const [address, setAddress] = useState("");
   const [searching, setSearching] = useState(false);
   const [problem, setProblem] = useState("");
+  // The owner whose properties are on the map (search by owner name), kept while one of them is open.
+  const [owner, setOwner] = useState(null);
   const [far, setFar] = useState(true);
   const [floodOn, setFloodOn] = useState(true);
   const [floodState, setFloodState] = useState("loading");
@@ -107,6 +113,7 @@ export default function Atlas() {
     sink.onProblem = setProblem;
     sink.onFar = setFar;
     sink.onFlood = setFloodState;
+    sink.onOwnerPoint = (point) => openRecordRef.current?.(point);
     let dead = false;
     let api;
     mountAtlas(sceneRef.current, sink, { tractsUrl, reducedMotion: prefersReducedMotion() })
@@ -166,11 +173,19 @@ export default function Atlas() {
     };
   }, [ready]);
 
-  // A searched address flies to its parcel and opens its card; owners and streets open their pages.
-  async function lookup(text) {
+  function clearOwner() {
+    setOwner(null);
+    apiRef.current?.clearOwner();
+  }
+
+  // A searched address flies to its parcel and opens its card. Text that isn't an address is tried as
+  // an owner's name: one owner shows their properties on the map, several are offered to pick from.
+  async function lookup(text, { fromOwner = false } = {}) {
     const query = String(text || "").trim();
     if (!query) return;
     setSearching(true);
+    setProblem("");
+    if (!fromOwner) clearOwner();
     try {
       const doc = await getPropertyLookup(query);
       const p = doc?.parcel;
@@ -182,20 +197,69 @@ export default function Atlas() {
       setDetail({ kind: "property", p, query: p.full_address || query });
       apiRef.current?.showPoint(p.lng, p.lat);
     } catch (err) {
-      setProblem(err?.message || "That address wasn't found.");
+      const owners = fromOwner ? [] : await suggestOwners(query, 8).catch(() => []);
+      if (owners.length === 1) pick(owners[0]);
+      else if (owners.length > 1) {
+        setSelectedId(null);
+        setDetail({ kind: "owners", query, choices: owners });
+      } else setProblem(err?.message || "That address wasn't found.");
     } finally {
       setSearching(false);
     }
   }
 
+  // Every property of an owner (owners/<slug>.json) on the map, with the list in the card.
+  async function showOwner(slug) {
+    setSearching(true);
+    setProblem("");
+    try {
+      const found = await getOwner(slug);
+      const points = ownerCollection(found.records);
+      setOwner(found);
+      setSelectedId(null);
+      setDetail({ kind: "owner", owner: found, placed: points.features.length });
+      apiRef.current?.showOwner(points);
+    } catch (err) {
+      setProblem(err?.message || "That owner couldn't be loaded.");
+    } finally {
+      setSearching(false);
+    }
+  }
+
+  // One of the owner's properties, from the card's list or a gold dot on the map.
+  function openRecord(record) {
+    setAddress(record.label);
+    lookup(recordQuery(record.slug, record.label), { fromOwner: true });
+  }
+  // The map's click handler is bound once; it reaches the latest openRecord through this ref.
+  useEffect(() => {
+    openRecordRef.current = openRecord;
+  });
+
   function pick(s) {
-    if (s.kind === "owner") window.location.href = `/ownership/?${new URLSearchParams({ owner: s.slug })}`;
-    else if (s.kind === "street") window.location.href = `/property/?${new URLSearchParams({ street: s.slug })}`;
+    if (s.kind === "owner") {
+      setAddress(s.full);
+      showOwner(s.slug);
+    } else if (s.kind === "owner-record") {
+      // An owner with one property: its record key is in `address`, the owner's name in `full`.
+      setAddress(s.full);
+      lookup(s.address);
+    } else if (s.kind === "street") window.location.href = `/property/?${new URLSearchParams({ street: s.slug })}`;
     else {
       const query = s.slug ? recordQuery(s.slug, s.full || s.address) : s.full || s.address;
       setAddress(s.full || s.address);
       lookup(query);
     }
+  }
+
+  // Closing a property opened from an owner goes back to the owner; closing the owner clears the map.
+  function closeDetail() {
+    if (owner && detail?.kind !== "owner") {
+      setDetail({ kind: "owner", owner, placed: ownerCollection(owner.records).features.length });
+      return;
+    }
+    if (detail?.kind === "owner") clearOwner();
+    setDetail(null);
   }
 
   useEffect(() => {
@@ -238,7 +302,14 @@ export default function Atlas() {
         {!webgl && (
           <p className="atlas-fallback">This browser has no WebGL, so the city stays a list. The places below still open.</p>
         )}
-        {problem && <p className="atlas-problem" role="status">{problem}</p>}
+        {problem && (
+          <p className="atlas-problem" role="status">
+            <span>{problem}</span>
+            <button type="button" className="atlas-problem-x" aria-label="Dismiss" onClick={() => setProblem("")}>
+              ×
+            </button>
+          </p>
+        )}
       </div>
       <div className="atlas-vignette" aria-hidden="true" />
       <div className="atlas-atmosphere" aria-hidden="true" />
@@ -252,7 +323,7 @@ export default function Atlas() {
         </div>
         <p className="atlas-status" data-mode={mode}>{webgl ? MODE_LABEL[mode] || "Centering" : "List only"}</p>
       </header>
-      {detail && <DetailCard detail={detail} onClose={() => setDetail(null)} />}
+      {detail && <DetailCard detail={detail} owner={owner} onClose={closeDetail} onPick={pick} onOpenRecord={openRecord} />}
       <aside className="atlas-sheet" aria-label="Featured places">
         <div className="atlas-sheet-card">
           <div className="atlas-sheet-body">
@@ -314,15 +385,79 @@ export default function Atlas() {
   );
 }
 
-function DetailCard({ detail, onClose }) {
-  const close = (
+const OWNER_LIST_MAX = 60;
+
+function DetailCard({ detail, owner, onClose, onPick, onOpenRecord }) {
+  // At the top of every card, and sticky, so it stays reachable however long the card is.
+  const closeX = (
+    <button type="button" className="atlas-card-x" aria-label={owner && detail.kind !== "owner" ? "Back to the owner's properties" : "Close"} onClick={onClose}>
+      ×
+    </button>
+  );
+  const close = owner && detail.kind !== "owner" ? (
+    <button type="button" className="atlas-tract-close" onClick={onClose}>
+      {`← All ${owner.count.toLocaleString()} properties of ${owner.name}`}
+    </button>
+  ) : (
     <button type="button" className="atlas-tract-close" onClick={onClose}>
       Close
     </button>
   );
+  if (detail.kind === "owner") {
+    const o = detail.owner;
+    const records = o.records || [];
+    const unplaced = records.length - detail.placed;
+    return (
+      <aside className="atlas-tract" aria-label="Owner">
+        {closeX}
+        <p className="atlas-eyebrow">Owner · Assessor&apos;s rolls</p>
+        <h2>{o.name}</h2>
+        <p className="atlas-coords">
+          {`${o.count.toLocaleString()} propert${o.count === 1 ? "y" : "ies"} on the rolls, ringed on the map${unplaced > 0 ? ` (${unplaced} without a location)` : ""}`}
+        </p>
+        <ul className="atlas-owner-list" aria-label={`Properties of ${o.name}`}>
+          {records.slice(0, OWNER_LIST_MAX).map((r) => (
+            <li key={r.slug}>
+              <button type="button" onClick={() => onOpenRecord(r)}>
+                {r.label}
+              </button>
+            </li>
+          ))}
+        </ul>
+        {records.length > OWNER_LIST_MAX && <p className="atlas-note">{`And ${(records.length - OWNER_LIST_MAX).toLocaleString()} more on the owner's page.`}</p>}
+        <p className="atlas-note">Matched by the name on the roll: not verified and not proof of ownership.</p>
+        <div className="atlas-detail-links">
+          <a href={ownerPageUrl(o.slug)}>The owner&apos;s page →</a>
+          {close}
+        </div>
+      </aside>
+    );
+  }
+  if (detail.kind === "owners") {
+    return (
+      <aside className="atlas-tract" aria-label="Owners">
+        {closeX}
+        <p className="atlas-eyebrow">Owners on the rolls</p>
+        <h2>{`Names matching “${detail.query}”`}</h2>
+        <ul className="atlas-owner-list">
+          {detail.choices.map((c) => (
+            <li key={c.slug || c.address}>
+              <button type="button" onClick={() => onPick(c)}>
+                <span className="atlas-owner-name">{c.full}</span>
+                <span className="atlas-owner-sub">{c.sub}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+        <p className="atlas-note">Names as they appear on the roll, not proof of ownership.</p>
+        <div className="atlas-detail-links">{close}</div>
+      </aside>
+    );
+  }
   if (detail.kind === "tract") {
     return (
       <aside className="atlas-tract" aria-label="Flood tract">
+        {closeX}
         <p className="atlas-eyebrow">FloodLens · model estimate</p>
         <h2>{`Census tract ${detail.geoid}`}</h2>
         <p className="atlas-coords">{`${quintileLabel(detail.quintile)} within FEMA A zones · score ${formatScore(detail.score)}`}</p>
@@ -337,6 +472,7 @@ function DetailCard({ detail, onClose }) {
   if (detail.kind === "zip") {
     return (
       <aside className="atlas-tract" aria-label="ZIP market">
+        {closeX}
         <p className="atlas-eyebrow">Market · Zillow and Redfin</p>
         <h2>{`ZIP ${detail.zip}`}</h2>
         <dl className="atlas-facts">
@@ -375,6 +511,7 @@ function DetailCard({ detail, onClose }) {
     const market = assessorMarket(p);
     return (
       <aside className="atlas-tract" aria-label="Property">
+        {closeX}
         <p className="atlas-eyebrow">{`Property · ${p.parish === "orleans" ? "Orleans" : "Jefferson"} Parish Assessor's roll`}</p>
         <h2>{p.full_address || detail.query}</h2>
         <dl className="atlas-facts">
@@ -400,6 +537,7 @@ function DetailCard({ detail, onClose }) {
   }
   return (
     <aside className="atlas-tract" aria-label="Parcel">
+        {closeX}
       <p className="atlas-eyebrow">Parcel · Assessor's roll</p>
       <h2>{detail.label}</h2>
       <dl className="atlas-facts">

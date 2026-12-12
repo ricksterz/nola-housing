@@ -2,8 +2,10 @@
 // default; `?ui=classic` switches to the solid panels for this tab (it survives moving between
 // pages) and `?ui=glass` switches back. The choice sets <html data-ui="glass"> or leaves it off,
 // and the glass CSS is scoped under that. Readers who ask their system for less transparency or
-// more contrast, and browsers without backdrop-filter, get the solid panels either way (the CSS
-// checks for them).
+// more contrast get the solid panels either way: checked here, not in the CSS, because a media query
+// naming a feature the browser doesn't know (Safari and Firefox don't know
+// prefers-reduced-transparency) counts as false, which hid the glass from every iPhone. Browsers
+// without backdrop-filter get the solid panels too (the CSS's @supports).
 
 const KEY = "nola-ui-preview";
 export const DEFAULT_UI = "glass";
@@ -14,6 +16,20 @@ export function previewFrom(search, stored) {
   const asked = new URLSearchParams(search || "").get("ui");
   if (UIS.has(asked)) return asked;
   return UIS.has(stored) ? stored : DEFAULT_UI;
+}
+
+// System settings that ask for solid panels. matchMedia answers false for a feature it doesn't
+// know, so an unsupported setting simply doesn't count.
+export const SOLID_QUERIES = ["(prefers-reduced-transparency: reduce)", "(prefers-contrast: more)"];
+
+export function wantsSolid(win) {
+  return SOLID_QUERIES.some((q) => {
+    try {
+      return Boolean(win.matchMedia?.(q).matches);
+    } catch {
+      return false;
+    }
+  });
 }
 
 export function applyPreview(win = typeof window === "undefined" ? null : window) {
@@ -33,7 +49,19 @@ export function applyPreview(win = typeof window === "undefined" ? null : window
   } catch {
     /* ignore */
   }
-  if (ui === "glass") win.document.documentElement.dataset.ui = "glass";
-  else delete win.document.documentElement.dataset.ui;
+  const root = win.document.documentElement;
+  const set = () => {
+    if (ui === "glass" && !wantsSolid(win)) root.dataset.ui = "glass";
+    else delete root.dataset.ui;
+  };
+  set();
+  // Follow the system setting if it changes while the page is open.
+  for (const q of SOLID_QUERIES) {
+    try {
+      win.matchMedia?.(q).addEventListener?.("change", set);
+    } catch {
+      /* old browsers */
+    }
+  }
   return ui;
 }

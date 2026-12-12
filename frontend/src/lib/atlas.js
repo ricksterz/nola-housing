@@ -444,6 +444,33 @@ export function parcelCollection(rows) {
   return { type: "FeatureCollection", features };
 }
 
+/** An owner's records (owners/<slug>.json "records": slug, label, lat, lng, zone) as map points.
+ *  Records without a location (no lot centre on the roll) are left off the map, not guessed at. */
+export function ownerCollection(records) {
+  const features = [];
+  for (const r of records || []) {
+    if (!Number.isFinite(r?.lat) || !Number.isFinite(r?.lng)) continue;
+    features.push({
+      type: "Feature",
+      geometry: { type: "Point", coordinates: [r.lng, r.lat] },
+      properties: { slug: r.slug || "", label: r.label || "", zone: r.zone || "" },
+    });
+  }
+  return { type: "FeatureCollection", features };
+}
+
+/** [[west, south], [east, north]] around a collection's points, or null when it has none. */
+export function pointBounds(collection) {
+  const pts = (collection?.features || []).map((f) => f.geometry.coordinates);
+  if (pts.length === 0) return null;
+  const lngs = pts.map((c) => c[0]);
+  const lats = pts.map((c) => c[1]);
+  return [
+    [Math.min(...lngs), Math.min(...lats)],
+    [Math.max(...lngs), Math.max(...lats)],
+  ];
+}
+
 export function parcelColorExpression() {
   const step = ["step", ["get", "assessed"], PARCEL_COLOR[0]];
   PARCEL_BREAKS.forEach((b, i) => step.push(b, PARCEL_COLOR[i + 1]));
@@ -454,6 +481,7 @@ export function parcelColorExpression() {
 export const propertyReportUrl = (query) => `/property/?${new URLSearchParams({ q: query })}`;
 export const marketPageUrl = (zip) => `/market/${zip}/`;
 export const ownershipPageUrl = (zip) => `/ownership/${zip}/`;
+export const ownerPageUrl = (slug) => `/ownership/?${new URLSearchParams({ owner: slug })}`;
 export function floodLens3dUrl(lat, lng, base = "https://flood.nolaatlas.com") {
   const params = new URLSearchParams({ lat: lat.toFixed(5), lng: lng.toFixed(5) });
   return `${base}/3d?${params}`;
