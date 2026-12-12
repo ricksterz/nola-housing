@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { Line, LineChart } from "recharts";
 import { getOwnershipCosts, getPropertyLookup, getStreet, getTrend, markCutOff, parcelQuery, suggestOwners, suggestStreets, unitRecordLabel } from "../api";
 import AddressSearch from "../components/AddressSearch";
@@ -164,7 +165,7 @@ export default function Property({ ctx }) {
         </div>
       )}
       {count > 0 && (
-        <div className="num" style={{ fontSize: 12, color: "var(--text-dimmer)", marginBottom: 10 }}>
+        <div className="num no-print" style={{ fontSize: 12, color: "var(--text-dimmer)", marginBottom: 10 }}>
           {count.toLocaleString()} parcels available
         </div>
       )}
@@ -379,6 +380,23 @@ export function ownerName(raw) {
 
 // A clean link to this property (view + address only), copied for sharing. Falls back to a
 // hidden textarea where the async Clipboard API isn't available (older iOS, non-secure hosts).
+// The browser's print dialog, which also saves a PDF. The print layout (index.css @media print)
+// drops the site's chrome and the interactive parts and opens the collapsed sections.
+function PrintButton() {
+  return (
+    <button
+      type="button"
+      className="btn"
+      onClick={() => {
+        trackEvent(EVENTS.printReport);
+        window.print();
+      }}
+    >
+      Print or save PDF
+    </button>
+  );
+}
+
 function CopyLinkButton({ address }) {
   const [state, setState] = useState("idle");
   const timer = useRef(null);
@@ -485,6 +503,18 @@ function Timeline({ data }) {
   const kinds = timelineKinds(items, data.city);
   const [only, setOnly] = useState(null);
   const [all, setAll] = useState(false);
+  // A printed report carries the whole timeline, not the first twelve of one kind. flushSync so
+  // the browser lays the page out after React has rendered every item.
+  useEffect(() => {
+    const expand = () => {
+      flushSync(() => {
+        setOnly(null);
+        setAll(true);
+      });
+    };
+    window.addEventListener("beforeprint", expand);
+    return () => window.removeEventListener("beforeprint", expand);
+  }, []);
   if (items.length === 0) return null;
   const shownKinds = new Set(kinds.map((k) => k.kind));
   const filtered = only ? items.filter((i) => i.kind === only) : items;
@@ -500,7 +530,7 @@ function Timeline({ data }) {
       <h2 className="panel-title">Timeline</h2>
       <div className="panel-subtitle">Everything dated on file for this property, newest first.</div>
       {kinds.length > 1 && (
-        <div className="seg timeline-filter" role="group" aria-label="Show in the timeline">
+        <div className="seg timeline-filter no-print" role="group" aria-label="Show in the timeline">
           <button type="button" className={`seg-btn${only == null ? " is-active" : ""}`} aria-pressed={only == null} onClick={() => pick(null)}>
             {`All ${items.length}`}
           </button>
@@ -529,7 +559,7 @@ function Timeline({ data }) {
         ))}
       </ol>
       {filtered.length > TIMELINE_FIRST && (
-        <button type="button" className="link-button" onClick={() => setAll(!all)}>
+        <button type="button" className="link-button no-print" onClick={() => setAll(!all)}>
           {all ? "Show fewer" : `Show all ${filtered.length}`}
         </button>
       )}
@@ -892,8 +922,37 @@ function ParcelCard({ data, trend, theme, navigate, onPick, floodlensSummary }) 
     ["report-history", "History", history.length > 0],
   ].filter(([, , on]) => on);
 
+  // Printing opens the collapsed sections (valuation breakdown, comparison and flood details) and
+  // closes them again afterwards, so the paper copy has everything the page can show.
+  const reportRef = useRef(null);
+  useEffect(() => {
+    let opened = [];
+    // beforeprint can fire twice for one print (Chrome's own PDF does), so add to the list, never replace it.
+    const open = () => {
+      const closed = [...(reportRef.current?.querySelectorAll("details:not([open])") || [])];
+      for (const d of closed) d.open = true;
+      opened = [...opened, ...closed];
+    };
+    const close = () => {
+      for (const d of opened) d.open = false;
+      opened = [];
+    };
+    window.addEventListener("beforeprint", open);
+    window.addEventListener("afterprint", close);
+    return () => {
+      window.removeEventListener("beforeprint", open);
+      window.removeEventListener("afterprint", close);
+    };
+  }, []);
+  const printedOn = new Date().toLocaleDateString(undefined, { year: "numeric", month: "long", day: "numeric" });
+
   return (
-    <>
+    <div className="property-report" ref={reportRef}>
+      {/* Only on paper: what this is, when it was printed, and where to find it again. */}
+      <div className="print-only print-head">
+        <strong>NOLA Atlas</strong> · Property report · printed {printedOn}
+        <span className="print-url">{typeof window === "undefined" ? "" : window.location.href}</span>
+      </div>
       <nav className="report-jumps" aria-label="Jump to a section">
         {jumps.map(([id, label]) => (
           <a key={id} href={`#${id}`} onClick={(e) => { e.preventDefault(); jumpTo(id); }}>
@@ -917,6 +976,7 @@ function ParcelCard({ data, trend, theme, navigate, onPick, floodlensSummary }) 
             )}
             <WatchButton type="property" id={parcelQueryText(p, data.lookup)} label={address} record={p} />
             <CopyLinkButton address={parcelQueryText(p, data.lookup)} />
+            <PrintButton />
           </div>
         </div>
         {data.notice && <div className="stat-note" style={{ margin: "0 0 10px", color: "var(--text)" }}>{data.notice}</div>}
@@ -1038,6 +1098,6 @@ function ParcelCard({ data, trend, theme, navigate, onPick, floodlensSummary }) 
           </LineChart>
         </ChartPanel>
       )}
-    </>
+    </div>
   );
 }

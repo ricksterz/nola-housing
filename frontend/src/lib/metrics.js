@@ -21,6 +21,7 @@ export const EVENTS = {
   openOwnerPage: "open_owner_page",
   ownerLinkFromProperty: "owner_link_from_property",
   copyLink: "copy_link",
+  printReport: "print_report", // only that a report was printed, never which
   googleMaps: "open_google_maps",
   ownershipArea: "ownership_change_area",
   ownershipSort: "ownership_sort_zips",

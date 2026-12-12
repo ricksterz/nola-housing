@@ -107,7 +107,7 @@ export default function FloodLensDetails({ p, notes }) {
   let detailNotes = [];
   if (state.status === "loading") {
     body = (
-      <div className="flood-detail" aria-live="polite">
+      <div className="flood-detail no-print" aria-live="polite">
         <span className="floodlens-spinner" aria-hidden="true" />
         {slow ? "Waking FloodLens up for elevation, levee and surge. A first visit can take up to a minute…" : "Checking FloodLens…"}
       </div>
@@ -115,7 +115,7 @@ export default function FloodLensDetails({ p, notes }) {
   } else if (state.status === "error") {
     // Quiet on purpose: the FEMA zone above already answers the main question.
     body = (
-      <div className="method-note" aria-live="polite">
+      <div className="method-note no-print" aria-live="polite">
         FloodLens is taking longer than usual.{" "}
         <button type="button" className="link-button" onClick={retry}>
           Try again
