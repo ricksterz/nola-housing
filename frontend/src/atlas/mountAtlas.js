@@ -624,7 +624,12 @@ export async function mountAtlas(container, bridge, { tractsUrl, reducedMotion }
     clearPin,
     // Aim at the gap a phone's card and sheet leave open (null: the usual padding), then re-centre
     // on what the card is about.
+    // Unchanged padding is left alone: setPadding() is a jump, and it would stop the flight a search
+    // just started (on a desktop the effect passes null after every search).
     setViewPadding(pad) {
+      const same = (a, b) =>
+        a === b || (a && b && ["top", "bottom", "left", "right"].every((k) => a[k] === b[k]));
+      if (same(pad, viewPad)) return;
       viewPad = pad;
       if (!removed && map?.style) applyPadding();
     },
