@@ -76,7 +76,7 @@ def dist(tmp_path):
 
 def test_builds_a_page_per_tab_and_area_and_lists_them(dist):
     # hub, metro market, area markets, ownership, area ownership, tabs, legal, 3d atlas
-    assert prerender.build(dist) == 1 + 1 + 4 + 1 + 4 + 6 + 2 + 1
+    assert prerender.build(dist) == 1 + 1 + 4 + 1 + 4 + 7 + 2 + 1
     for path in (
         "market",
         "market/70130",
@@ -84,6 +84,7 @@ def test_builds_a_page_per_tab_and_area_and_lists_them(dist):
         "ownership/70005",
         "ownership/orleans",
         "scorecard",
+        "rank",
         "power",
         "about",
         "3d",
@@ -95,7 +96,7 @@ def test_builds_a_page_per_tab_and_area_and_lists_them(dist):
     assert "<loc>https://nolaatlas.com/ownership/70130/</loc>" in sitemap
     assert "<loc>https://nolaatlas.com/3d/</loc>" in sitemap
     assert "/atlas/" not in sitemap
-    assert sitemap.count("<url>") == 20
+    assert sitemap.count("<url>") == 21
 
 
 def test_page_has_its_own_title_canonical_and_readable_content(dist):
@@ -182,7 +183,7 @@ def test_each_page_gets_its_own_preview_image(dist):
 
 def test_rebuilding_an_already_built_site_starts_from_the_plain_app(dist):
     prerender.build(dist)
-    assert prerender.build(dist) == 20
+    assert prerender.build(dist) == 21
     assert (dist / "404.html").read_text() == SHELL
     assert (dist / "index.html").read_text().count('class="prerender"') == 1
 

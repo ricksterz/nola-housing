@@ -10,7 +10,7 @@ const SLUG_PARISH = { jefferson: "22051", orleans: "22071" };
 // The 3D view is pre-built at /3d/ (etl/prerender.py), like the other tabs. /atlas/, where it
 // first lived, still opens it; the app then shows /3d/. Any other unknown path opens the app
 // shell (404.html).
-const TAB_PATHS = new Set(["scorecard", "compare", "macro", "property", "ownership", "power", "about", "watchlist", "terms", "privacy", "atlas"]);
+const TAB_PATHS = new Set(["scorecard", "rank", "compare", "macro", "property", "ownership", "power", "about", "watchlist", "terms", "privacy", "atlas"]);
 // A tab whose address isn't its name: the 3D view lives at /3d/, like FloodLens's flood.nolaatlas.com/3d.
 const VIEW_PATH = { atlas: "3d" };
 // Addresses that open a tab: its own path, plus /atlas/, where the 3D view first lived.

@@ -9,6 +9,7 @@ test("paths the deploy pre-builds (etl/prerender.py) read back as views and area
   assert.deepEqual(paramsFromPath("/market/jefferson/"), { view: "overview", geo: "county:22051" });
   assert.deepEqual(paramsFromPath("/ownership/orleans/"), { view: "ownership", geo: "county:22071" });
   assert.deepEqual(paramsFromPath("/scorecard/"), { view: "scorecard" });
+  assert.deepEqual(paramsFromPath("/rank/"), { view: "rank" });
   assert.deepEqual(paramsFromPath("/property"), { view: "property" });
   // The 3D view lives at /3d/, like FloodLens's; /atlas/, its first address, still opens it.
   assert.deepEqual(paramsFromPath("/3d/"), { view: "atlas" });
