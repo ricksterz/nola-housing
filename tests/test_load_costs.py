@@ -169,3 +169,21 @@ def test_nfip_that_keeps_answering_empty_keeps_previous_rows(con, fake_http, mon
         load_costs.load_flood_costs(con, empty, today=UNTIL)
     load_costs.load(con, session=empty)  # logs and moves on
     assert con.execute("SELECT COUNT(*) FROM zip_flood_cost").fetchone()[0] == 1
+
+
+def test_costs_export_counts_high_risk_zone_share_per_zip(con):
+    from backend import queries
+
+    load_costs.ensure_tables(con)
+    con.execute(
+        "INSERT INTO zip_flood_cost VALUES ('70005', 'all', 30, 1, 2, 3, ?, ?, ?)", [SINCE, UNTIL, NOW]
+    )
+    con.execute("CREATE TABLE parcel_market (zip_code VARCHAR, flood_zone VARCHAR, flood_sfha BOOLEAN)")
+    con.execute(
+        "INSERT INTO parcel_market VALUES ('70005', 'AE', true), ('70005', 'X', false), "
+        "('70005', 'X', false), ('70005', NULL, NULL), ('99999', 'AE', true), (NULL, 'AE', true)"
+    )
+    zips = queries.ownership_costs(con)["zips"]
+    # Only properties with a zone count, and only ZIPs the costs file already carries.
+    assert zips["70005"]["zones"] == {"properties": 3, "sfha": 1}
+    assert "99999" not in zips

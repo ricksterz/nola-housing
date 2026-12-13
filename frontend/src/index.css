@@ -790,6 +790,37 @@ h3.timeline-year { margin: 0; font-size: 12px; font-weight: 700; color: var(--te
    header names the report, the date printed and its address on the site. */
 .print-only { display: none; }
 
+/* ---------- Rank ZIPs (views/Rank.jsx) ---------- */
+.rank .panel + .panel { margin-top: 16px; }
+.rank .seg { flex-wrap: wrap; border-radius: 16px; }
+.rank-weights { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px 22px; margin: 4px 0 16px; }
+.rank-weight-label { display: flex; justify-content: space-between; gap: 10px; font-size: 13px; font-weight: 600; color: var(--text-bright); }
+.rank-weight-value { color: var(--gold); font-variant-numeric: tabular-nums; min-width: 2ch; text-align: right; }
+.rank-weight.is-off .rank-weight-value { color: var(--text-dim); font-weight: 500; }
+.rank-weight input[type="range"] { width: 100%; margin: 6px 0 2px; accent-color: var(--gold); min-height: 24px; }
+.rank-detail { margin: 0; font-size: 11.5px; line-height: 1.45; color: var(--text-dim); }
+.rank-filters { margin-bottom: 0; }
+.rank-empty { margin: 0; color: var(--text-dim); font-size: 13px; }
+.rank-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.rank-item { display: grid; grid-template-columns: 2.2em 1fr; gap: 10px; padding: 12px 4px; border-bottom: 1px solid var(--border-alt); }
+.rank-item:last-child { border-bottom: none; }
+.rank-n { font-size: 13px; font-weight: 600; color: var(--text-dim); text-align: right; padding-top: 2px; font-variant-numeric: tabular-nums; }
+.rank-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.rank-zip { all: unset; box-sizing: border-box; cursor: pointer; font-size: 14px; font-weight: 600; color: var(--text-bright); min-height: 24px; }
+.rank-zip:hover { color: var(--gold); text-decoration: underline; }
+.rank-zip:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; border-radius: 4px; }
+.rank-score { font-size: 16px; font-weight: 700; color: var(--gold); font-variant-numeric: tabular-nums; }
+.rank-bar { height: 6px; margin: 6px 0 8px; border-radius: 999px; background: var(--panel-alt); overflow: hidden; }
+.rank-bar span { display: block; height: 100%; border-radius: inherit; background: var(--gold); }
+.rank-why { margin: 0 0 6px; font-size: 12.5px; color: var(--text); line-height: 1.45; }
+.rank-facts { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12px; color: var(--text); font-variant-numeric: tabular-nums; }
+.rank-fact-label { color: var(--text-dim); }
+.rank-facts .is-missing { color: var(--text-dim); font-style: italic; }
+.rank-over-title { margin: 18px 0 4px; font-size: 12px; font-weight: 600; color: var(--text-dim); text-transform: uppercase; letter-spacing: 0.04em; }
+.rank-list.is-dim .rank-bar span { opacity: 0.45; } /* the bar only: dimmed text would fail contrast */
+.rank-method p { margin: 8px 0 0; font-size: 12.5px; line-height: 1.55; color: var(--text); max-width: 75ch; }
+.rank-method a { color: var(--gold); }
+
 @media print {
   @page { margin: 14mm 12mm; }
 

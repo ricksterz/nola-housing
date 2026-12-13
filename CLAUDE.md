@@ -61,6 +61,11 @@ from a database (`NOLA_DB_PATH=... python -m etl.export_static`), build with
   near." The short form for the top bar and preview images: "Who owns any address, how it
   floods, and which schools are near." Don't promise a monthly cost: the property report has
   no mortgage calculator (the ZIP Scorecard compares the cost of buying by ZIP).
+- Rank ZIPs (`/rank/`, `lib/decide.js`) ranks only on facts about the homes, their cost, the market
+  and FEMA's flood map. Never add a criterion about who lives in a ZIP (race, color, religion, sex,
+  disability, family status, national origin, income) or crime or school ratings, which stand in for
+  them: ranking places by those is steering under the Fair Housing Act. Its score compares ZIPs; never
+  call it a grade for a neighborhood. The flood-zone share is `costs.json` `zones` (`queries.ownership_costs`).
 - Owner names, subdivisions and legal descriptions are shown in title case through
   `frontend/src/lib/names.js` (`titleCase`, `subdivisionName`); `etl/export_owners.py
   display_name` follows the same rules. Initials and company forms stay in capitals.

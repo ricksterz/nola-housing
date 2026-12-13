@@ -15,6 +15,7 @@ import Overview from "./views/Overview";
 import Ownership from "./views/Ownership";
 import Power from "./views/Power";
 import Property from "./views/Property";
+import Rank from "./views/Rank";
 import Scorecard from "./views/Scorecard";
 import Watchlist from "./views/Watchlist";
 import Legal from "./views/Legal";
@@ -27,6 +28,7 @@ const VIEWS = [
   ["home", "Home"],
   ["overview", "Market Overview"],
   ["scorecard", "ZIP Scorecard"],
+  ["rank", "Rank ZIPs"],
   ["compare", "Compare"],
   ["macro", "Macro"],
   ["property", "Property Lookup"],
@@ -47,6 +49,7 @@ const VIEWS = [
 const MARKET_TABS = [
   ["overview", "Overview"],
   ["scorecard", "ZIP Scorecard"],
+  ["rank", "Rank ZIPs"],
   ["compare", "Compare"],
   ["ownership", "Ownership"],
   ["macro", "Macro"],
@@ -69,6 +72,7 @@ function pageMeta(view, url, geos) {
     home: null,
     overview: area ? `${area} housing market` : "Housing market",
     scorecard: "ZIP Scorecard",
+    rank: "Rank ZIPs by what matters to you",
     compare: "Compare areas",
     macro: "Macro trends",
     property: "Property Lookup",
@@ -260,6 +264,7 @@ export default function App() {
           {view === "home" && <Home ctx={ctx} />}
           {view === "overview" && <Overview ctx={ctx} />}
           {view === "scorecard" && <Scorecard ctx={ctx} />}
+          {view === "rank" && <Rank ctx={ctx} />}
           {view === "compare" && <Compare ctx={ctx} />}
           {view === "macro" && <Macro ctx={ctx} />}
           {view === "property" && <Property ctx={ctx} />}

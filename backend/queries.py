@@ -861,6 +861,18 @@ def ownership_costs(con) -> dict:
                 "median": round(r["median"]),
                 "p75": round(r["p75"]),
             }
+    # How much of each ZIP the FEMA map puts in a high-risk zone (A or V): properties with a zone,
+    # and how many of those are in one. For the Rank ZIPs page's flood criterion.
+    if _table_exists(con, "parcel_market"):
+        cols = {c[0] for c in con.execute("DESCRIBE parcel_market").fetchall()}
+        if {"zip_code", "flood_zone", "flood_sfha"} <= cols:
+            sql = (
+                "SELECT zip_code AS zip, COUNT(*) AS zoned, COUNT(*) FILTER (WHERE flood_sfha) AS sfha "
+                "FROM parcel_market WHERE flood_zone IS NOT NULL AND zip_code IS NOT NULL GROUP BY zip_code"
+            )
+            for r in _rows(con, sql):
+                if r["zip"] in zips:
+                    zips[r["zip"]]["zones"] = {"properties": r["zoned"], "sfha": r["sfha"]}
     return {"homestead_exempt_value": config.HOMESTEAD_EXEMPT_VALUE, "zips": zips}
 
 

@@ -258,6 +258,7 @@ def nav() -> str:
         ("/", "Home"),
         ("/market/", "Market Overview"),
         ("/scorecard/", "ZIP Scorecard"),
+        ("/rank/", "Rank ZIPs"),
         ("/compare/", "Compare"),
         ("/macro/", "Macro"),
         ("/property/", "Property Lookup"),
@@ -640,6 +641,21 @@ def build_pages(meta: dict, scorecard: dict, ownership: dict, power: dict) -> li
             card=("ZIP Scorecard", "New Orleans and Metairie ZIP codes side by side", []),
         ),
         Page(
+            "/rank/",
+            "Rank ZIPs by what matters to you · NOLA Atlas",
+            "Rank New Orleans and Metairie ZIP codes on what you weigh: home prices, property tax and flood "
+            "insurance, FEMA high-risk flood zones, price trend, homes for sale and rent yield. Scored in your browser.",
+            "<h1>Rank New Orleans and Metairie ZIP codes by what matters to you</h1><p>Weigh six housing facts from 0 "
+            "to 5 and every ZIP code is ranked on them, in your browser: lower home prices (Zillow), lower "
+            "property tax and flood insurance for the price (Census ACS tax rates, FEMA flood insurance "
+            "premiums), less of the ZIP in FEMA high-risk flood zones, values rising, more homes to choose from "
+            "(Redfin months of supply) and rent high for the price.</p><p>It leaves out anything about who lives in a "
+            "ZIP, and crime and school ratings: ranking places by those is the kind of steering the Fair Housing "
+            "Act forbids.</p>" + market_index,
+            graph(breadcrumbs(("Rank ZIPs", "/rank/"))),
+            card=("Rank ZIPs", "New Orleans and Metairie ZIP codes, ranked on what you weigh", []),
+        ),
+        Page(
             "/compare/",
             "Compare areas · NOLA Atlas",
             "Compare New Orleans and Metairie ZIP codes and parishes on one housing metric over time.",
@@ -857,6 +873,7 @@ def llms_txt(pages: list[Page], meta: dict) -> str:
         "/property/",
         "/market/",
         "/scorecard/",
+        "/rank/",
         "/compare/",
         "/macro/",
         "/ownership/",
