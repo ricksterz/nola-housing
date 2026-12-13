@@ -147,6 +147,33 @@ export default function Atlas() {
     apiRef.current?.setActive(selectedId);
   }, [selectedId, ready]);
 
+  // A green pin over the one property the card is about (a searched address, a parcel dot, or one
+  // of an owner's properties); none for a tract, a ZIP or an owner's whole list.
+  useEffect(() => {
+    const api = apiRef.current;
+    if (!api) return;
+    const at = detail?.kind === "property" ? detail.p : detail?.kind === "parcel" ? detail : null;
+    if (at && Number.isFinite(at.lat) && Number.isFinite(at.lng)) api.setPin(at.lng, at.lat);
+    else api.clearPin();
+    // On a phone the card covers the top of the map and the sheet the bottom; with a card open the
+    // sheet shrinks to its search box (CSS), and the map aims at the gap between them, so the pin or
+    // an owner's green dots land where they can be seen.
+    const phone = !window.matchMedia?.("(min-width: 800px)").matches;
+    const card = document.querySelector(".atlas-tract");
+    const sheet = document.querySelector(".atlas-sheet");
+    const scene = sceneRef.current;
+    if (!phone || !detail || !card || !sheet || !scene) {
+      api.setViewPadding(null);
+      return;
+    }
+    const box = scene.getBoundingClientRect();
+    const top = Math.max(0, card.getBoundingClientRect().bottom - box.top + 12);
+    const bottom = Math.max(0, box.bottom - sheet.getBoundingClientRect().top + 12);
+    api.setViewPadding({ top, bottom, left: 0, right: 0 });
+    if (at && Number.isFinite(at.lat) && Number.isFinite(at.lng)) api.showPoint(at.lng, at.lat);
+    else if (detail.kind === "owner") api.refitOwner();
+  }, [detail, ready]);
+
   useEffect(() => {
     apiRef.current?.setFlood(floodOn);
   }, [floodOn, ready]);
@@ -295,7 +322,7 @@ export default function Atlas() {
       <a href={SCHOOLS_URL}>Schools</a>
       <a href={FLOODLENS_URL}>Flood</a>
     </nav>
-    <main className="atlas-stage" data-globe={far && webgl ? "true" : "false"}>
+    <main className="atlas-stage" data-globe={far && webgl ? "true" : "false"} data-detail={detail ? "true" : "false"}>
       <a className="skip-link" href="#atlas-places">Skip to places</a>
       <div className="atlas-scene">
         <div ref={sceneRef} className="atlas-map" role="region" aria-label="Three-dimensional map of New Orleans" />
@@ -413,7 +440,7 @@ function DetailCard({ detail, owner, onClose, onPick, onOpenRecord }) {
         <p className="atlas-eyebrow">Owner · Assessor&apos;s rolls</p>
         <h2>{o.name}</h2>
         <p className="atlas-coords">
-          {`${o.count.toLocaleString()} propert${o.count === 1 ? "y" : "ies"} on the rolls, ringed on the map${unplaced > 0 ? ` (${unplaced} without a location)` : ""}`}
+          {`${o.count.toLocaleString()} propert${o.count === 1 ? "y" : "ies"} on the rolls, green on the map${unplaced > 0 ? ` (${unplaced} without a location)` : ""}`}
         </p>
         <ul className="atlas-owner-list" aria-label={`Properties of ${o.name}`}>
           {records.slice(0, OWNER_LIST_MAX).map((r) => (
@@ -526,7 +553,7 @@ function DetailCard({ detail, owner, onClose, onPick, onOpenRecord }) {
           <dt>FEMA flood zone</dt>
           <dd>{p.flood_zone || "—"}</dd>
         </dl>
-        <p className="atlas-note">The owner is the name on the roll, not verified and not proof of ownership.</p>
+        <p className="atlas-note">The green pin marks it on the map. The owner is the name on the roll, not verified and not proof of ownership.</p>
         {p.flood_zone && <p className="atlas-note">Map zone, not an official determination.</p>}
         <div className="atlas-detail-links">
           <a href={propertyReportUrl(detail.query)}>Open the property report →</a>
