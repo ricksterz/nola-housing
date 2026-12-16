@@ -38,8 +38,8 @@ from . import config, og_images
 SITE = "https://nolaatlas.com"
 DIST = config.ETL_DIR.parent / "frontend" / "dist"
 DEFAULT_DESCRIPTION = (
-    "Type any New Orleans or Metairie address: see who owns it, how it floods, "
-    "and which schools are near. Free, independent, and built on public records."
+    "Free New Orleans & Metairie property search by address: owner and assessed value from the "
+    "parish assessor, yearly tax, FEMA flood zone and nearby schools."
 )
 POWER = config.ETL_DIR.parent / "frontend" / "src" / "data" / "power.json"
 LEGAL = config.ETL_DIR.parent / "frontend" / "src" / "data" / "legal.json"
@@ -400,10 +400,9 @@ def power_page(power: dict) -> Page:
     bills = "".join(f"<li><strong>{esc(b['side'])}</strong>: {esc(b['text'])}</li>" for b in power["bills"])
     return Page(
         "/power/",
-        "AI data centers and power in Louisiana · NOLA Atlas",
-        "AI data centers and the gas plants being built for them in Louisiana: Meta's Richland Parish campus, "
-        "the LPSC's decisions, New Orleans' pause on data centers, and what it could mean for Entergy bills in "
-        "New Orleans and Metairie.",
+        "Louisiana AI Data Centers & Power Plants Tracker · NOLA Atlas",
+        "Louisiana AI data centers and the gas plants built for them: Meta's Richland Parish campus, "
+        "LPSC votes, New Orleans' pause, and what it may mean for bills.",
         f"<h1>AI data centers and Louisiana's power grid</h1><p>{esc(power['intro'])}</p>"
         f"<h2>Who sets your power rates</h2><ul>{utilities}</ul>"
         f"<h2>Projects</h2>{projects}<h2>Decisions so far</h2><ol>{timeline}</ol>"
@@ -440,7 +439,7 @@ def build_pages(meta: dict, scorecard: dict, ownership: dict, power: dict) -> li
     pages = [
         Page(
             "/",
-            "NOLA Atlas — Look up any New Orleans or Metairie address",
+            "New Orleans Property Search: Owner, Flood & Schools · NOLA Atlas",
             DEFAULT_DESCRIPTION,
             f"<h1>NOLA Atlas</h1><p><strong>{esc(tagline)}</strong></p>"
             '<p><a href="/property/">Look up any address</a> in Jefferson or Orleans Parish: its owner, '
@@ -492,9 +491,9 @@ def build_pages(meta: dict, scorecard: dict, ownership: dict, power: dict) -> li
         ),
         Page(
             metro.market_path,
-            "Housing market · NOLA Atlas",
-            f"The {metro.name} housing market: median sale price, home values, rent, days on market, inventory "
-            f"and months of supply — {source_line(metro_row)}",
+            "New Orleans Home Values & Median Home Prices by ZIP · NOLA Atlas",
+            "New Orleans and Metairie home values and median sale prices by ZIP: typical value, "
+            "rent, days on market and inventory, from Redfin and Zillow.",
             f"<h1>{esc(metro.name)} housing market</h1>{market_facts(metro_row or None)}"
             f'<p><a href="/ownership/">Who owns New Orleans and Metairie</a> · '
             f'<a href="/scorecard/">Compare every ZIP</a></p>{market_index}{owner_index}',
@@ -579,13 +578,26 @@ def build_pages(meta: dict, scorecard: dict, ownership: dict, power: dict) -> li
                 / s["with_owner"]
                 * 100
             )
+        # /ownership/orleans/ is the page that ranks for "who owns new orleans". Other areas keep
+        # a title that names the ZIP or parish, which is what those pages are.
+        if a.level == "county" and a.parish == "orleans":
+            owner_title = "Who Owns New Orleans? Orleans Parish Property Owners · NOLA Atlas"
+            owner_desc = (
+                "Who owns New Orleans? Orleans Parish property owners from the Assessor's roll: "
+                "individuals, organizations, public bodies, and who holds several properties."
+            )
+        else:
+            owner_title = f"Who owns {a.label} · NOLA Atlas"
+            owner_desc = (
+                f"Who owns {a.label}: {s.get('records', 0):,} records"
+                + (f", {org:.0f}% owned by organizations or public bodies" if org is not None else "")
+                + ", how many owners hold several, and the largest owners, from the Assessor's roll."
+            )
         pages.append(
             Page(
                 a.ownership_path,
-                f"Who owns {a.label} · NOLA Atlas",
-                f"Who owns {a.label}: {s.get('records', 0):,} records"
-                + (f", {org:.0f}% owned by organizations or public bodies" if org is not None else "")
-                + ", how many owners hold several, and the largest owners, from the Assessor's roll.",
+                owner_title,
+                owner_desc,
                 f"<h1>Who owns {esc(a.label)}</h1>{ownership_facts(s)}"
                 f'<p><a href="{a.market_path}">{esc(a.label)} housing market</a> · '
                 f'<a href="/ownership/">All areas</a></p>{owner_index}',
@@ -672,9 +684,9 @@ def build_pages(meta: dict, scorecard: dict, ownership: dict, power: dict) -> li
         ),
         Page(
             "/property/",
-            "Property Lookup · NOLA Atlas",
-            "Look up any parcel in Jefferson and Orleans Parish by address, street, owner name or parcel number: "
-            "flood zone, yearly tax and flood insurance, assessment comparison, owner and nearby homes.",
+            "New Orleans Assessor Property Search by Address · NOLA Atlas",
+            "Search Orleans & Jefferson assessor records by address, owner or parcel number: owner, "
+            "assessed value, yearly tax, FEMA flood zone and nearby homes.",
             "<h1>Property lookup for Jefferson and Orleans Parish</h1><p>Search any address, street, owner name, "
             "parcel number or tax bill. Each property shows its FEMA flood zone, its yearly property tax and flood insurance, how "
             "its assessment compares with similar homes nearby, its owner and the homes around it on a map. Condo "
@@ -689,9 +701,9 @@ def build_pages(meta: dict, scorecard: dict, ownership: dict, power: dict) -> li
         power_page(power),
         Page(
             "/about/",
-            "About and methodology · NOLA Atlas",
-            "How NOLA Atlas works: sources (the Jefferson and Orleans Parish Assessors, the City of New Orleans, "
-            "FEMA, Redfin, Zillow and FRED), methods and limits.",
+            "About NOLA Atlas: Assessor, Flood & Market Data Sources",
+            "A free, independent New Orleans property viewer built on Orleans & Jefferson assessor "
+            "records, City data, FEMA flood zones, Redfin and Zillow.",
             "<h1>About NOLA Atlas</h1><p>NOLA Atlas is an independent, free site built on public records. Parcel "
             "records and owner names come from the Jefferson Parish Assessor, the Orleans Parish Assessor and the "
             "City of New Orleans; flood zones from FEMA; market statistics from Redfin, Zillow and FRED.</p><p>Owner "

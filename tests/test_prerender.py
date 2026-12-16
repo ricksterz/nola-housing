@@ -1,9 +1,50 @@
 import json
 import re
+from pathlib import Path
 
 import pytest
 
 from etl import prerender
+
+FRONTEND = Path(__file__).resolve().parents[1] / "frontend"
+
+# What a search result should say. The same title strings are in frontend/src/lib/pageMeta.js
+# (the runtime document.title) and, for the home page, frontend/index.html. Titles stay at or
+# under 65 characters; descriptions stay in the ~140–155 window Google shows.
+SEARCH_TITLES = {
+    "/": "New Orleans Property Search: Owner, Flood & Schools · NOLA Atlas",
+    "/property/": "New Orleans Assessor Property Search by Address · NOLA Atlas",
+    "/about/": "About NOLA Atlas: Assessor, Flood & Market Data Sources",
+    "/ownership/orleans/": "Who Owns New Orleans? Orleans Parish Property Owners · NOLA Atlas",
+    "/market/": "New Orleans Home Values & Median Home Prices by ZIP · NOLA Atlas",
+    "/power/": "Louisiana AI Data Centers & Power Plants Tracker · NOLA Atlas",
+}
+SEARCH_DESCRIPTIONS = {
+    "/": (
+        "Free New Orleans & Metairie property search by address: owner and assessed value from the "
+        "parish assessor, yearly tax, FEMA flood zone and nearby schools."
+    ),
+    "/property/": (
+        "Search Orleans & Jefferson assessor records by address, owner or parcel number: owner, "
+        "assessed value, yearly tax, FEMA flood zone and nearby homes."
+    ),
+    "/about/": (
+        "A free, independent New Orleans property viewer built on Orleans & Jefferson assessor "
+        "records, City data, FEMA flood zones, Redfin and Zillow."
+    ),
+    "/ownership/orleans/": (
+        "Who owns New Orleans? Orleans Parish property owners from the Assessor's roll: "
+        "individuals, organizations, public bodies, and who holds several properties."
+    ),
+    "/market/": (
+        "New Orleans and Metairie home values and median sale prices by ZIP: typical value, "
+        "rent, days on market and inventory, from Redfin and Zillow."
+    ),
+    "/power/": (
+        "Louisiana AI data centers and the gas plants built for them: Meta's Richland Parish campus, "
+        "LPSC votes, New Orleans' pause, and what it may mean for bills."
+    ),
+}
 
 SHELL = """<!doctype html>
 <html lang="en">
@@ -249,7 +290,7 @@ def test_area_pages_describe_their_data_and_place_for_search(dist):
     about = _jsonld((dist / "about" / "index.html").read_text())
     assert [i["name"] for i in _node(about, "BreadcrumbList")["itemListElement"]] == [
         "NOLA Atlas",
-        "About and methodology",
+        "About NOLA Atlas: Assessor, Flood & Market Data Sources",
     ]
 
 
@@ -258,7 +299,7 @@ def test_llms_txt_describes_the_site_and_lists_its_pages(dist):
     text = (dist / "llms.txt").read_text()
     assert text.startswith("# NOLA Atlas\n\n> A free, independent reference for homes in New Orleans")
     assert "## Main pages" in text and "## Housing market by area" in text and "## Who owns each area" in text
-    assert "- [Property Lookup](https://nolaatlas.com/property/): " in text
+    assert "- [New Orleans Assessor Property Search by Address](https://nolaatlas.com/property/): " in text
     assert (
         "(https://nolaatlas.com/market/70005/)" in text
         and "(https://nolaatlas.com/ownership/orleans/)" in text
@@ -337,6 +378,44 @@ def test_terms_and_privacy_pages_carry_the_full_text(dist):
     sitemap = (dist / "sitemap.xml").read_text()
     assert "/terms/</loc>" in sitemap and "/privacy/</loc>" in sitemap
     assert "/terms/" in (dist / "llms.txt").read_text()
+
+
+def _built(dist, path: str) -> str:
+    target = dist / "index.html" if path == "/" else dist / path.strip("/") / "index.html"
+    return target.read_text()
+
+
+def test_search_titles_and_descriptions_match_runtime(dist):
+    # The pre-built page, the home shell and the title the app sets at runtime are one string,
+    # so a crawler and a visitor see the same result title.
+    prerender.build(dist)
+    runtime = (FRONTEND / "src" / "lib" / "pageMeta.js").read_text()
+    shell = (FRONTEND / "index.html").read_text()
+    home_title = prerender.esc(SEARCH_TITLES["/"])
+    home_desc = prerender.esc(SEARCH_DESCRIPTIONS["/"])
+    assert f"<title>{home_title}</title>" in shell
+    assert shell.count(f'content="{home_title}"') == 2  # og:title and twitter:title
+    assert shell.count(f'content="{home_desc}"') == 3  # description, og and twitter
+    for path, title in SEARCH_TITLES.items():
+        assert len(title) <= 65, title
+        assert title in runtime, path
+        desc = SEARCH_DESCRIPTIONS[path]
+        assert 140 <= len(desc) <= 155, (path, len(desc))
+        page = _built(dist, path)
+        esc_title, esc_desc = prerender.esc(title), prerender.esc(desc)
+        for tag in (
+            f"<title>{esc_title}</title>",
+            f'<meta name="description" content="{esc_desc}" />',
+            f'<meta property="og:title" content="{esc_title}" />',
+            f'<meta property="og:description" content="{esc_desc}" />',
+            f'<meta name="twitter:title" content="{esc_title}" />',
+            f'<meta name="twitter:description" content="{esc_desc}" />',
+        ):
+            assert tag in page, (path, tag)
+    assert _node(_jsonld(_built(dist, "/")), "WebSite")["description"] == SEARCH_DESCRIPTIONS["/"]
+    # The Orleans wording is that parish only. Jefferson and a ZIP keep the area in the title.
+    assert "<title>Who owns Jefferson Parish · NOLA Atlas</title>" in _built(dist, "/ownership/jefferson/")
+    assert "<title>Who owns 70130 · French Quarter" in _built(dist, "/ownership/70130/")
 
 
 def test_the_operator_is_named_only_once_registered():
