@@ -3,7 +3,7 @@ import { getMacroSnapshot, getMeta, getScorecard, IS_STATIC } from "./api";
 import ErrorBoundary from "./components/ErrorBoundary";
 import { EVENTS, trackEvent, trackView } from "./lib/metrics";
 import { FLOODLENS_URL, SCHOOLS_URL } from "./lib/links";
-import { geoLabel, parseGeo } from "./lib/geo";
+import { pageMeta } from "./lib/pageMeta";
 import { canonicalPath, paramsFromPath, pathFromParams } from "./lib/routes";
 import Footer from "./components/Footer";
 import MacroStrip from "./components/MacroStrip";
@@ -57,37 +57,6 @@ const MARKET_TABS = [
 const MARKET_VIEWS = new Set(MARKET_TABS.map(([v]) => v));
 // The market snapshot strip is market context: only on the market tabs that are about prices.
 const STRIP_VIEWS = new Set(["overview", "scorecard", "compare", "macro"]);
-
-const SITE = "https://nolaatlas.com";
-const DEFAULT_TITLE = "NOLA Atlas — Look up any New Orleans or Metairie address";
-
-// Title and canonical URL per view, so search engines index each tab and area as its own page
-// (the paths etl/prerender.py builds). Only view and area count: a searched address, street or
-// owner (q, street, owner) never goes in the canonical URL or the title, so property and owner
-// pages fold into their tab's page.
-function pageMeta(view, url, geos) {
-  const geo = parseGeo(url.geo);
-  const area = geo ? geoLabel(geo, geos) : null;
-  const titles = {
-    home: null,
-    overview: area ? `${area} housing market` : "Housing market",
-    scorecard: "ZIP Scorecard",
-    rank: "Rank ZIPs by what matters to you",
-    compare: "Compare areas",
-    macro: "Macro trends",
-    property: "Property Lookup",
-    ownership: url.owner ? "Owner" : area ? `Who owns ${area}` : "Who owns New Orleans and Metairie",
-    power: "AI data centers and power in Louisiana",
-    about: "About and methodology",
-    watchlist: "Your watchlist",
-    terms: "Terms of Use",
-    privacy: "Privacy Policy",
-    atlas: "3D Atlas",
-  };
-  const canonicalGeo = view === "overview" || (view === "ownership" && !url.owner) ? url.geo : undefined;
-  const path = pathFromParams({ view, geo: canonicalGeo }) || pathFromParams({ view }) || "/"; // no query: just the tab or area
-  return { title: titles[view] ? `${titles[view]} · NOLA Atlas` : DEFAULT_TITLE, canonical: `${SITE}${path}` };
-}
 
 // Navigation state: the path's view and area ("/ownership/70130/"), then the query on top.
 function readUrl() {
