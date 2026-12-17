@@ -56,11 +56,17 @@ from a database (`NOLA_DB_PATH=... python -m etl.export_static`), build with
 
 ## Copy and display rules
 
-- The promise, wherever it appears (index.html, Home, prerender, og_images, README): "Type
-  any New Orleans or Metairie address: see who owns it, how it floods, and which schools are
-  near." The short form for the top bar and preview images: "Who owns any address, how it
-  floods, and which schools are near." Don't promise a monthly cost: the property report has
-  no mortgage calculator (the ZIP Scorecard compares the cost of buying by ZIP).
+- The promise, on the page (Home, README): "Type any New Orleans or Metairie address: see who
+  owns it, how it floods, and which schools are near." The short form for the top bar, School
+  Finder's header and preview images (prerender's home tagline, `og_images.TAGLINE`): "Who owns
+  any address, how it floods, and which schools are near." Don't promise a monthly cost: the property
+  report has no mortgage calculator (the ZIP Scorecard compares the cost of buying by ZIP).
+- Page titles and meta descriptions lead with the words people search ("New Orleans property
+  search", "who owns New Orleans", "home values by ZIP"): `frontend/src/lib/pageMeta.js` and
+  `etl/prerender.py` carry the same strings (tests check both), so change them together, and
+  `index.html`'s home title and description with them. They must stay true for both parishes:
+  Orleans has no assessed values or yearly tax yet, so don't offer those for New Orleans, and never
+  word a title so the site reads as the Assessor's own (it uses the Assessors' public records).
 - Rank ZIPs (`/rank/`, `lib/decide.js`) ranks only on facts about the homes, their cost, the market
   and FEMA's flood map. Never add a criterion about who lives in a ZIP (race, color, religion, sex,
   disability, family status, national origin, income) or crime or school ratings, which stand in for
@@ -80,8 +86,11 @@ from a database (`NOLA_DB_PATH=... python -m etl.export_static`), build with
   State partial input coverage and a preliminary map when they apply (README "FloodLens
   tracts").
 - Privacy: searches are never sent to the analytics services. A property's map point does
-  go to FloodLens for its flood details, and About says so. Keep that answer true when
-  anything new leaves the browser. The watchlist (`lib/watchlist.js`) stays in localStorage;
+  go to FloodLens for its flood details, and About says so. An address report's links to School
+  Finder and FloodLens carry its address (`?address=`, `lib/links.js`, `lib/schools.js`) so those
+  sites can link back to the report; both send their analytics the page path only, never the query,
+  and the Privacy Policy and About say so. Keep that answer true when anything new leaves the
+  browser. The watchlist (`lib/watchlist.js`) stays in localStorage;
   its dashboard reads only the site's own files and counts a save, never what was saved. Its
   backup/share link carries the list after "#", so it never reaches a server or the analytics.
   Sync (`lib/sync.js`, opt-in) stores the list encrypted in the browser with keys derived from
@@ -144,13 +153,27 @@ from a database (`NOLA_DB_PATH=... python -m etl.export_static`), build with
 - The main nav is Home · Address · Market · Schools · Flood (+ Saved). Schools and Flood, and
   every other link to School Finder or FloodLens, open in the same tab with no ↗ (↗ marks a link
   that leaves for someone else's site in a new tab).
-- FloodLens and School Finder each carry a thin NOLA Atlas bar at the top with the same labels
-  and order (NOLA Atlas · Address · Market · Schools · Flood, the current site highlighted), so
-  every page has a way back here. Change the labels in all three repos together.
-- The full-screen 3D Atlas (`/3d/`, view `atlas`; `/atlas/` still opens it) carries the same bar, since it has no main nav. On that page the items open the 3D views: NOLA Atlas returns home, Address stays on `/3d/` and focuses the address search, Market is `/3d/?layer=market` (no reload when already there), Flood is `https://flood.nolaatlas.com/3d`, and Schools is `https://schools.nolaatlas.com/3d`. The 2D pages' bar is unchanged. Its flood
-  tracts are `etl/data/floodlens_tracts.geojson`, the backtest's ranking; FloodLens's `/3d` draws
-  the same ranking from its own snapshot (`data/sources/validated_tracts.json`), so refresh both
-  together. No hand-drawn levee or canal lines on either: FEMA's NFHL levee layer or nothing.
+- FloodLens's and School Finder's 2D pages carry this site's header: the serif "NOLA Atlas."
+  wordmark (home) and the same pill tabs in the same order (Home · Address · Market · Schools ·
+  Flood, the current site in gold), so every page has a way back here. School Finder's also has
+  the short-form tagline and a theme toggle. Arriving with `?address=` from a report, each also
+  shows "← Back to {address}", a link to that report. Change the labels in all three repos
+  together.
+- The three 3D pages (this site's `/3d/`, `flood.nolaatlas.com/3d`, `schools.nolaatlas.com/3d`)
+  carry a thin glass bar instead, since they have no main nav: NOLA Atlas · Address · Market ·
+  Schools · Flood, the current one in gold, each opening its 3D view. NOLA Atlas returns to this
+  site's home; Address is `/3d/` (here it stays and focuses the address search); Market is
+  `/3d/?layer=market` (here it switches layer without a reload); Schools and Flood are the sister
+  sites' `/3d`. No separate Home item: the wordmark is home.
+- School Finder's pages are generated in the private `ricksterz/scs` repo (`build_prototype --site`,
+  `three_d.py`, `prototype/template*.html`, `ATLAS_BAR`) into `ricksterz/open-seats`. A header or
+  bar change made only in open-seats is lost at the next rebuild: make it in scs and regenerate.
+  open-seats' `scripts/build_seo.py` restores only the home page's title and meta tags, `robots.txt`,
+  `sitemap.xml` and `/schools/`.
+- The 3D Atlas (`/3d/`, view `atlas`; `/atlas/` still opens it): its flood tracts are
+  `etl/data/floodlens_tracts.geojson`, the backtest's ranking; FloodLens's `/3d` draws the same
+  ranking from its own snapshot (`data/sources/validated_tracts.json`), so refresh both together.
+  No hand-drawn levee or canal lines on either: FEMA's NFHL levee layer or nothing.
 - The 3D Atlas reads only this site's own files: the ZIP outlines (`etl/data/zip_boundaries.geojson`)
   with `scorecard.json` for its Market layer, the address search and `props/` for a searched
   property, and the `near/` cells for parcel dots (assessed value; Orleans grey). Flood and Market
