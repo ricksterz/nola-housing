@@ -484,6 +484,24 @@ export function parcelColorExpression() {
   return ["case", ["<", ["get", "assessed"], 0], PARCEL_NO_VALUE, step];
 }
 
+/** Which 3D layer a page address asks for. Anything other than "market" is the address view. */
+export function atlasLayerFromSearch(search = "") {
+  const raw = String(search || "");
+  const q = raw.includes("?") ? raw.slice(raw.indexOf("?") + 1) : raw;
+  return new URLSearchParams(q).get("layer") === "market" ? "market" : "flood";
+}
+
+/** `/3d/` with the market layer set or cleared, keeping any other query. */
+export function atlasLayerHref(search, layer) {
+  const raw = String(search || "");
+  const q = raw.includes("?") ? raw.slice(raw.indexOf("?") + 1) : raw;
+  const params = new URLSearchParams(q);
+  if (layer === "market") params.set("layer", "market");
+  else params.delete("layer");
+  const next = params.toString();
+  return next ? `/3d/?${next}` : "/3d/";
+}
+
 /** The site's own pages, and FloodLens's 3D view at a point. */
 export const propertyReportUrl = (query) => `/property/?${new URLSearchParams({ q: query })}`;
 export const marketPageUrl = (zip) => `/market/${zip}/`;

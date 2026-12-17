@@ -116,6 +116,7 @@ export default function AddressSearch({ value, onChange, onPick, onSubmit, loadi
     <div className={`search-row${size === "large" ? " search-row--large" : ""}`} ref={ref}>
       <div className="search-box">
         <input
+          id={`${idPrefix}-input`}
           className="search-input"
           value={value}
           onChange={(e) => onInput(e.target.value)}

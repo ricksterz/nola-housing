@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { cellsAround, distanceM, fmtDistance, nearKey, nearestHomes } from "../src/lib/nearby.js";
-import { admissionLabel, kindLabel, milesBetween, schoolLink, schoolsByDistance } from "../src/lib/schools.js";
+import { FLOODLENS_3D_URL, SCHOOLS_3D_URL } from "../src/lib/links.js";
+import { admissionLabel, kindLabel, milesBetween, schoolLink, schoolsByDistance, schoolsForZipLink } from "../src/lib/schools.js";
 
 const LAT = 29.9841;
 const LNG = -90.1521;
@@ -54,4 +55,15 @@ test("schools: nearest first, labeled, linked to School Finder with the ZIP as h
   assert.equal(admissionLabel(schools[0]), null);
   assert.equal(schoolLink(schools[1], "70005"), "https://schools.nolaatlas.com/?school=near&zip=70005");
   assert.equal(schoolLink(schools[1]), "https://schools.nolaatlas.com/?school=near");
+  assert.equal(
+    schoolLink(schools[1], "70005", "420 Bonnabel Blvd, Metairie"),
+    "https://schools.nolaatlas.com/?school=near&zip=70005&address=420+Bonnabel+Blvd%2C+Metairie",
+  );
+  assert.equal(
+    schoolsForZipLink("70115", "3128 Magazine St, New Orleans, LA 70115"),
+    "https://schools.nolaatlas.com/?zip=70115&address=3128+Magazine+St%2C+New+Orleans%2C+LA+70115",
+  );
+  assert.equal(schoolsForZipLink(), "https://schools.nolaatlas.com/");
+  assert.equal(SCHOOLS_3D_URL, "https://schools.nolaatlas.com/3d");
+  assert.equal(FLOODLENS_3D_URL, "https://flood.nolaatlas.com/3d");
 });
