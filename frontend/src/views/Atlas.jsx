@@ -5,12 +5,14 @@ import { getNearbyRows, getOwner, getPropertyLookup, getScorecard, recordQuery, 
 import { mountAtlas } from "../atlas/mountAtlas.js";
 import AddressSearch from "../components/AddressSearch";
 import { assessorMarket } from "../lib/costs.js";
-import { FLOODLENS_URL, SCHOOLS_URL } from "../lib/links.js";
+import { FLOODLENS_3D_URL, SCHOOLS_3D_URL } from "../lib/links.js";
 import { titleCase } from "../lib/names.js";
 import { fmt } from "../lib/theme.js";
 import "../atlas/atlas.css";
 import "../atlas/atlas-glass.css"; // the default look; ?ui=classic for solid (lib/preview.js)
 import {
+  atlasLayerFromSearch,
+  atlasLayerHref,
   CITY_CARD,
   MARKET_COLOR,
   MODE_LABEL,
@@ -61,7 +63,7 @@ export default function Atlas() {
   const [selectedId, setSelectedId] = useState(null);
   // What the right-hand card shows: a tract, a ZIP, a searched property or a parcel dot.
   const [detail, setDetail] = useState(null);
-  const [layer, setLayer] = useState("flood");
+  const [layer, setLayer] = useState(() => atlasLayerFromSearch(window.location.search));
   const [marketBreaks, setMarketBreaks] = useState(null);
   const [address, setAddress] = useState("");
   const [searching, setSearching] = useState(false);
@@ -181,6 +183,13 @@ export default function Atlas() {
   useEffect(() => {
     apiRef.current?.setLayer(layer);
   }, [layer, ready]);
+
+  // Back and Forward between /3d/ and /3d/?layer=market, including a link opened from FloodLens.
+  useEffect(() => {
+    const sync = () => setLayer(atlasLayerFromSearch(window.location.search));
+    window.addEventListener("popstate", sync);
+    return () => window.removeEventListener("popstate", sync);
+  }, []);
 
   // The market layer: the site's own ZIP outlines and latest ZIP market rows.
   useEffect(() => {
@@ -312,15 +321,32 @@ export default function Atlas() {
   const card = PLACES.find((place) => place.id === selectedId) || CITY_CARD;
   const hint = webgl ? (selectedId ? `${HINT} · esc for the city` : HINT) : "This browser can't draw the 3D map. The places still open here.";
 
+  // The bar stays on this page: Address is the address search, Market is the market layer.
+  // A modified click keeps the real href, so it can open in a new tab.
+  function showLayer(next, { focusSearch = false } = {}) {
+    const href = atlasLayerHref(window.location.search, next);
+    const here = `${window.location.pathname}${window.location.search}`;
+    if (here !== href) history.pushState(null, "", href);
+    setLayer(next);
+    if (focusSearch) document.getElementById("atlas-address-input")?.focus();
+  }
+  function onBarClick(event, next, focusSearch) {
+    if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    showLayer(next, { focusSearch });
+  }
+
   return (
     <>
-    {/* The same bar as FloodLens and School Finder: the way back to the rest of the site. */}
+    {/* Same labels and order as FloodLens and School Finder. On this page each item opens its
+        3D view: home leaves for the 2D site, Address stays here, Market is this map's market
+        layer, Schools is School Finder's 3D page, Flood is FloodLens's 3D page. */}
     <nav className="atlas-bar" aria-label="NOLA Atlas sites">
       <a className="atlas-bar-home" href="/">NOLA Atlas</a>
-      <a href="/property/">Address</a>
-      <a href="/market/">Market</a>
-      <a href={SCHOOLS_URL}>Schools</a>
-      <a href={FLOODLENS_URL}>Flood</a>
+      <a href="/3d/" aria-current={layer !== "market" ? "page" : undefined} onClick={(e) => onBarClick(e, "flood", true)}>Address</a>
+      <a href="/3d/?layer=market" aria-current={layer === "market" ? "page" : undefined} onClick={(e) => onBarClick(e, "market", false)}>Market</a>
+      <a href={SCHOOLS_3D_URL}>Schools</a>
+      <a href={FLOODLENS_3D_URL}>Flood</a>
     </nav>
     <main className="atlas-stage" data-globe={far && webgl ? "true" : "false"} data-detail={detail ? "true" : "false"}>
       <a className="skip-link" href="#atlas-places">Skip to places</a>
@@ -367,7 +393,7 @@ export default function Atlas() {
                 ["flood", "Flood"],
                 ["market", "Market"],
               ].map(([id, label]) => (
-                <button key={id} type="button" aria-pressed={layer === id} disabled={!webgl || (id === "market" && marketBreaks === false)} onClick={() => setLayer(id)}>
+                <button key={id} type="button" aria-pressed={layer === id} disabled={!webgl || (id === "market" && marketBreaks === false)} onClick={() => showLayer(id)}>
                   {label}
                 </button>
               ))}

@@ -63,11 +63,11 @@ function scoreNote(s, inAZone) {
     : "FloodLens score: not scored, because FloodLens has too little data for this spot to give one.";
 }
 
-export default function FloodLensDetails({ p, notes }) {
+export default function FloodLensDetails({ p, notes, address }) {
   const [state, setState] = useState({ status: "loading" });
   const [slow, setSlow] = useState(false);
   const [attempt, setAttempt] = useState(0); // bumped by "Try again"
-  const link = floodLensLink(p.full_address || `${p.lat},${p.lng}`);
+  const link = floodLensLink(address || p.full_address || `${p.lat},${p.lng}`);
   const inAZone = /^A/i.test(p.flood_zone || "");
 
   useEffect(() => {

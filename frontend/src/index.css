@@ -91,7 +91,9 @@ a { color: var(--blue); }
    A slim bar that stays at the top while scrolling: the name (the way home), the tagline on the
    home page, and on the data tabs their source dates. The tab row sits under it on every page but
    home, and wraps instead of clipping: eleven tabs don't fit one line. */
-.topbar { position: sticky; top: 0; z-index: 1100; background: color-mix(in srgb, var(--bg) 82%, transparent); backdrop-filter: saturate(1.4) blur(12px); -webkit-backdrop-filter: saturate(1.4) blur(12px); border-bottom: 1px solid var(--border-alt); }
+/* Solid in both themes: a translucent bar let the report's text show through the name and the
+   jump chips while scrolling (the jump bar sticks just under this one). */
+.topbar { position: sticky; top: 0; z-index: 1100; background: var(--bg); border-bottom: 1px solid var(--border-alt); }
 .topbar-inner { max-width: 1180px; margin: 0 auto; padding: 10px clamp(16px, 3vw, 24px); display: flex; align-items: center; gap: 14px; min-height: 56px; }
 .brand { margin: 0; font-family: var(--serif); font-size: 22px; font-weight: 700; letter-spacing: -0.01em; line-height: 1; color: var(--text-bright); white-space: nowrap; }
 .brand .accent { color: var(--gold); }
@@ -726,8 +728,10 @@ h3.timeline-year { margin: 0; font-size: 12px; font-weight: 700; color: var(--te
 .report-more[open] > summary { margin-bottom: 12px; }
 .report-line { margin-top: 14px; }
 .stat-section + .report-anchor .flood-card { margin-top: 16px; }
+/* The sticky stack is the 57px top bar plus this jump bar. scroll-margin lands a tapped section's
+   heading just under both. Phone chips are shorter (the 560px rule below). */
 .report-anchor { scroll-margin-top: 112px; }
-.report-jumps { position: sticky; top: 57px; z-index: 1050; display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; margin: 0 0 10px; padding: 8px 0; background: color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+.report-jumps { position: sticky; top: 57px; z-index: 1050; display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; margin: 0 calc(-1 * clamp(16px, 3vw, 24px)); padding: 8px clamp(16px, 3vw, 24px) 10px; background: var(--bg); border-bottom: 1px solid var(--border-alt); }
 .report-jumps::-webkit-scrollbar { display: none; }
 .report-jumps a { flex: none; padding: 5px 12px; border: 1px solid var(--border); border-radius: 999px; font-size: 12.5px; font-weight: 550; color: var(--text-dim); text-decoration: none; background: var(--panel); }
 .report-jumps a:hover { color: var(--text-bright); border-color: var(--text-dimmer); }
@@ -737,7 +741,9 @@ h3.timeline-year { margin: 0; font-size: 12px; font-weight: 700; color: var(--te
   .key-stat:last-child:nth-child(odd) { grid-column: 1 / -1; }
   .key-stat dd { font-size: 18px; }
   .report-jumps a { padding: 4px 10px; font-size: 12px; }
+  .report-anchor { scroll-margin-top: 104px; }
 }
+.report-market-link { display: inline-block; margin-top: 12px; font-size: 13.5px; font-weight: 600; }
 .report-anchor:focus { outline: none; }
 
 /* Watchlist: Save buttons and the saved-items dashboard (views/Watchlist.jsx). */

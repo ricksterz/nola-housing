@@ -47,13 +47,19 @@ export function kindLabel(s) {
   return s.kind === "catholic" ? "Catholic" : "Private";
 }
 
-/** School Finder opened on one school, with this ZIP as home so its distances and chances apply. */
-export function schoolLink(s, zip) {
+/** School Finder opened on one school. The ZIP is home, so its distances and chances apply, and
+ * the address is how School Finder links back to this report. */
+export function schoolLink(s, zip, address) {
   const q = new URLSearchParams({ school: s.slug });
   if (zip) q.set("zip", zip);
+  if (address) q.set("address", address);
   return `${SCHOOLS_URL}?${q}`;
 }
 
-export function schoolsForZipLink(zip) {
-  return zip ? `${SCHOOLS_URL}?${new URLSearchParams({ zip })}` : SCHOOLS_URL;
+export function schoolsForZipLink(zip, address) {
+  const q = new URLSearchParams();
+  if (zip) q.set("zip", zip);
+  if (address) q.set("address", address);
+  const qs = q.toString();
+  return qs ? `${SCHOOLS_URL}?${qs}` : SCHOOLS_URL;
 }

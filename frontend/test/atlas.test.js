@@ -192,9 +192,15 @@ test("parcel rows become points; a parcel with no assessed value is grey", async
 });
 
 test("links go to the site's own pages and to FloodLens 3D at the tapped point", async () => {
-  const { propertyReportUrl, marketPageUrl, ownershipPageUrl, floodLens3dUrl } = await import("../src/lib/atlas.js");
+  const { propertyReportUrl, marketPageUrl, ownershipPageUrl, floodLens3dUrl, atlasLayerFromSearch, atlasLayerHref } = await import("../src/lib/atlas.js");
   assert.equal(propertyReportUrl("505 Yale Dr"), "/property/?q=505+Yale+Dr");
   assert.equal(marketPageUrl("70130"), "/market/70130/");
   assert.equal(ownershipPageUrl("70130"), "/ownership/70130/");
   assert.equal(floodLens3dUrl(29.96412, -90.0365), "https://flood.nolaatlas.com/3d?lat=29.96412&lng=-90.03650");
+  assert.equal(atlasLayerFromSearch(""), "flood");
+  assert.equal(atlasLayerFromSearch("?layer=market"), "market");
+  assert.equal(atlasLayerFromSearch("?layer=flood"), "flood");
+  assert.equal(atlasLayerHref("", "market"), "/3d/?layer=market");
+  assert.equal(atlasLayerHref("?layer=market", "flood"), "/3d/");
+  assert.equal(atlasLayerHref("?layer=market", "market"), "/3d/?layer=market");
 });

@@ -10,7 +10,7 @@ function tuitionText(t) {
   return `Tuition ${range}${t.year ? ` (${t.year})` : ""}`;
 }
 
-function SchoolRow({ s, zip }) {
+function SchoolRow({ s, zip, address }) {
   const facts = [
     kindLabel(s),
     s.grades && `Grades ${s.grades}`,
@@ -21,7 +21,7 @@ function SchoolRow({ s, zip }) {
   return (
     <li className="school-row">
       <div className="school-main">
-        <a href={schoolLink(s, zip)} onClick={() => trackEvent(EVENTS.openSchools)}>
+        <a href={schoolLink(s, zip, address)} onClick={() => trackEvent(EVENTS.openSchools)}>
           {s.name}
         </a>
         <span className="school-facts">{facts.join(" · ")}</span>
@@ -34,7 +34,7 @@ function SchoolRow({ s, zip }) {
 // Every school near the address, filterable by kind (public, private, Catholic), from School Finder's list. It shows
 // who is close and how each takes new students; whether this child can get in (grade, age, seats,
 // zones, the citywide match) is School Finder's job, linked per school and for the whole ZIP.
-export default function NearbySchools({ p }) {
+export default function NearbySchools({ p, address }) {
   const [schools, setSchools] = useState(undefined);
   const [kind, setKind] = useState("all");
   const [shown, setShown] = useState(SCHOOLS_SHOWN);
@@ -49,7 +49,8 @@ export default function NearbySchools({ p }) {
 
   if (schools === undefined || p.lat == null || p.lng == null) return null;
   const zip = p.zip_code;
-  const all = schoolsForZipLink(zip);
+  const home = address || p.full_address || "";
+  const all = schoolsForZipLink(zip, home);
   const allLink = (
     <a href={all} onClick={() => trackEvent(EVENTS.openSchools)}>
       {zip ? `Every school near ${zip}, with your chances and key dates →` : "Open School Finder →"}
@@ -95,7 +96,7 @@ export default function NearbySchools({ p }) {
       {list.length > 0 ? (
         <ul className="school-list">
           {list.slice(0, shown).map((s) => (
-            <SchoolRow key={`${s.slug}@${s.lat},${s.lng}`} s={s} zip={zip} />
+            <SchoolRow key={`${s.slug}@${s.lat},${s.lng}`} s={s} zip={zip} address={home} />
           ))}
         </ul>
       ) : (
@@ -103,7 +104,7 @@ export default function NearbySchools({ p }) {
           <div className="stat-note">{`No ${kind === "all" ? "" : `${kindWord} `}schools within ${SCHOOL_RADIUS_MI} miles.${nearest ? " The nearest:" : ""}`}</div>
           {nearest && (
             <ul className="school-list">
-              <SchoolRow s={nearest} zip={zip} />
+              <SchoolRow s={nearest} zip={zip} address={home} />
             </ul>
           )}
         </>

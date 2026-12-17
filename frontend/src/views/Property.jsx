@@ -18,10 +18,12 @@ import NearbySchools from "../components/NearbySchools";
 import AssessmentComparison from "../components/AssessmentComparison";
 import NearbyMap from "../components/NearbyMap";
 import WatchButton from "../components/WatchButton";
+import StatTile from "../components/StatTile";
 import Table from "../components/Table";
 import { Frame, currencyAxis, lineProps } from "../components/charts";
 import { monthLabel } from "../lib/rangeUtils";
 import { fmt, fmtCompactCurrency, seriesColor } from "../lib/theme";
+import { zipMarketFigures, zipMarketPath } from "../lib/zipMarket";
 
 // What goes in the search box and the URL for a parcel: its address, or its parcel number when it
 // has no street address or shares one with another parcel (the export marks those with `lookup`).
@@ -35,7 +37,7 @@ function queryText(d) {
 }
 
 export default function Property({ ctx }) {
-  const { meta, theme, navigate, url } = ctx;
+  const { meta, theme, navigate, url, scorecard } = ctx;
   const [address, setAddress] = useState(url.q || "");
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(false);
@@ -189,7 +191,7 @@ export default function Property({ ctx }) {
 
       {showStreet && <StreetList street={street} onPick={pickNearby} />}
       {showParcel && data.building && !data.parcel && <BuildingView building={data.building} notice={data.notice} onPick={pickNearby} />}
-      {showParcel && data.parcel && <ParcelCard data={data} trend={trend} theme={theme} navigate={navigate} onPick={pickNearby} floodlensSummary={meta?.floodlens} />}
+      {showParcel && data.parcel && <ParcelCard data={data} trend={trend} theme={theme} navigate={navigate} onPick={pickNearby} floodlensSummary={meta?.floodlens} scorecard={scorecard} />}
     </div>
   );
 }
@@ -651,7 +653,7 @@ function floodLensMethod(summary) {
   );
 }
 
-function FloodZone({ p, floodlens, floodlensSummary }) {
+function FloodZone({ p, floodlens, floodlensSummary, address }) {
   const f = floodInfo(p);
   if (!f) return null;
   const aZone = /^A/i.test(p.flood_zone || "");
@@ -674,14 +676,14 @@ function FloodZone({ p, floodlens, floodlensSummary }) {
       {f.detail && <div className="flood-detail">{f.detail}</div>}
       {aZone && <FloodLensNote flag={floodlens} summary={floodlensSummary} />}
       {p.lat != null && p.lng != null ? (
-        <FloodLensDetails key={`${p.lat},${p.lng}`} p={p} notes={notes} />
+        <FloodLensDetails key={`${p.lat},${p.lng}`} p={p} notes={notes} address={address || p.full_address} />
       ) : (
         <>
           <div className="method-note" style={{ marginTop: 6 }}>{notes}</div>
-          {p.full_address && (
+          {(address || p.full_address) && (
             <div className="method-note" style={{ marginTop: 6 }}>
               Drainage, levees and storm surge for this address:{" "}
-              <a href={floodLensLink(p.full_address)} onClick={() => trackEvent(EVENTS.openFloodLens)}>
+              <a href={floodLensLink(address || p.full_address)} onClick={() => trackEvent(EVENTS.openFloodLens)}>
                 open it in FloodLens →
               </a>{" "}
               FloodLens runs on a free host and can take up to a minute to wake on a first visit.
@@ -734,7 +736,7 @@ function sourceNote(p) {
   return `Source: Jefferson Parish Assessor, as published${pulled}.${placed} Assessed value is the tax value, not a market price. ${OWNER_CAVEAT}`;
 }
 
-function ParcelCard({ data, trend, theme, navigate, onPick, floodlensSummary }) {
+function ParcelCard({ data, trend, theme, navigate, onPick, floodlensSummary, scorecard }) {
   const p = data.parcel;
   const [costs, setCosts] = useState(null);
   useEffect(() => {
@@ -844,13 +846,6 @@ function ParcelCard({ data, trend, theme, navigate, onPick, floodlensSummary }) 
         { label: "Tax bill #", value: p.tax_bill_number || null },
       ],
     ],
-    [
-      "ZIP market context",
-      [
-        { label: "Median home value", value: p.zhvi ? fmtCompactCurrency(p.zhvi) : null },
-        { label: "Median sale price", value: p.redfin_median_sale_price ? fmtCompactCurrency(p.redfin_median_sale_price) : null },
-      ],
-    ],
   ]
     .map(([title, items]) => [title, items.filter((s) => s.value)])
     .filter(([, items]) => items.length > 0);
@@ -913,14 +908,26 @@ function ParcelCard({ data, trend, theme, navigate, onPick, floodlensSummary }) 
     el.focus({ preventScroll: true });
   };
   // Section jumps for a long report; each target only if it renders.
+  const reportAddress = parcelQueryText(p, data.lookup);
+  const marketRow = scorecard?.rows?.find((r) => r.geo_level === "zip" && String(r.geo_id) === String(p.zip_code));
+  const marketFigures = zipMarketFigures(p, marketRow);
+  const marketPath = zipMarketPath(p.zip_code);
+  const showMarket = Boolean(marketPath || marketFigures.length);
   const jumps = [
     ["report-flood", "Flood", Boolean(zone)],
+    ["report-market", "Market", showMarket],
     ["report-schools", "Schools", true],
     ["report-compare", "Compare", Boolean(data.comparison && p.assessed_val)],
     ["report-map", "Map", p.lat != null && p.lng != null],
     ["report-timeline", "Timeline", timelineItems.length > 0],
     ["report-history", "History", history.length > 0],
   ].filter(([, , on]) => on);
+
+  function openZipMarket(e) {
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+    e.preventDefault();
+    navigate({ view: "overview", geo: `zip:${p.zip_code}`, q: null, street: null, owner: null });
+  }
 
   // Printing opens the collapsed sections (valuation breakdown, comparison and flood details) and
   // closes them again afterwards, so the paper copy has everything the page can show.
@@ -1013,9 +1020,32 @@ function ParcelCard({ data, trend, theme, navigate, onPick, floodlensSummary }) 
           </div>
         )}
         <div id="report-flood" className="report-anchor">
-          <FloodZone p={p} floodlens={data.floodlens} floodlensSummary={floodlensSummary} />
+          <FloodZone p={p} floodlens={data.floodlens} floodlensSummary={floodlensSummary} address={reportAddress} />
         </div>
         {sections.filter(([title]) => title !== "Valuation").map((sec) => renderSection(sec))}
+        {showMarket && (
+          <div id="report-market" className="report-anchor stat-section">
+            <div className="stat-section-title">ZIP market context</div>
+            {marketFigures.length > 0 && (
+              <div className="stat-grid">
+                {marketFigures.map((f) => (
+                  <StatTile
+                    key={f.key}
+                    label={f.label}
+                    value={f.per ? `${fmt.currency(f.value)}/${f.per}` : fmtCompactCurrency(f.value)}
+                    delta={f.yoy}
+                    note={[f.source, f.month ? fmt.monthYear(f.month) : null].filter(Boolean).join(" · ")}
+                  />
+                ))}
+              </div>
+            )}
+            {marketPath && (
+              <a className="report-market-link" href={marketPath} onClick={openZipMarket}>
+                {`See the ${p.zip_code} market →`}
+              </a>
+            )}
+          </div>
+        )}
         {utility && (
           <div className="stat-note report-line">
             {`Electricity: ${utility.utility}, rates set by the ${utility.regulator}. `}
@@ -1041,7 +1071,7 @@ function ParcelCard({ data, trend, theme, navigate, onPick, floodlensSummary }) 
           assessment check, the neighbors. A mortgage calculator isn't here: most parcels aren't
           for sale, and the ZIP Scorecard compares the cost of buying by ZIP. */}
       <div id="report-schools" className="report-anchor">
-        <NearbySchools key={`schools-${p.parcel_id}`} p={p} />
+        <NearbySchools key={`schools-${p.parcel_id}`} p={p} address={reportAddress} />
       </div>
       <div id="report-compare" className="report-anchor">
         <AssessmentComparison key={`compare-${p.parcel_id}`} p={p} comparison={data.comparison} />
