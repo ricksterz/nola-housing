@@ -11,7 +11,7 @@ import { TIMELINE_KINDS, buildTimeline, byYear, timelineKinds } from "../lib/tim
 import { subdivisionName, titleCase } from "../lib/names";
 import { assessorMarket, yearlyCost } from "../lib/costs";
 import { utilityFor } from "../lib/power";
-import { floodLensLink } from "../lib/links";
+import { floodLensLink, peopleLink } from "../lib/links";
 import { wakeFloodLens } from "../lib/floodlens";
 import FloodLensDetails from "../components/FloodLensDetails";
 import NearbySchools from "../components/NearbySchools";
@@ -1042,6 +1042,11 @@ function ParcelCard({ data, trend, theme, navigate, onPick, floodlensSummary, sc
             {marketPath && (
               <a className="report-market-link" href={marketPath} onClick={openZipMarket}>
                 {`See the ${p.zip_code} market →`}
+              </a>
+            )}
+            {p.zip_code && (
+              <a className="report-market-link report-people-link" href={peopleLink(p.zip_code)} onClick={() => trackEvent(EVENTS.openPeople)}>
+                {`Who lives in ${p.zip_code} →`}
               </a>
             )}
           </div>

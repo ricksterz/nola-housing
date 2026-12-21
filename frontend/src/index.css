@@ -744,6 +744,7 @@ h3.timeline-year { margin: 0; font-size: 12px; font-weight: 700; color: var(--te
   .report-anchor { scroll-margin-top: 104px; }
 }
 .report-market-link { display: inline-block; margin-top: 12px; font-size: 13.5px; font-weight: 600; }
+.report-people-link { margin-left: 18px; }
 .report-anchor:focus { outline: none; }
 
 /* Watchlist: Save buttons and the saved-items dashboard (views/Watchlist.jsx). */
