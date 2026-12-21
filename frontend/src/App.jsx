@@ -171,6 +171,20 @@ export default function App() {
             {view !== "home" && IS_STATIC && meta?.generated && (
               <span className="snapshot-badge">Snapshot · {meta.generated.slice(0, 10)}</span>
             )}
+            <a
+              className="btn topbar-3d"
+              href="/3d/"
+              title="3D Atlas"
+              aria-label="3D Atlas"
+              onClick={(e) => {
+                if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
+                e.preventDefault();
+                navigate({ view: "atlas", q: null, street: null, owner: null, geo: null });
+                window.scrollTo({ top: 0 });
+              }}
+            >
+              3D
+            </a>
             <ThemeToggle theme={theme} onToggle={() => setTheme(theme === "dark" ? "light" : "dark")} />
           </div>
         </div>

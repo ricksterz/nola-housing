@@ -11,6 +11,65 @@ const TILE_URL = "https://tile.openstreetmap.org/{z}/{x}/{y}.png";
 const ATTRIBUTION = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
 const LIST_COUNT = 12;
 const LIST_FIRST = 4; // shown before "Show more"
+const HINT_MS = 1600;
+
+function touchPoint(touches) {
+  let x = 0;
+  let y = 0;
+  for (const t of touches) {
+    x += t.clientX;
+    y += t.clientY;
+  }
+  return { x: x / touches.length, y: y / touches.length };
+}
+
+// One finger scrolls the page. Two fingers pan; pinch zoom stays Leaflet's. A one-finger drag
+// shows the hint. Mouse dragging is left on when the primary pointer is a mouse.
+function bindCooperativeTouch(map, onHint) {
+  const el = map.getContainer();
+  let last = null;
+  let start = null;
+  const onStart = (e) => {
+    if (e.touches.length >= 2) {
+      start = null;
+      return;
+    }
+    const t = e.touches[0];
+    start = { x: t.clientX, y: t.clientY, hinted: false };
+    last = null;
+  };
+  const onMove = (e) => {
+    if (e.touches.length >= 2) {
+      if (e.cancelable) e.preventDefault();
+      const c = touchPoint(e.touches);
+      if (last) map.panBy([last.x - c.x, last.y - c.y], { animate: false });
+      last = c;
+      return;
+    }
+    if (!start || start.hinted) return;
+    const t = e.touches[0];
+    const dx = t.clientX - start.x;
+    const dy = t.clientY - start.y;
+    if (dx * dx + dy * dy > 144) {
+      start.hinted = true;
+      onHint();
+    }
+  };
+  const onEnd = (e) => {
+    if (e.touches.length < 2) last = null;
+    if (e.touches.length === 0) start = null;
+  };
+  el.addEventListener("touchstart", onStart, { passive: true });
+  el.addEventListener("touchmove", onMove, { passive: false });
+  el.addEventListener("touchend", onEnd);
+  el.addEventListener("touchcancel", onEnd);
+  return () => {
+    el.removeEventListener("touchstart", onStart);
+    el.removeEventListener("touchmove", onMove);
+    el.removeEventListener("touchend", onEnd);
+    el.removeEventListener("touchcancel", onEnd);
+  };
+}
 
 function homeLine(h) {
   return [
@@ -52,6 +111,9 @@ export default function NearbyMap({ p, theme, onPick }) {
   const [mapFailed, setMapFailed] = useState(false);
   const [mapReady, setMapReady] = useState(false);
   const [showAll, setShowAll] = useState(false);
+  const [hint, setHint] = useState(false);
+  const hintTimer = useRef(null);
+  useEffect(() => () => clearTimeout(hintTimer.current), []);
   // Popups are built once per marker; they call the latest onPick through this ref.
   const pickRef = useRef(onPick);
   useEffect(() => {
@@ -70,18 +132,29 @@ export default function NearbyMap({ p, theme, onPick }) {
 
   useEffect(() => {
     let cancelled = false;
+    let unbind = () => {};
+    const coarse = window.matchMedia?.("(pointer: coarse)").matches;
     Promise.all([import("leaflet"), import("leaflet/dist/leaflet.css")])
       .then(([mod]) => {
         if (cancelled || !el.current) return;
         const L = mod.default || mod;
-        const map = L.map(el.current, { center: [p.lat, p.lng], zoom: 17, scrollWheelZoom: false });
+        // Touch: one finger scrolls the page (dragging off). A mouse still drags.
+        const map = L.map(el.current, { center: [p.lat, p.lng], zoom: 17, scrollWheelZoom: false, dragging: !coarse });
         L.tileLayer(TILE_URL, { attribution: ATTRIBUTION, maxZoom: 19 }).addTo(map);
+        if (coarse) {
+          unbind = bindCooperativeTouch(map, () => {
+            setHint(true);
+            clearTimeout(hintTimer.current);
+            hintTimer.current = setTimeout(() => setHint(false), HINT_MS);
+          });
+        }
         leaflet.current = { L, map, layer: L.layerGroup().addTo(map) };
         setMapReady(true);
       })
       .catch(() => !cancelled && setMapFailed(true));
     return () => {
       cancelled = true;
+      unbind();
       leaflet.current?.map.remove();
       leaflet.current = null;
     };
@@ -122,9 +195,25 @@ export default function NearbyMap({ p, theme, onPick }) {
           Google Maps ↗
         </a>
       </div>
-      {mapFailed ? <div className="empty">The map couldn't load. The nearby list below still works.</div> : <div ref={el} className={`nearby-map${theme === "dark" ? " nearby-map--dark" : ""}`} role="region" aria-label="Map of this home and nearby homes" />}
+      {mapFailed ? (
+        <div className="empty">The map couldn't load. The nearby list below still works.</div>
+      ) : (
+        <div className="nearby-map-frame">
+          <div ref={el} className={`nearby-map${theme === "dark" ? " nearby-map--dark" : ""}`} role="region" aria-label="Map of this home and nearby homes" />
+          <div className={`map-gesture-hint${hint ? " is-on" : ""}`} role="status" aria-live="polite">
+            {hint ? "Use two fingers to move the map" : ""}
+          </div>
+        </div>
+      )}
       {homes === null ? (
-        <div className="stat-note" style={{ marginTop: 10 }}>Finding nearby homes…</div>
+        <ul className="nearby-list" aria-busy="true" aria-label="Finding nearby homes">
+          {Array.from({ length: LIST_FIRST }, (_, i) => (
+            <li key={i} className="nearby-pending">
+              <span className="skeleton-line skeleton-line--value" />
+              <span className="skeleton-line skeleton-line--note" />
+            </li>
+          ))}
+        </ul>
       ) : listed.length ? (
         <ul className="nearby-list">
           {listed.map((h) => (

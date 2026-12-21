@@ -94,6 +94,22 @@ def test_lot_ids_prefer_the_recorded_lot(con):
     }
 
 
+def test_shared_lot_keeps_a_zone_every_unit_has():
+    same = [("X", "AREA WITH REDUCED FLOOD RISK DUE TO LEVEE", False, "70113", "2026-01-01")] * 3
+    assert export_static._shared_lot(same) == {
+        "flood_zone": "X",
+        "flood_zone_subtype": "AREA WITH REDUCED FLOOD RISK DUE TO LEVEE",
+        "flood_sfha": False,
+        "zip_code": "70113",
+        "nfhl_pulled_at": "2026-01-01",
+    }
+    mixed = [("X", None, False, "70113", None), ("AE", None, True, "70113", None)]
+    assert export_static._shared_lot(mixed) is None
+    assert export_static._shared_lot([]) is None
+    no_zip = [("X", None, False, "70113", None), ("X", None, False, "70130", None)]
+    assert export_static._shared_lot(no_zip) == {"flood_zone": "X", "flood_sfha": False}
+
+
 def test_aliases_open_the_one_building_or_parcel_on_the_lot(con):
     con.execute(load_address_points.TABLE_SQL)
     con.executemany(

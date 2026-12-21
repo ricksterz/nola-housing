@@ -47,7 +47,34 @@ export default function NearbySchools({ p, address }) {
     };
   }, []);
 
-  if (schools === undefined || p.lat == null || p.lng == null) return null;
+  if (p.lat == null || p.lng == null) return null;
+  if (schools === undefined) {
+    return (
+      <div className="panel" aria-busy="true">
+        <h2 className="panel-title">Schools near this address</h2>
+        <div className="panel-subtitle" style={{ marginBottom: 10 }}>
+          <span className="skeleton-line skeleton-line--note" />
+        </div>
+        <div className="btn-row" aria-hidden="true" style={{ marginBottom: 6 }}>
+          {SCHOOL_KINDS.map(([, label]) => (
+            <span key={label} className="btn btn-sm skeleton-chip">{label}</span>
+          ))}
+        </div>
+        <ul className="school-list">
+          {Array.from({ length: 4 }, (_, i) => (
+            <li key={i} className="school-row school-row--pending" aria-hidden="true">
+              <div className="school-main">
+                <span className="skeleton-line skeleton-line--value" />
+                <span className="skeleton-line skeleton-line--note" />
+              </div>
+              <span className="skeleton-line skeleton-line--short" />
+            </li>
+          ))}
+        </ul>
+        <span className="sr-only">Loading schools near this address</span>
+      </div>
+    );
+  }
   const zip = p.zip_code;
   const home = address || p.full_address || "";
   const all = schoolsForZipLink(zip, home);

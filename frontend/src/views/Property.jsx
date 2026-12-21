@@ -23,6 +23,7 @@ import Table from "../components/Table";
 import { Frame, currencyAxis, lineProps } from "../components/charts";
 import { monthLabel } from "../lib/rangeUtils";
 import { fmt, fmtCompactCurrency, seriesColor } from "../lib/theme";
+import { expandUnitGroups, filedAs } from "../lib/building";
 import { zipMarketFigures, zipMarketPath } from "../lib/zipMarket";
 
 // What goes in the search box and the URL for a parcel: its address, or its parcel number when it
@@ -33,6 +34,7 @@ function parcelQueryText(parcel, lookup) {
 
 // The same for any lookup result: a parcel page, or a building's list of units.
 function queryText(d) {
+  if (d.asked) return d.asked;
   return d.parcel ? parcelQueryText(d.parcel, d.lookup) : d.building.full;
 }
 
@@ -40,7 +42,7 @@ export default function Property({ ctx }) {
   const { meta, theme, navigate, url, scorecard } = ctx;
   const [address, setAddress] = useState(url.q || "");
   const [data, setData] = useState(null);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(Boolean(url.q));
   const [error, setError] = useState(null);
   const [trend, setTrend] = useState(null);
   const [street, setStreet] = useState(null); // { name, count, cities, entries } for a street list
@@ -166,9 +168,9 @@ export default function Property({ ctx }) {
           market context.
         </div>
       )}
-      {count > 0 && (
-        <div className="num no-print" style={{ fontSize: 12, color: "var(--text-dimmer)", marginBottom: 10 }}>
-          {count.toLocaleString()} parcels available
+      {count !== 0 && (
+        <div className="num no-print" style={{ fontSize: 12, color: "var(--text-dimmer)", marginBottom: 10, minHeight: 18 }}>
+          {count > 0 ? `${count.toLocaleString()} parcels available` : "\u00a0"}
         </div>
       )}
 
@@ -190,7 +192,8 @@ export default function Property({ ctx }) {
       )}
 
       {showStreet && <StreetList street={street} onPick={pickNearby} />}
-      {showParcel && data.building && !data.parcel && <BuildingView building={data.building} notice={data.notice} onPick={pickNearby} />}
+      {loading && !showParcel && !showStreet && <ReportSkeleton />}
+      {showParcel && data.building && !data.parcel && <BuildingView building={data.building} notice={data.notice} asked={data.asked} onPick={pickNearby} />}
       {showParcel && data.parcel && <ParcelCard data={data} trend={trend} theme={theme} navigate={navigate} onPick={pickNearby} floodlensSummary={meta?.floodlens} scorecard={scorecard} />}
     </div>
   );
@@ -206,27 +209,140 @@ function blockLabel(block) {
   return `${city ? `${city} · ` : ""}${n === 0 ? "1–99" : `${n.toLocaleString()} block`}`;
 }
 
+function FloodCardSkeleton() {
+  return (
+    <div className="flood-card" aria-busy="true">
+      <span className="sr-only">Loading flood zone</span>
+      <span className="skeleton-line skeleton-line--label" />
+      <span className="skeleton-line skeleton-line--title" style={{ marginTop: 8 }} />
+      <span className="skeleton-line" style={{ height: 48, marginTop: 8 }} />
+      <div className="flood-tiles" style={{ marginTop: 10 }} aria-hidden="true">
+        {["Ground elevation", "Levee", "Storm surge", "Past claims"].map((label) => (
+          <div key={label} className="flood-tile flood-tile--pending">
+            <div className="skeleton-line skeleton-line--label" />
+            <div className="skeleton-bar" />
+            <div className="skeleton-bar skeleton-bar--short" />
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function ReportSkeleton() {
+  return (
+    <div className="property-report" aria-busy="true">
+      <span className="sr-only">Loading property report</span>
+      <div className="panel">
+        <span className="skeleton-line" style={{ height: 26, width: "72%" }} />
+        <span className="skeleton-line skeleton-line--note" style={{ marginTop: 10 }} />
+        <span className="skeleton-line" style={{ height: 48, marginTop: 16 }} />
+        <div style={{ marginTop: 16 }}>
+          <FloodCardSkeleton />
+        </div>
+        <div className="stat-grid" style={{ marginTop: 18 }} aria-hidden="true">
+          {Array.from({ length: 4 }, (_, i) => (
+            <div key={i} className="skeleton-stat">
+              <span className="skeleton-line skeleton-line--label" />
+              <span className="skeleton-line skeleton-line--value" />
+            </div>
+          ))}
+        </div>
+      </div>
+      <div className="panel" aria-hidden="true">
+        <h2 className="panel-title">Schools near this address</h2>
+        <ul className="school-list">
+          {Array.from({ length: 4 }, (_, i) => (
+            <li key={i} className="school-row school-row--pending">
+              <span className="skeleton-line skeleton-line--value" />
+            </li>
+          ))}
+        </ul>
+      </div>
+    </div>
+  );
+}
+
+// The units on one lot share its flood zone. The building file carries it once the export does;
+// until then the first unit's page is the same point, and a skeleton holds the card's height.
+function SharedLot({ building, address }) {
+  const embedded = building.lot?.flood_zone ? building.lot : null;
+  const [lot, setLot] = useState(embedded);
+  const [pending, setPending] = useState(!embedded && Boolean(building.units?.length));
+  useEffect(() => {
+    if (embedded || !building.units?.length) return undefined;
+    let live = true;
+    getPropertyLookup(`Parcel ${building.units[0].parcel_id}`)
+      .then((doc) => {
+        if (!live) return;
+        const p = doc?.parcel;
+        if (!p?.flood_zone) return;
+        const sameSpot =
+          building.lat == null ||
+          (p.lat != null && Math.abs(p.lat - building.lat) < 0.002 && Math.abs(p.lng - building.lng) < 0.002);
+        if (!sameSpot) return;
+        setLot({
+          flood_zone: p.flood_zone,
+          flood_zone_subtype: p.flood_zone_subtype,
+          flood_sfha: p.flood_sfha,
+          zip_code: p.zip_code,
+          nfhl_pulled_at: p.nfhl_pulled_at,
+        });
+      })
+      .catch(() => {})
+      .finally(() => live && setPending(false));
+    return () => {
+      live = false;
+    };
+  }, [building, embedded]);
+  if (pending) return <FloodCardSkeleton />;
+  if (!lot?.flood_zone) return null;
+  const p = {
+    ...lot,
+    lat: building.lat,
+    lng: building.lng,
+    parish: building.parish,
+    full_address: building.full,
+  };
+  return (
+    <div className="shared-lot">
+      <p className="stat-note" style={{ margin: "0 0 8px", color: "var(--text)" }}>
+        Same for every unit on this lot.
+      </p>
+      <FloodZone p={p} floodlens={null} floodlensSummary={null} address={address} />
+    </div>
+  );
+}
+
 // A condo or apartment building: every unit on record at one address (and any lot or common-area
-// parcel there), each opening its own page.
-function BuildingView({ building, notice, onPick }) {
+// parcel there), each opening its own page. An alias ("1300 Perdido St", filed as 1227 Poydras)
+// keeps the address the reader typed as the heading.
+function BuildingView({ building, notice, asked, onPick }) {
   const units = building.units.filter((u) => u.unit);
   const other = building.units.filter((u) => !u.unit);
   const [street, ...rest] = building.full.split(",");
+  const alias = filedAs(asked, street);
+  const place = alias ? alias.asked : street;
+  const count = units.length || other.length;
   return (
     <div className="panel">
       <div className="parcel-header">
         <div>
-          <h2 className="parcel-address">{building.full}</h2>
-          <div className="parcel-sub">{`${building.parish === "jefferson" ? "Jefferson Parish" : "Orleans Parish"} · ${(units.length || other.length).toLocaleString()} unit${(units.length || other.length) === 1 ? "" : "s"} on record`}</div>
+          <h2 className="parcel-address">{alias ? alias.asked : building.full}</h2>
+          <div className="parcel-sub">
+            {alias && <div className="parcel-filed">{`Filed as ${alias.filed}`}</div>}
+            {`${building.parish === "jefferson" ? "Jefferson Parish" : "Orleans Parish"} · ${count.toLocaleString()} unit${count === 1 ? "" : "s"} on record`}
+          </div>
         </div>
         <div className="parcel-actions">
-          <CopyLinkButton address={building.full} />
+          <CopyLinkButton address={asked || building.full} />
         </div>
       </div>
       {notice && <div className="stat-note" style={{ margin: "0 0 10px", color: "var(--text)" }}>{notice}</div>}
+      <SharedLot building={building} address={asked || building.full} />
       {units.length > 0 ? (
         <>
-          <div className="stat-section-title">Units at {street}</div>
+          <div className="stat-section-title">Units at {place}</div>
           <div className="street-numbers">
             {units.map((u) => (
               <button key={u.parcel_id} type="button" className="btn street-number" title={u.full} onClick={() => onPick(`Parcel ${u.parcel_id}`)}>
@@ -237,7 +353,7 @@ function BuildingView({ building, notice, onPick }) {
         </>
       ) : (
         <>
-          <div className="stat-section-title">{`${other.length} units at ${street}`}</div>
+          <div className="stat-section-title">{`${other.length} units at ${place}`}</div>
           {!notice && <div className="stat-note" style={{ marginBottom: 6 }}>The City's records don't number these units; each is its own tax bill. Find yours by owner or tax bill.</div>}
           <UnitDirectory records={other} onPick={onPick} />
         </>
@@ -264,9 +380,7 @@ function BuildingView({ building, notice, onPick }) {
 // Units the roll doesn't number (Orleans condos): one row per owner, A–Z, since a name is what
 // people know. An owner with several units shows the count and opens to their tax bills. A dense
 // grid with a filter, so a 90-unit building fits on a phone screen or two.
-function UnitDirectory({ records, onPick }) {
-  const [query, setQuery] = useState("");
-  const [open, setOpen] = useState(null);
+function groupUnits(records) {
   const groups = [];
   const byOwner = new Map();
   for (const u of records) {
@@ -279,6 +393,24 @@ function UnitDirectory({ records, onPick }) {
   }
   groups.sort((a, b) => (a.key.startsWith("~") - b.key.startsWith("~")) || a.label.localeCompare(b.label));
   for (const g of groups) g.units.sort((a, b) => String(a.tax_bill).localeCompare(String(b.tax_bill)));
+  return groups;
+}
+
+function UnitDirectory({ records, onPick }) {
+  const [query, setQuery] = useState("");
+  const groups = groupUnits(records);
+  // A single owner, or a short list, starts open: the reader shouldn't have to tap just to see the units.
+  const [open, setOpen] = useState(() =>
+    expandUnitGroups(groups.length, records.length) ? new Set(groups.filter((g) => g.units.length > 1).map((g) => g.key)) : new Set(),
+  );
+  function toggleGroup(key) {
+    setOpen((cur) => {
+      const next = new Set(cur);
+      if (next.has(key)) next.delete(key);
+      else next.add(key);
+      return next;
+    });
+  }
   const words = query.toUpperCase().split(/\s+/).filter(Boolean);
   const shown = words.length
     ? groups.filter((g) => words.every((w) => g.key.includes(w) || g.units.some((u) => String(u.tax_bill || u.parcel_id).includes(w))))
@@ -314,12 +446,12 @@ function UnitDirectory({ records, onPick }) {
               <span className="unit-bill">{bill(g.units[0])}</span>
             </button>
           ) : (
-            <div key={g.key} className={`unit-group${open === g.key ? " unit-group--open" : ""}`}>
-              <button type="button" className="unit-cell" aria-expanded={open === g.key} onClick={() => setOpen(open === g.key ? null : g.key)}>
+            <div key={g.key} className={`unit-group${open.has(g.key) ? " unit-group--open" : ""}`}>
+              <button type="button" className="unit-cell" aria-expanded={open.has(g.key)} onClick={() => toggleGroup(g.key)}>
                 <span className="unit-owner">{g.label}</span>
                 <span className="unit-count">{`${g.units.length} units`}</span>
               </button>
-              {open === g.key && (
+              {open.has(g.key) && (
                 <div className="unit-group-bills">
                   {g.units.map((u) => (
                     <button key={u.parcel_id} type="button" className="btn street-number" onClick={() => onPick(`Parcel ${u.parcel_id}`)}>
@@ -749,6 +881,7 @@ function ParcelCard({ data, trend, theme, navigate, onPick, floodlensSummary, sc
   const yearly = yearlyCost(p, costs);
   const v = data.valuation;
   const address = p.full_address || `Parcel ${p.parcel_id}`;
+  const alias = filedAs(data.asked, address);
   const utility = utilityFor(p.parish);
   const hasAddress = Boolean(p.full_address);
   // exempt_val is every exemption combined (homestead, veterans', religious, public...). A parcel
@@ -970,8 +1103,9 @@ function ParcelCard({ data, trend, theme, navigate, onPick, floodlensSummary, sc
       <div className="panel">
         <div className="parcel-header">
           <div>
-            <h2 className="parcel-address">{address}</h2>
+            <h2 className="parcel-address">{alias?.asked || address}</h2>
             <div className="parcel-sub">
+              {alias && <div className="parcel-filed">{`Filed as ${alias.filed}`}</div>}
               {`${p.parish === "jefferson" ? "Jefferson Parish" : "Orleans Parish"} · ${p.tax_bill_number && p.tax_bill_number === p.parcel_id ? "Tax bill" : "Parcel"} ${p.parcel_id}${hasAddress ? "" : ` · No street address listed${p.city ? ` · ${p.city}` : ""}`}`}
             </div>
           </div>
@@ -1023,6 +1157,19 @@ function ParcelCard({ data, trend, theme, navigate, onPick, floodlensSummary, sc
           <FloodZone p={p} floodlens={data.floodlens} floodlensSummary={floodlensSummary} address={reportAddress} />
         </div>
         {sections.filter(([title]) => title !== "Valuation").map((sec) => renderSection(sec))}
+        {!showMarket && p.zip_code && !scorecard && (
+          <div className="stat-section" aria-busy="true">
+            <div className="stat-section-title">ZIP market context</div>
+            <div className="stat-grid" aria-hidden="true">
+              {Array.from({ length: 3 }, (_, i) => (
+                <div key={i} className="skeleton-stat">
+                  <span className="skeleton-line skeleton-line--label" />
+                  <span className="skeleton-line skeleton-line--value" />
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
         {showMarket && (
           <div id="report-market" className="report-anchor stat-section">
             <div className="stat-section-title">ZIP market context</div>

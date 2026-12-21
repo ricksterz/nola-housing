@@ -281,6 +281,15 @@ def export_properties(con) -> int:
                     "owner": parcel.get("owner_name"),
                 }
             )
+            b.setdefault("_flood", []).append(
+                (
+                    parcel.get("flood_zone"),
+                    parcel.get("flood_zone_subtype"),
+                    parcel.get("flood_sfha"),
+                    parcel.get("zip_code"),
+                    parcel.get("nfhl_pulled_at"),
+                )
+            )
         else:
             parcel["full_address"] = queries.full_address_or_none(parcel)
         parcel.pop("assessed_value_history", None)
@@ -351,6 +360,7 @@ def export_properties(con) -> int:
         written.add(slug)
         b["slug"] = slug
         first = b.pop("parcel")
+        lot = _shared_lot(b.pop("_flood", []))
         units = sorted(
             b["units"], key=lambda u: (_natural(u["unit"] or ""), u["tax_bill"] or "", u["parcel_id"])
         )
@@ -363,6 +373,7 @@ def export_properties(con) -> int:
                     "parish": first["parish"],
                     "lat": first.get("lat"),
                     "lng": first.get("lng"),
+                    **({"lot": lot} if lot else {}),
                 }
             },
         )
@@ -465,6 +476,29 @@ def _address_aliases(con, known: set, lot_targets: dict, buildings: dict) -> lis
         full = queries._title_case_address(address) + (f",{city_zip}" if city_zip else "")
         out.append((address, full, slug, roll_full))
     return out
+
+
+def _shared_lot(rows: list[tuple]) -> dict | None:
+    """Flood zone (and ZIP, when every unit agrees) for a building page.
+
+    Rows are ``(zone, subtype, sfha, zip, pulled)`` for each unit. None when the units don't
+    share one zone, so the page doesn't state a flood zone that only some of them have.
+    """
+    if not rows:
+        return None
+    if len({r[0] for r in rows}) != 1 or not rows[0][0]:
+        return None
+    zone, sub, sfha, zip_code, pulled = rows[0]
+    lot: dict = {"flood_zone": zone}
+    if sub:
+        lot["flood_zone_subtype"] = sub
+    if sfha is not None:
+        lot["flood_sfha"] = bool(sfha)
+    if len({r[3] for r in rows}) == 1 and zip_code:
+        lot["zip_code"] = zip_code
+    if len({r[4] for r in rows}) == 1 and pulled:
+        lot["nfhl_pulled_at"] = pulled
+    return lot
 
 
 def _natural(label: str) -> list:
