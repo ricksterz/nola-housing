@@ -11,7 +11,27 @@ const DEFAULT_VISIBLE = 8;
 // already-selected ZIP stays visible even while its group is collapsed.
 export default function GeoPicker({ geos, selected, onToggle, multi = false, colorOf, max = 6 }) {
   const [expanded, setExpanded] = useState({});
-  if (!geos) return <div className="loading">Loading geographies…</div>;
+  if (!geos) {
+    return (
+      <div className="geo-groups" aria-busy="true" aria-label="Geography">
+        <span className="sr-only">Loading geographies</span>
+        {[
+          ["Metro & parishes", 3],
+          ["Metairie · Jefferson", 8],
+          ["New Orleans · Orleans", 8],
+        ].map(([label, n]) => (
+          <div className="geo-group" key={label}>
+            <span className="geo-group-label">{label}</span>
+            {Array.from({ length: n }, (_, i) => (
+              <span key={i} className="btn btn-sm skeleton-chip" aria-hidden="true">
+                70115
+              </span>
+            ))}
+          </div>
+        ))}
+      </div>
+    );
+  }
   const isSel = (g) => selected.some((s) => s.geo_level === g.geo_level && s.geo_id === g.geo_id);
   const groups = [
     { label: "Metro & parishes", items: geos.filter((g) => g.geo_level !== "zip"), collapsible: false },

@@ -1,6 +1,8 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { DEFAULT_GEO, PARISH_DEFAULT_ZIP, parseGeo, scopeForGeo } from "../lib/geo";
 import { fmt, fmtCompactCurrency } from "../lib/theme";
 import { monthsSince } from "../lib/rangeUtils";
+import { SkeletonStats } from "./Skeleton";
 import StatTile from "./StatTile";
 
 const SCOPES = [
@@ -10,8 +12,33 @@ const SCOPES = [
 ];
 
 export default function MacroStrip({ ctx }) {
-  const { scorecard, macro } = ctx;
-  const [scope, setScope] = useState("22071");
+  const { scorecard, macro, geos, navigate, url } = ctx;
+  // On the market overview the ZIP card and this snapshot name the same parish. Elsewhere the
+  // snapshot is its own control (those pages have no ZIP card to follow).
+  const onOverview = url.view === "overview";
+  const area = onOverview ? parseGeo(url.geo) || DEFAULT_GEO : null;
+  const [scope, setScope] = useState(() => (area ? scopeForGeo(area, geos) : "22071"));
+  const geoKey = `${url.view}|${url.geo || ""}`;
+  const seenGeo = useRef(geoKey);
+  useEffect(() => {
+    if (!onOverview) return;
+    const nextArea = parseGeo(url.geo) || DEFAULT_GEO;
+    const next = scopeForGeo(nextArea, geos);
+    const geoChanged = seenGeo.current !== geoKey;
+    seenGeo.current = geoKey;
+    // Metro is a choice on top of whatever ZIP is open. A new ZIP (or parish) leaves it.
+    setScope((cur) => (!geoChanged && cur === "35380" ? cur : next));
+  }, [onOverview, url.geo, geos, geoKey]);
+
+  function selectScope(id) {
+    setScope(id);
+    if (!onOverview || id === "35380") return;
+    const zip = PARISH_DEFAULT_ZIP[id];
+    if (!zip || !area) return;
+    // Already a ZIP in this parish: leave 70118 on Orleans instead of jumping back to the default.
+    if (area.geo_level === "zip" && scopeForGeo(area, geos) === id) return;
+    navigate({ geo: `zip:${zip}` });
+  }
   const sc = SCOPES.find((s) => s.id === scope);
   const row = scorecard?.rows?.find((r) => r.geo_level === sc.level && r.geo_id === sc.id);
   const mortgage = macro?.mortgage_rate_30yr;
@@ -38,7 +65,7 @@ export default function MacroStrip({ ctx }) {
         <div className="stat-label" style={{ marginBottom: 0 }}>Snapshot</div>
         <div className="seg" role="group" aria-label="Area">
           {SCOPES.map((s) => (
-            <button key={s.id} className={`seg-btn${scope === s.id ? " is-active" : ""}`} onClick={() => setScope(s.id)} aria-pressed={scope === s.id}>
+            <button key={s.id} className={`seg-btn${scope === s.id ? " is-active" : ""}`} onClick={() => selectScope(s.id)} aria-pressed={scope === s.id}>
               {s.label}
             </button>
           ))}
@@ -54,7 +81,12 @@ export default function MacroStrip({ ctx }) {
           {`Redfin's public release ends at ${fmt.monthYear(row.price_month)} — sale-price figures lag the market.`}
         </div>
       )}
-      {loading && <div className="loading">Loading…</div>}
+      {loading && (
+        <div aria-busy="true">
+          <span className="sr-only">Loading market snapshot</span>
+          <SkeletonStats />
+        </div>
+      )}
       {!loading && !row && <div className="empty">No market rows for this area yet.</div>}
       {row && (
         <div className="stat-grid">

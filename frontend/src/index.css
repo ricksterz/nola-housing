@@ -288,6 +288,25 @@ h3.timeline-year { margin: 0; font-size: 12px; font-weight: 700; color: var(--te
 .method-note { font-size: 11.5px; color: var(--text-dimmer); line-height: 1.65; max-width: 780px; }
 .link-button { appearance: none; background: none; border: none; padding: 0; font: inherit; color: var(--blue); text-decoration: underline; cursor: pointer; }
 .loading { color: var(--text-dim); font-size: 13px; }
+.skeleton-line, .skeleton-bar, .skeleton-spark {
+  display: block;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--text-dimmer) 28%, transparent);
+}
+.skeleton-line { height: 12px; width: 100%; }
+.skeleton-line--label { height: 10px; width: 46%; margin-bottom: 8px; }
+.skeleton-line--value { height: 16px; width: 62%; }
+.skeleton-line--note { height: 10px; width: 78%; margin-top: 6px; }
+.skeleton-line--title { height: 14px; width: 42%; }
+.skeleton-line--short { width: 28%; height: 12px; }
+.skeleton-bar { height: 14px; width: 48%; margin-top: 6px; }
+.skeleton-bar--short { height: 10px; width: 80%; }
+.skeleton-spark { height: 26px; width: 96px; margin-top: 8px; }
+.skeleton-stat { min-height: 104px; }
+.skeleton-block { background: color-mix(in srgb, var(--text-dimmer) 14%, var(--panel)); }
+.skeleton-chip { pointer-events: none; color: transparent; border-color: transparent; background: color-mix(in srgb, var(--text-dimmer) 22%, var(--panel)); }
+.parcel-filed { font-weight: 650; color: var(--text-bright); margin-bottom: 2px; }
+.school-row--pending { min-height: 52px; align-items: center; }
 .error { color: var(--red); font-size: 13px; }
 .range-stats { display: flex; align-items: baseline; gap: 18px 32px; margin-bottom: 18px; flex-wrap: wrap; }
 .range-stat-value { font-weight: 650; font-size: 17px; color: var(--text); letter-spacing: -0.01em; }
@@ -310,6 +329,13 @@ h3.timeline-year { margin: 0; font-size: 12px; font-weight: 700; color: var(--te
 /* ---------- Footer ---------- */
 /* FloodLens facts inside the flood card (components/FloodLensDetails.jsx). */
 .floodlens-live { margin-top: 10px; padding-top: 10px; border-top: 1px solid color-mix(in srgb, currentColor 14%, transparent); }
+.flood-tiles-wrap { position: relative; }
+.floodlens-status {
+  position: absolute; left: 50%; bottom: 8px; transform: translateX(-50%); z-index: 1;
+  max-width: calc(100% - 16px); padding: 6px 12px; border-radius: 999px; text-align: center;
+  background: color-mix(in srgb, var(--panel) 94%, #000); color: var(--text); border: 1px solid var(--border);
+  font-size: 13px; font-weight: 600; pointer-events: none;
+}
 .floodlens-spinner { display: inline-block; width: 11px; height: 11px; margin-right: 8px; vertical-align: -1px; border: 2px solid var(--border); border-top-color: var(--text-dim); border-radius: 50%; animation: floodlens-spin 0.9s linear infinite; }
 .flood-tiles { margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(118px, 1fr)); gap: 8px; }
 .flood-tile { min-width: 0; padding: 8px 10px; border-radius: 8px; background: color-mix(in srgb, var(--panel) 70%, transparent); border: 1px solid color-mix(in srgb, currentColor 10%, transparent); }
@@ -322,7 +348,10 @@ h3.timeline-year { margin: 0; font-size: 12px; font-weight: 700; color: var(--te
 .flood-more-body { margin-top: 6px; line-height: 1.6; max-width: 780px; }
 .flood-more-body p { margin: 0 0 6px; }
 @keyframes floodlens-spin { to { transform: rotate(360deg); } }
-@media (prefers-reduced-motion: reduce) { .floodlens-spinner { animation: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .floodlens-spinner { animation: none; }
+  .map-gesture-hint { transition: none; }
+}
 
 
 /* Schools near an address (components/NearbySchools.jsx): public and private side by side. */
@@ -363,7 +392,18 @@ h3.timeline-year { margin: 0; font-size: 12px; font-weight: 700; color: var(--te
 
 /* Property map & nearby homes. The map is isolated so Leaflet's pane z-indexes (up to 1000)
    can't cover the address suggestions or anything else on the page. */
+.nearby-map-frame { position: relative; }
 .nearby-map { height: 320px; border-radius: var(--radius-sm); border: 1px solid var(--border); overflow: hidden; position: relative; isolation: isolate; z-index: 0; background: var(--panel); }
+.map-gesture-hint {
+  position: absolute; z-index: 2; left: 50%; top: 50%; transform: translate(-50%, -50%);
+  max-width: calc(100% - 24px); padding: 8px 14px; border-radius: 999px; text-align: center;
+  background: color-mix(in srgb, var(--panel) 92%, #000); color: var(--text-bright);
+  border: 1px solid var(--border); box-shadow: var(--shadow); font-size: 13px; font-weight: 650;
+  pointer-events: none; opacity: 0; transition: opacity 0.18s ease;
+}
+.map-gesture-hint.is-on { opacity: 1; }
+.map-gesture-hint:empty { display: none; }
+.nearby-pending { padding: 9px 0; display: flex; flex-direction: column; gap: 6px; }
 .nearby-map--dark .leaflet-tile-pane { filter: invert(1) hue-rotate(180deg) brightness(0.9) contrast(0.9); }
 .nearby-map .leaflet-control-container .leaflet-control-attribution { font-size: 10px; background: color-mix(in srgb, var(--panel) 85%, transparent); color: var(--text-dim); }
 .nearby-map .leaflet-control-attribution a { color: var(--text-dim); }
@@ -492,6 +532,7 @@ h3.timeline-year { margin: 0; font-size: 12px; font-weight: 700; color: var(--te
 .path--schools { --accent: #7cc47f; }
 .path--flood { --accent: #6fb3e0; }
 .path--power { --accent: var(--ai); }
+.path--atlas { --accent: var(--gold); grid-column: 1 / -1; }
 [data-theme="light"] .path--housing { --accent: #b84d38; }
 [data-theme="light"] .path--schools { --accent: #2b7a40; }
 [data-theme="light"] .path--flood { --accent: #24689a; }
@@ -513,6 +554,11 @@ h3.timeline-year { margin: 0; font-size: 12px; font-weight: 700; color: var(--te
 .path:hover .path-arrow { transform: translateX(4px); }
 .path--schools:hover .path-arrow, .path--flood:hover .path-arrow { transform: translate(3px, -3px); }
 
+@media (min-width: 761px) {
+  .path--atlas { flex-direction: row; }
+  .path--atlas .path-art { flex: 1.15; aspect-ratio: auto; min-height: 220px; border-bottom: none; border-right: 1px solid var(--border-alt); }
+  .path--atlas .path-body { flex: 1; justify-content: center; }
+}
 @media (max-width: 760px) {
   .paths { grid-template-columns: 1fr; }
 }
@@ -742,6 +788,21 @@ h3.timeline-year { margin: 0; font-size: 12px; font-weight: 700; color: var(--te
   .key-stat dd { font-size: 18px; }
   .report-jumps a { padding: 4px 10px; font-size: 12px; }
   .report-anchor { scroll-margin-top: 104px; }
+}
+/* Coarse pointers (phones, iPads): taps need 44px, and the sticky stack grows with them.
+   The top bar is 10px padding + a 44px control + 10px padding + the 1px border (65px). The jump
+   bar under it is 8px + a 44px chip + 10px + its border (63px). scroll-margin clears both. */
+@media (pointer: coarse) {
+  .topbar-inner { min-height: 64px; }
+  .theme-toggle { width: 44px; height: 44px; }
+  .theme-toggle svg { width: 18px; height: 18px; }
+  .btn, .btn-primary, .seg-btn, .report-jumps a, .suggestion, .unit-cell { min-height: 44px; }
+  .seg-btn { padding: 0 14px; display: inline-flex; align-items: center; }
+  .suggestion { display: flex; flex-direction: column; justify-content: center; }
+  .report-jumps { top: 65px; }
+  .report-jumps a { padding: 0 14px; display: inline-flex; align-items: center; font-size: 13px; }
+  .report-anchor { scroll-margin-top: 128px; }
+  .nearby-map-frame .leaflet-container { touch-action: pan-y; }
 }
 .report-market-link { display: inline-block; margin-top: 12px; font-size: 13.5px; font-weight: 600; }
 .report-anchor:focus { outline: none; }
