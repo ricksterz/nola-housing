@@ -60,6 +60,13 @@ with `VITE_STATIC_DATA=true`, run `python -m etl.prerender --dist frontend/dist`
   (many list only the rooms being worked on). Never call a footprint living area, and never feed these
   into `building_area`, `year_built` or the value estimate. The outlines are undated (about 2020-21), so
   a lot demolished or built on since 2019 shows none.
+- Open code-enforcement cases (`etl/load_case_details.py`, weekly, table `code_case_details`): what the
+  City cited, unpaid fees and the next hearing, shown only for cases `code_cases` (the full case list)
+  says are open. Never take open/closed from the "active pipeline" dataset (`8pqz-ftzc`): about half the
+  cases it calls open are closed on the full list. Fees show only after a guilty finding (the pipeline
+  keeps listing them after a dismissal). Always say the balance needs confirming with the City, never
+  name a person, and never use cases to rank or score a place. The violations' free-text `description`
+  is never requested.
 - Orleans City records (`etl/load_city_records.py`, weekly): permits, code-enforcement cases and
   short-term rental licenses from data.nola.gov, matched to parcels by tax bill, lot (GEOPIN) or
   address. Those datasets also carry owners', applicants', contractors' and STR operators' names,

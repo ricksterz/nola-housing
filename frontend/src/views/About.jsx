@@ -65,6 +65,7 @@ export default function About({ ctx }) {
             Assessed values aren't published as open data anywhere; see Methodology.
           </li>
           <li><strong>City of New Orleans open data</strong> — building permits, code-enforcement cases and short-term rental licenses for Orleans properties (data.nola.gov, public domain), matched to each parcel by tax bill, lot or address. Names and contact details on those records aren&apos;t kept. Weekly.</li>
+          <li><strong>City of New Orleans open code-enforcement cases</strong> — the violations cited, fees listed as unpaid and next hearing for cases the City hasn&apos;t closed (data.nola.gov, public domain). Weekly.</li>
           <li><strong>City of New Orleans zoning and historic district maps</strong> — the zoning district and local historic district of each Orleans property (data.nola.gov), placed by the lot&apos;s center point. Weekly.</li>
           <li><strong>City of New Orleans building outlines</strong> — the footprint of the largest building on an Orleans lot (data.nola.gov, public domain). For homes built since 2012, bedrooms, bathrooms and size come from the City&apos;s new-construction permits. Weekly.</li>
           <li><strong>U.S. Census Bureau</strong> — ZIP Code Tabulation Area boundaries, used to place parcels in a ZIP, and American Community Survey 5-year estimates of property taxes paid and home values, used for each ZIP's effective tax rate. Checked monthly, updated when a new 5-year release comes out.</li>
@@ -104,6 +105,15 @@ export default function About({ ctx }) {
             <li>Assessed value is set by the Assessor for tax purposes. Louisiana assesses land and homes at 10% of fair market value and commercial buildings at 15%, so assessed × 10 gives the Assessor's market value only for a home. A Jefferson home's report shows that figure, marked ≈ (a home here is zoned residential or, with no zoning on the roll, has a homestead exemption); other parcels show no market value. It is the Assessor's value for tax purposes, not an appraisal or a price.</li>
             <li>Exemptions are shown as published. The standard homestead exemption is $7,500 of assessed value ($75,000 of market value). For tax-exempt owners such as churches and nonprofits, the figure can equal the full assessed value.</li>
             <li>Fields the source doesn't carry, such as year built, living area and sale date, are left off the record rather than shown blank.</li>
+          </ul>
+        </div>
+        <div className="faq-item">
+          <div className="faq-q">Open code-enforcement cases in New Orleans</div>
+          <ul className="text-list">
+            <li>A case is open when the City's full case list says so. Its separate list of active cases still shows many that the full list says were closed, so we don't use its open or closed flag.</li>
+            <li>The violations are everything cited over the life of the case, so some may be fixed. The City closes a case once any judgment is paid and the violations are fixed, and some have stayed open for ten years or more.</li>
+            <li>Unpaid fees are shown only when the latest hearing ended in a guilty finding. They are the City's figure on the day we loaded it, not a payoff amount. Unpaid fines can be added to the property's tax bill as a lien, so confirm the balance with Code Enforcement.</li>
+            <li>No open case here doesn't mean there is none: a case the City filed without a lot number, or against another lot, isn't matched.</li>
           </ul>
         </div>
         <div className="faq-item">
