@@ -108,8 +108,8 @@ from a database (`NOLA_DB_PATH=... python -m etl.export_static`), build with
   (/terms/, /privacy/). Placeholders (`{operated_by}`, `{owner}`, `{parties}`, `{same_operator}`)
   are filled the same way in both (`legalFill`, `legal_fill`).
 - The Terms and Privacy Policy cover all four sites: nolaatlas.com, School Finder
-  (schools.nolaatlas.com), FloodLens (flood.nolaatlas.com) and People (people.nolaatlas.com). School
-  Finder and FloodLens link to /terms/ and /privacy/; People has only its own disclaimer so far.
+  (schools.nolaatlas.com), FloodLens (flood.nolaatlas.com) and People (people.nolaatlas.com). Each
+  links to /terms/ and /privacy/ (People from the disclaimer in its `site/common.js`).
   A change to what any of them collects belongs in this Privacy Policy and in that site's own note.
 - `legal.json` ships in the app's bundle, so it holds only public text: no internal notes, no
   planned company name. `operator` and `operator_full` stay null until the LLC is registered; then
