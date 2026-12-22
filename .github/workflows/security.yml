@@ -39,10 +39,12 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install pip-audit
+      # Temporary skip: CVE-2026-137940 in Pillow 13.0.0 has no fixed release yet. Pillow only draws
+      # link-preview images at build time (etl/og_images.py). Remove the skip once a fix ships.
       - name: Audit ETL/root dependencies
-        run: pip-audit -r requirements.txt
+        run: pip-audit -r requirements.txt --ignore-vuln CVE-2026-137940
       - name: Audit backend dependencies
-        run: pip-audit -r backend/requirements.txt
+        run: pip-audit -r backend/requirements.txt --ignore-vuln CVE-2026-137940
 
   python-bandit:
     name: Python static security analysis (bandit)
