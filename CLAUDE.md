@@ -4,7 +4,8 @@ Property and market data for New Orleans and Metairie: a Python ETL into DuckDB,
 React site on GitHub Pages (nolaatlas.com), and a Cloudflare Worker for link previews. The
 README covers layout, setup, data sources and refresh cadence; this file holds the rules that
 aren't obvious from the code. Sister services: FloodLens (flood.nolaatlas.com, repo
-ricksterz/floodlens) and School Finder (schools.nolaatlas.com).
+ricksterz/floodlens), School Finder (schools.nolaatlas.com) and People (people.nolaatlas.com, repo
+ricksterz/nola-people).
 
 ## Checks before pushing
 
@@ -106,8 +107,9 @@ from a database (`NOLA_DB_PATH=... python -m etl.export_static`), build with
   `frontend/src/data/legal.json`, read by the app (`lib/legal.js`) and `etl/prerender.py`
   (/terms/, /privacy/). Placeholders (`{operated_by}`, `{owner}`, `{parties}`, `{same_operator}`)
   are filled the same way in both (`legalFill`, `legal_fill`).
-- The Terms and Privacy Policy cover all three sites: nolaatlas.com, School Finder
-  (schools.nolaatlas.com) and FloodLens (flood.nolaatlas.com), which link to /terms/ and /privacy/.
+- The Terms and Privacy Policy cover all four sites: nolaatlas.com, School Finder
+  (schools.nolaatlas.com), FloodLens (flood.nolaatlas.com) and People (people.nolaatlas.com). School
+  Finder and FloodLens link to /terms/ and /privacy/; People has only its own disclaimer so far.
   A change to what any of them collects belongs in this Privacy Policy and in that site's own note.
 - `legal.json` ships in the app's bundle, so it holds only public text: no internal notes, no
   planned company name. `operator` and `operator_full` stay null until the LLC is registered; then
@@ -147,6 +149,24 @@ from a database (`NOLA_DB_PATH=... python -m etl.export_static`), build with
   Actions schedules proved unreliable for this (a 5-minute cron never fired).
 - The link-preview Worker is not deployed by CI: run `npx wrangler deploy --config wrangler.toml` in
   `cloudflare/link-previews` after changing it.
+
+## People (people.nolaatlas.com)
+
+- Census figures by ZIP (population, age and sex, median household income) and an Insights page on
+  how the population is changing. A static site with no build step, on GitHub Pages from
+  `ricksterz/nola-people`, which refreshes its own data.
+- An address report links to it ("Who lives in {ZIP}", `peopleLink` in `lib/links.js`) with only the
+  ZIP: never the address, the owner or anything else from the page.
+- It describes who lives in a ZIP, so its figures must never feed Rank ZIPs or any other score,
+  order, filter or recommendation of places here (see the Rank ZIPs rule). Keep the link's wording
+  neutral, never a selling point or a warning.
+- It has no analytics and sets no cookies, and the Privacy Policy says so. Adding either there means
+  changing the policy here first.
+- Its loader (`etl/load_acs.py`) reads this repo: `ZIPS_BY_PARISH`, `PARISHES` and `ACS_TABLE_URL` in
+  `etl/config.py`, and `ZIP_NAMES` in `backend/queries.py` as a literal dict. Renaming or moving them
+  breaks its next refresh; a missing `ZIP_NAMES` raises no error and just shows "ZIP 70130" for names.
+- It isn't in the main nav and doesn't carry the shared header: its bar is the wordmark (home) and
+  its own two pages, People and Insights.
 
 ## Navigation across the three sites
 
