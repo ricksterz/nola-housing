@@ -25,10 +25,11 @@ test("legal.json carries no internal notes (the app bundles it)", () => {
   for (const key of Object.keys(legal)) assert.doesNotMatch(key, /^_|when_registered/);
 });
 
-test("the terms and privacy policy cover School Finder and FloodLens", () => {
+test("the terms and privacy policy cover School Finder, FloodLens and People", () => {
   for (const doc of [legal.terms, legal.privacy]) {
     assert.match(doc.intro, /schools\.nolaatlas\.com/);
     assert.match(doc.intro, /flood\.nolaatlas\.com/);
+    assert.match(doc.intro, /people\.nolaatlas\.com/);
   }
 });
 
