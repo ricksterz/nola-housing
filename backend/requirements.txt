@@ -6,8 +6,8 @@ pydantic
 
 # Transitive pins to clear known CVEs (pip-audit) in versions fastapi/uvicorn
 # would otherwise resolve to.
-starlette>=1.10.0
+starlette>=1.11.1
 anyio>=4.16.0
 click>=8.5.1
 python-dotenv>=1.2.4
-urllib3>=2.8.0
+urllib3>=2.8.1
