@@ -65,6 +65,7 @@ export default function About({ ctx }) {
             Assessed values aren't published as open data anywhere; see Methodology.
           </li>
           <li><strong>City of New Orleans open data</strong> — building permits, code-enforcement cases and short-term rental licenses for Orleans properties (data.nola.gov, public domain), matched to each parcel by tax bill, lot or address. Names and contact details on those records aren&apos;t kept. Weekly.</li>
+          <li><strong>City of New Orleans zoning and historic district maps</strong> — the zoning district and local historic district of each Orleans property (data.nola.gov), placed by the lot&apos;s center point. Weekly.</li>
           <li><strong>U.S. Census Bureau</strong> — ZIP Code Tabulation Area boundaries, used to place parcels in a ZIP, and American Community Survey 5-year estimates of property taxes paid and home values, used for each ZIP's effective tax rate. Checked monthly, updated when a new 5-year release comes out.</li>
           <li><strong>OpenFEMA NFIP policies</strong> — flood insurance policies in force by ZIP, used for typical flood insurance cost. Monthly.</li>
           <li><strong>OpenStreetMap</strong> — the base map on a property page (© OpenStreetMap contributors). The dots on it are Assessor parcels, placed by each lot's center point.</li>
@@ -105,11 +106,13 @@ export default function About({ ctx }) {
           </ul>
         </div>
         <div className="faq-item">
-          <div className="faq-q">Sale price and zoning</div>
+          <div className="faq-q">Sale price, zoning and historic districts</div>
           <ul className="text-list">
             <li>The Assessor publishes the last recorded sale price and whether it was a qualified (arm's-length) sale, but not the sale date. We show the price with that flag. Family transfers, donations and successions often record nominal prices and are usually not qualified.</li>
             <li>A $0 price means no sale price is on record, so nothing is shown.</li>
-            <li>Zoning is the parish zoning code as published by the Assessor. Check with the parish planning department before relying on it for a permit or a use.</li>
+            <li>In Jefferson, zoning is the parish zoning code as published by the Assessor. Check with the parish planning department before relying on it for a permit or a use.</li>
+            <li>In Orleans, zoning and the local historic district come from the City's maps, matched to the center of the lot, so a lot on a district line can differ. The link beside the zoning code opens the article of the City's zoning ordinance that lists what the district allows. Overlay and interim zoning districts, National Register districts and individually designated landmarks aren't shown.</li>
+            <li>In a full-control historic district the Historic District Landmarks Commission reviews exterior changes that can be seen from the street. In Uptown, Carrollton, Mid-City and Parkview's partial-control areas it reviews demolition only. Other partial-control areas have their own rules, so the report says to ask. In the French Quarter the Vieux Carré Commission reviews all exterior work.</li>
           </ul>
         </div>
         <div className="faq-item">

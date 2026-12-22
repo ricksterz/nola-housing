@@ -30,7 +30,7 @@ sys.path.insert(0, str(ROOT))
 
 from backend import queries  # noqa: E402
 from backend.db import get_connection  # noqa: E402
-from etl import changes, db_store, export_owners, load_city_records  # noqa: E402
+from etl import changes, db_store, export_owners, load_city_records, load_zoning  # noqa: E402
 
 OUT_DIR = ROOT / "frontend" / "public" / "data"
 REDACT_OWNER_NAMES = False  # assessor records are public; mirror the Houston default
@@ -246,6 +246,8 @@ def export_properties(con) -> int:
     # Orleans permits, code-enforcement cases and short-term rental licenses, by parcel.
     city = load_city_records.by_parcel(con, parcels, lot_of)
     city_as_of = load_city_records.as_of(con)
+    # Orleans zoning and local historic district (the City's maps, not the roll's zoning field).
+    zoning = load_zoning.by_parcel(con)
     lot_targets: dict[tuple, set] = {}
     known: set[tuple] = set()
     for parcel in parcels:
@@ -314,6 +316,9 @@ def export_properties(con) -> int:
         records = city.get((parcel["parish"], parcel["parcel_id"]))
         if records:
             data["city"] = {**records, "as_of": city_as_of}
+        zoned = zoning.get((parcel["parish"], parcel["parcel_id"]))
+        if zoned:
+            data["zoning"] = zoned
         if in_building:
             data["building"] = {"address": addr, "full": buildings[key]["full"]}
         owner_ref = owners.ref(parcel)

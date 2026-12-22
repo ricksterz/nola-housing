@@ -25,6 +25,7 @@ import { monthLabel } from "../lib/rangeUtils";
 import { fmt, fmtCompactCurrency, seriesColor } from "../lib/theme";
 import { expandUnitGroups, filedAs } from "../lib/building";
 import { zipMarketFigures, zipMarketPath } from "../lib/zipMarket";
+import { zoningStats } from "../lib/zoning";
 
 // What goes in the search box and the URL for a parcel: its address, or its parcel number when it
 // has no street address or shares one with another parcel (the export marks those with `lookup`).
@@ -1011,23 +1012,30 @@ function ParcelCard({ data, trend, theme, navigate, onPick, floodlensSummary, sc
   const valuation = sections.find(([t]) => t === "Valuation");
   const breakdown = valuation && valuation[1].filter((s) => s.label !== "Assessor market value");
 
-  const renderSection = ([title, items], { untitled = false } = {}) => (
-    <div key={title} className="stat-section">
+  const renderSection = ([title, items], { untitled = false, id, footnote } = {}) => (
+    <div key={title} id={id} className={`stat-section${id ? " report-anchor" : ""}`}>
       {!untitled && <div className="stat-section-title">{title}</div>}
       <div className="stat-grid">
         {items.map((s) => (
           <div key={s.label} className={`stat${s.wide ? " stat--wide" : ""}`}>
             <div className="stat-label">{s.label}</div>
             <div className="stat-value">{s.value}</div>
-            {s.note && (
+            {(s.note || s.link) && (
               <div className="stat-sub">
                 {s.note}
                 {s.terms && <> See the <a href="/terms/">Terms of Use</a>.</>}
+                {s.link && (
+                  <>
+                    {" "}
+                    <a href={s.link.href} target="_blank" rel="noreferrer">{`${s.link.text} ↗`}</a>
+                  </>
+                )}
               </div>
             )}
           </div>
         ))}
       </div>
+      {footnote && <div className="method-note" style={{ marginTop: 10 }}>{footnote}</div>}
     </div>
   );
 
@@ -1046,8 +1054,10 @@ function ParcelCard({ data, trend, theme, navigate, onPick, floodlensSummary, sc
   const marketFigures = zipMarketFigures(p, marketRow);
   const marketPath = zipMarketPath(p.zip_code);
   const showMarket = Boolean(marketPath || marketFigures.length);
+  const zoning = zoningStats(data.zoning);
   const jumps = [
     ["report-flood", "Flood", Boolean(zone)],
+    ["report-zoning", "Zoning", zoning.length > 0],
     ["report-market", "Market", showMarket],
     ["report-schools", "Schools", true],
     ["report-compare", "Compare", Boolean(data.comparison && p.assessed_val)],
@@ -1157,6 +1167,11 @@ function ParcelCard({ data, trend, theme, navigate, onPick, floodlensSummary, sc
           <FloodZone p={p} floodlens={data.floodlens} floodlensSummary={floodlensSummary} address={reportAddress} />
         </div>
         {sections.filter(([title]) => title !== "Valuation").map((sec) => renderSection(sec))}
+        {zoning.length > 0 &&
+          renderSection(["Zoning and historic review", zoning], {
+            id: "report-zoning",
+            footnote: `From the City's zoning and historic district maps, placed by the lot's center, pulled ${data.zoning.as_of}. Overlay districts can add rules that aren't shown here. Confirm with the City before you buy, build or change a use.`,
+          })}
         {!showMarket && p.zip_code && !scorecard && (
           <div className="stat-section" aria-busy="true">
             <div className="stat-section-title">ZIP market context</div>
