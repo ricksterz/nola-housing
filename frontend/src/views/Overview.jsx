@@ -2,16 +2,15 @@ import { useEffect, useState } from "react";
 import { LineChart } from "recharts";
 import { getTrend } from "../api";
 import ChartPanel from "../components/ChartPanel";
+import { SkeletonCharts, SkeletonStats } from "../components/Skeleton";
 import GeoPicker from "../components/GeoPicker";
 import RangeToggle from "../components/RangeToggle";
 import StatTile from "../components/StatTile";
 import WatchButton from "../components/WatchButton";
 import { Frame, MetricLine, currencyAxis } from "../components/charts";
-import { geoKey, geoLabel, parseGeo } from "../lib/geo";
+import { DEFAULT_GEO, geoKey, geoLabel, parseGeo } from "../lib/geo";
 import { filterRange, monthLabel, monthsSince, RANGES } from "../lib/rangeUtils";
 import { fmt, fmtCompactCurrency } from "../lib/theme";
-
-const DEFAULT_GEO = { geo_level: "zip", geo_id: "70005" };
 
 export default function Overview({ ctx }) {
   const { geos, theme, scorecard, navigate, url } = ctx;
@@ -80,6 +79,16 @@ export default function Overview({ ctx }) {
         </div>
       )}
 
+      {!scorecard && (
+        <div className="panel" aria-busy="true">
+          <span className="sr-only">{`Loading ${label}`}</span>
+          <div className="panel-head">
+            <span className="skeleton-line skeleton-line--title" />
+          </div>
+          <SkeletonStats />
+        </div>
+      )}
+
       {scorecard && !row && (
         <div className="empty">
           {`No market summary for ${label} yet — the scorecard covers the metro, both parishes and 24 ZIPs.`}
@@ -87,7 +96,7 @@ export default function Overview({ ctx }) {
       )}
 
       {error && <div className="error">Could not load market data: {error}</div>}
-      {!trend && !error && <div className="loading">Loading…</div>}
+      {!trend && !error && <SkeletonCharts />}
 
       {trend && (
         <div className={`panel-grid${stale ? " dim" : ""}`}>

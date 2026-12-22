@@ -1,14 +1,14 @@
 import { useEffect, useState } from "react";
 import AddressSearch from "../components/AddressSearch";
-import { FloodScene, HousingScene, PowerScene, SchoolsScene } from "../components/HomeScenes";
+import { AtlasScene, FloodScene, HousingScene, PowerScene, SchoolsScene } from "../components/HomeScenes";
 import { FLOODLENS_URL, SCHOOLS_URL } from "../lib/links";
 import { wakeFloodLens } from "../lib/floodlens";
 import { EVENTS, trackEvent } from "../lib/metrics";
 
 // The home page leads with the address box: the site's promise is "type any address". Below it,
-// four ways to explore by topic, each a large picture, a short description and one way in. The
-// market and AI & Power are tabs of this app; FloodLens and School Finder are sister sites opened
-// in a new tab.
+// ways to explore by topic, each a large picture, a short description and one way in. The market,
+// AI & Power and the 3D Atlas are tabs of this app; FloodLens and School Finder are sister sites
+// opened in this tab.
 const PATHS = [
   {
     id: "housing",
@@ -52,6 +52,16 @@ const PATHS = [
     text: "Meta's AI data center in north Louisiana is bringing new gas plants. See what's approved, what's proposed, when the state votes, and who pays.",
     cta: "Follow the tracker",
     Scene: PowerScene,
+  },
+  {
+    id: "atlas",
+    view: "atlas",
+    href: "/3d/",
+    kicker: "3D",
+    title: "Fly over the city",
+    text: "Flood risk and home values across New Orleans and Metairie, then drop in on any address.",
+    cta: "Open the 3D Atlas",
+    Scene: AtlasScene,
   },
 ];
 

@@ -411,16 +411,20 @@ export async function getPropertyLookup(address) {
   if (IS_STATIC) {
     let doc = await getRecord("props", slugify(needle)).catch(() => null);
     let filedAs = null;
+    let asked = null;
     if (!doc) {
       const shard = await getAddressShard(needle);
       const usable = shard.filter((a) => !a.parcel);
       const match = usable.find((a) => a.address === needle) || usable.find((a) => a.address.startsWith(needle)) || usable.find((a) => a.address.includes(needle));
       if (match) doc = await getRecord("props", match.slug);
       // An address the City knows on a lot the roll files under another address.
-      if (doc && match.alias) filedAs = aliasNotice(match);
+      if (doc && match.alias) {
+        filedAs = aliasNotice(match);
+        asked = match.full;
+      }
     }
     if (doc?.building && unit) doc = await unitInBuilding(doc, unit);
-    if (doc && filedAs) return { ...doc, notice: [filedAs, doc.notice].filter(Boolean).join(" ") };
+    if (doc && filedAs) return { ...doc, notice: [filedAs, doc.notice].filter(Boolean).join(" "), asked };
     if (doc) return doc;
     const parts = splitHouseNumber(needle);
     const street = parts ? await getStatic(`street/${slugify(parts[1])}.json`).catch(() => []) : [];

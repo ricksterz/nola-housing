@@ -693,6 +693,8 @@ def _on_lot_of(con, needle: str) -> dict | None:
     payload["notice"] = (
         f"{asked} is on the same lot as {filed}, the address the Assessor's roll files it under."
     )
+    # The reader searched this street; the roll files the lot under `filed`. The page keeps both.
+    payload["asked"] = asked
     return payload
 
 

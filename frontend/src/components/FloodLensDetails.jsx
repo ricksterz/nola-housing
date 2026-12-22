@@ -106,10 +106,26 @@ export default function FloodLensDetails({ p, notes, address }) {
   let body;
   let detailNotes = [];
   if (state.status === "loading") {
+    // The same tile row the result uses, so the card doesn't grow when the numbers arrive.
+    // The status sits over that row instead of pushing the page down.
+    const labels = [...(inAZone ? ["FloodLens score"] : []), "Ground elevation", "Levee", "Storm surge", "Past claims"];
     body = (
-      <div className="flood-detail no-print" aria-live="polite">
-        <span className="floodlens-spinner" aria-hidden="true" />
-        {slow ? "Waking FloodLens up for elevation, levee and surge. A first visit can take up to a minute…" : "Checking FloodLens…"}
+      <div className="flood-tiles-wrap">
+        <dl className="flood-tiles" aria-hidden="true">
+          {labels.map((label) => (
+            <div key={label} className="flood-tile flood-tile--pending">
+              <dt>{label}</dt>
+              <dd>
+                <b className="skeleton-bar" />
+                <span className="skeleton-bar skeleton-bar--short" />
+              </dd>
+            </div>
+          ))}
+        </dl>
+        <div className="floodlens-status no-print" aria-live="polite">
+          <span className="floodlens-spinner" aria-hidden="true" />
+          {slow ? "Waking FloodLens up for elevation, levee and surge. A first visit can take up to a minute…" : "Checking FloodLens…"}
+        </div>
       </div>
     );
   } else if (state.status === "error") {

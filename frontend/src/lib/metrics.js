@@ -27,6 +27,7 @@ export const EVENTS = {
   ownershipSort: "ownership_sort_zips",
   openSchools: "open_schools",
   openFloodLens: "open_floodlens",
+  openPeople: "open_people",
   floodlensInlineError: "floodlens_inline_error",
   watchlistSave: "watchlist_save", // never which item: only that one was saved
   watchlistSyncOn: "watchlist_sync_on",
