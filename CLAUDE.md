@@ -16,8 +16,8 @@ cd frontend && npx eslint . && npm test && VITE_STATIC_DATA=true npm run build
 cd cloudflare/link-previews && npm test
 ```
 
-Locally, four tests that need DuckDB's `spatial` extension fail when it can't be downloaded
-(`test_floodlens` flags and three `test_load_flood` tests); CI runs them. To see a page, export
+Locally, five tests that need DuckDB's `spatial` extension fail when it can't be downloaded
+(`test_floodlens` flags, three `test_load_flood` tests and one `test_load_zoning` test); CI runs them. To see a page, export
 from a database (`NOLA_DB_PATH=... python -m etl.export_static`), build with
 `VITE_STATIC_DATA=true`, run `python -m etl.prerender --dist frontend/dist`, and serve
 `frontend/dist`.
@@ -48,6 +48,12 @@ from a database (`NOLA_DB_PATH=... python -m etl.export_static`), build with
   object ID because offset paging rejects named fields), never `*`, or they land in the raw
   cache. A main source that stops answering fails the refresh (at once when its server says the
   service is gone), so a moved layer can't leave the site on an old pull unnoticed.
+- Orleans zoning and local historic districts (`etl/load_zoning.py`, weekly, table `parcel_zoning`) come
+  from the City's maps by lot center. Keep them out of `parcel_market.zoning`: that is the code on
+  Jefferson's roll, and it groups parcels for the assessment comparison and decides what counts as a
+  home. What each level of historic review covers is in `frontend/src/lib/zoning.js`: only Uptown,
+  Carrollton, Mid-City and Parkview are described as demolition review only (the HDLC says so); don't
+  extend that to the other partial-control districts. The dataset `hea7-kccz` looks newer but has no shapes.
 - Orleans City records (`etl/load_city_records.py`, weekly): permits, code-enforcement cases and
   short-term rental licenses from data.nola.gov, matched to parcels by tax bill, lot (GEOPIN) or
   address. Those datasets also carry owners', applicants', contractors' and STR operators' names,

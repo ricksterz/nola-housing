@@ -4,6 +4,10 @@ name: City Records Refresh (permits, code enforcement, short-term rentals)
 # open-data portal (etl/load_city_records.py), for the property pages. Named fields only: no
 # owners', applicants', contractors' or operators' names or contact details. Weekly; a failed or
 # short pull keeps the previous rows.
+#
+# Then the City's zoning and local historic district maps (etl/load_zoning.py). A failure there doesn't
+# hold back the records: they're published and go out with the next deploy, and the run ends red.
+# (deploy-pages.yml starts on this workflow's name, so don't rename one without the other.)
 
 on:
   schedule:
@@ -43,7 +47,20 @@ jobs:
           ASSESSOR_CONTACT: ${{ secrets.ASSESSOR_CONTACT }}
         run: python -m etl.load_city_records
 
+      - name: Place parcels in the City's zoning and historic districts
+        id: zoning
+        continue-on-error: true
+        env:
+          ASSESSOR_CONTACT: ${{ secrets.ASSESSOR_CONTACT }}
+        run: python -m etl.load_zoning
+
       - name: Publish the database if it changed
         env:
           GITHUB_TOKEN: ${{ github.token }}
-        run: python -m etl.db_store publish --before "$RUNNER_TEMP/before.duckdb" --notes "City records refresh (permits, code enforcement, short-term rentals)"
+        run: python -m etl.db_store publish --before "$RUNNER_TEMP/before.duckdb" --notes "City records refresh (permits, code enforcement, short-term rentals, zoning)"
+
+      - name: Report a failed zoning pull
+        if: steps.zoning.outcome == 'failure'
+        run: |
+          echo "::error::The zoning step failed; the site keeps the last zoning and historic districts."
+          exit 1

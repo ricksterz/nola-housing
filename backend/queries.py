@@ -10,7 +10,7 @@ import re
 import unicodedata
 from datetime import date
 
-from etl import changes, config
+from etl import changes, config, load_zoning
 
 TREND_COLUMNS = [
     "month",
@@ -725,6 +725,10 @@ def _property_payload(con, parcel: dict) -> dict:
     city = city_records(con, parcel)
     if city:
         payload["city"] = city
+    key = (parcel["parish"], parcel["parcel_id"])
+    zoned = load_zoning.by_parcel(con, key).get(key)
+    if zoned:
+        payload["zoning"] = zoned
     return payload
 
 
