@@ -10,7 +10,7 @@ const BRAND = " · NOLA Atlas";
 // and stay at or under 65 characters.
 const HOME_TITLE = "New Orleans Property Search: Owner, Flood & Schools · NOLA Atlas";
 const MARKET_TITLE = "New Orleans Home Values & Median Home Prices by ZIP · NOLA Atlas";
-const PROPERTY_TITLE = "New Orleans Assessor Property Search by Address · NOLA Atlas";
+const PROPERTY_TITLE = "Search New Orleans Assessor Records by Address · NOLA Atlas";
 const ORLEANS_OWNERS_TITLE = "Who Owns New Orleans? Orleans Parish Property Owners · NOLA Atlas";
 const POWER_TITLE = "Louisiana AI Data Centers & Power Plants Tracker · NOLA Atlas";
 const ABOUT_TITLE = "About NOLA Atlas: Assessor, Flood & Market Data Sources";
