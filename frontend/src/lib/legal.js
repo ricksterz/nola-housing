@@ -1,5 +1,5 @@
 // Who operates the site, and the Terms of Use and Privacy Policy text (data/legal.json), which cover
-// nolaatlas.com, School Finder and FloodLens. Read by the app and by etl/prerender.py, so both show
+// nolaatlas.com, School Finder, FloodLens and People. Read by the app and by etl/prerender.py, so both show
 // the same words; etl/prerender.py fills the same placeholders the same way (legal_fill): keep the
 // two in step. Placeholders: {operated_by}, {owner}, {parties}, {same_operator}. Until the LLC is
 // registered, operator and operator_full are null and the text names the site itself; filling in

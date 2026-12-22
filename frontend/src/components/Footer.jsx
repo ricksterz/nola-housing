@@ -81,7 +81,7 @@ export default function Footer({ generated, sources, navigate }) {
           <FooterLink view="privacy" navigate={navigate}>Privacy Policy</FooterLink>.
         </p>
         <p style={{ margin: "0 0 10px" }}>
-          <b>School Finder and FloodLens</b> are part of NOLA Atlas and covered by the same Terms and Privacy Policy.
+          <b>School Finder, FloodLens and People</b> are part of NOLA Atlas and covered by the same Terms and Privacy Policy.
           FloodLens&apos;s flood score is a model estimate, not a FEMA determination or an insurance quote. School
           names, logos and other marks belong to their owners; we don&apos;t own them or the data.
         </p>
