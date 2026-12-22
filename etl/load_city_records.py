@@ -323,7 +323,8 @@ def by_parcel(con, parcels: list[dict], lot_of: dict[tuple, str]) -> dict[tuple,
             rec = out.setdefault(key, {"permits": [], "cases": [], "rentals": [], "counts": {}})
             counts = rec["counts"]
             counts[kind] = counts.get(kind, 0) + 1
-            if len(rec[kind]) < PER_KIND:
+            # A case still open is always listed, however many came after it.
+            if len(rec[kind]) < PER_KIND or (kind == "cases" and item["open"]):
                 rec[kind].append({k: v for k, v in item.items() if v is not None})
 
     keys_known = [*by_bill, *by_lot]
@@ -348,6 +349,9 @@ def by_parcel(con, parcels: list[dict], lot_of: dict[tuple, str]) -> dict[tuple,
             }
             add(targets, "permits", item)
 
+    from .load_case_details import by_case  # built on this module's helpers
+
+    details = by_case(con)
     where, params = "", []
     if one:
         where = f"WHERE lot_id IN ({', '.join('?' * len(keys_known))})"
@@ -367,6 +371,8 @@ def by_parcel(con, parcels: list[dict], lot_of: dict[tuple, str]) -> dict[tuple,
                 "hearing_result": hearing_result,
                 "status_date": _iso(status_date),
             }
+            if is_open:
+                item.update(details.get(number, {}))
             add(targets, "cases", item)
 
     where, params = "", []

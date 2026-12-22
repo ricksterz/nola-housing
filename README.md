@@ -49,6 +49,7 @@ etl/
   refresh_flood.py       monthly: FEMA flood zones, rebuild join
   load_address_points.py monthly: City address points -> lot, for addresses the roll files under another
   load_city_records.py   weekly: Orleans permits, code-enforcement cases, short-term rental licenses
+  load_case_details.py   weekly: violations, unpaid fees and next hearing of open Orleans code-enforcement cases
   load_zoning.py         weekly: Orleans zoning and local historic district per parcel (needs DuckDB spatial)
   load_buildings.py      weekly: Orleans building footprints, and homes built since 2012 from their permits
   export_owners.py       owner pages, owner-name search and ownership stats
@@ -273,6 +274,8 @@ that can reach them:
 - City of New Orleans maps — zoning districts https://data.nola.gov/d/bizp-xi7c (public domain) and local historic
   districts https://data.nola.gov/d/vgpk-2scb (no license stated on the dataset; the City's open-data page says the
   portal's data is free to use and share)
+- City of New Orleans open code-enforcement cases (public domain) — violations https://data.nola.gov/d/3ehi-je3s,
+  unpaid fees and next hearings https://data.nola.gov/d/8pqz-ftzc
 - City of New Orleans building footprints — https://data.nola.gov/d/prh5-qsuf (public domain)
 - Redfin Data Center — https://www.redfin.com/news/data-center/ (bucket `redfin-public-data`)
 - Zillow Research — https://www.zillow.com/research/data/

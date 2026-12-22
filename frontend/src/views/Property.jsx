@@ -25,6 +25,7 @@ import { monthLabel } from "../lib/rangeUtils";
 import { fmt, fmtCompactCurrency, seriesColor } from "../lib/theme";
 import { expandUnitGroups, filedAs } from "../lib/building";
 import { zipMarketFigures, zipMarketPath } from "../lib/zipMarket";
+import { CODE_ENFORCEMENT_URL, openCases, openCasesNote } from "../lib/openCases";
 import { buildingFacts, buildingSource } from "../lib/buildingFacts";
 import { zoningStats } from "../lib/zoning";
 
@@ -1055,10 +1056,12 @@ function ParcelCard({ data, trend, theme, navigate, onPick, floodlensSummary, sc
   const marketFigures = zipMarketFigures(p, marketRow);
   const marketPath = zipMarketPath(p.zip_code);
   const showMarket = Boolean(marketPath || marketFigures.length);
+  const cases = openCases(data.city, fmt.date);
   const structure = buildingFacts(data.structure, fmt.date);
   const zoning = zoningStats(data.zoning);
   const jumps = [
     ["report-flood", "Flood", Boolean(zone)],
+    ["report-cases", "Open cases", cases.length > 0],
     ["report-building", "Building", structure.length > 0],
     ["report-zoning", "Zoning", zoning.length > 0],
     ["report-market", "Market", showMarket],
@@ -1170,6 +1173,18 @@ function ParcelCard({ data, trend, theme, navigate, onPick, floodlensSummary, sc
           <FloodZone p={p} floodlens={data.floodlens} floodlensSummary={floodlensSummary} address={reportAddress} />
         </div>
         {sections.filter(([title]) => title !== "Valuation").map((sec) => renderSection(sec))}
+        {cases.length > 0 &&
+          renderSection([`Open City case${cases.length === 1 ? "" : "s"}`, cases], {
+            id: "report-cases",
+            footnote: (
+              <>
+                {openCasesNote(data.city, fmt.date)}{" "}
+                <a href={CODE_ENFORCEMENT_URL} target="_blank" rel="noreferrer">
+                  City Code Enforcement ↗
+                </a>
+              </>
+            ),
+          })}
         {structure.length > 0 &&
           renderSection(["Building", structure], {
             id: "report-building",
