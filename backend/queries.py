@@ -729,6 +729,11 @@ def _property_payload(con, parcel: dict) -> dict:
     zoned = load_zoning.by_parcel(con, key).get(key)
     if zoned:
         payload["zoning"] = zoned
+    from etl import load_buildings  # its City records helpers import this module
+
+    structure = load_buildings.by_parcel(con, key).get(key)
+    if structure:
+        payload["structure"] = structure
     return payload
 
 

@@ -186,13 +186,23 @@ def ensure_tables(con: duckdb.DuckDBPyConnection) -> None:
         con.execute(f"CREATE TABLE IF NOT EXISTS {table} ({columns}, pulled_at TIMESTAMP)")
 
 
-def fetch(session: PoliteSession, dataset_id: str, fields: tuple[str, ...]) -> list[dict]:
+def fetch(
+    session: PoliteSession,
+    dataset_id: str,
+    fields: tuple[str, ...],
+    where: str | None = None,
+    cache: str = "city_records",
+) -> list[dict]:
+    """Every row of the dataset (those matching ``where``, a SoQL condition), named fields only."""
     rows, offset = [], 0
     while True:
+        params = {"$select": ",".join(fields), "$limit": PAGE_SIZE, "$offset": offset, "$order": ":id"}
+        if where:
+            params["$where"] = where
         page = session.get_json(
             f"https://{DOMAIN}/resource/{dataset_id}.json",
-            params={"$select": ",".join(fields), "$limit": PAGE_SIZE, "$offset": offset, "$order": ":id"},
-            cache_key=f"city_records/{dataset_id}_{offset}",
+            params=params,
+            cache_key=f"{cache}/{dataset_id}_{offset}",
         )
         rows.extend(page)
         if len(page) < PAGE_SIZE:

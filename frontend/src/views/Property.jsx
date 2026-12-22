@@ -25,6 +25,7 @@ import { monthLabel } from "../lib/rangeUtils";
 import { fmt, fmtCompactCurrency, seriesColor } from "../lib/theme";
 import { expandUnitGroups, filedAs } from "../lib/building";
 import { zipMarketFigures, zipMarketPath } from "../lib/zipMarket";
+import { buildingFacts, buildingSource } from "../lib/buildingFacts";
 import { zoningStats } from "../lib/zoning";
 
 // What goes in the search box and the URL for a parcel: its address, or its parcel number when it
@@ -1054,9 +1055,11 @@ function ParcelCard({ data, trend, theme, navigate, onPick, floodlensSummary, sc
   const marketFigures = zipMarketFigures(p, marketRow);
   const marketPath = zipMarketPath(p.zip_code);
   const showMarket = Boolean(marketPath || marketFigures.length);
+  const structure = buildingFacts(data.structure, fmt.date);
   const zoning = zoningStats(data.zoning);
   const jumps = [
     ["report-flood", "Flood", Boolean(zone)],
+    ["report-building", "Building", structure.length > 0],
     ["report-zoning", "Zoning", zoning.length > 0],
     ["report-market", "Market", showMarket],
     ["report-schools", "Schools", true],
@@ -1167,6 +1170,11 @@ function ParcelCard({ data, trend, theme, navigate, onPick, floodlensSummary, sc
           <FloodZone p={p} floodlens={data.floodlens} floodlensSummary={floodlensSummary} address={reportAddress} />
         </div>
         {sections.filter(([title]) => title !== "Valuation").map((sec) => renderSection(sec))}
+        {structure.length > 0 &&
+          renderSection(["Building", structure], {
+            id: "report-building",
+            footnote: buildingSource(data.structure),
+          })}
         {zoning.length > 0 &&
           renderSection(["Zoning and historic review", zoning], {
             id: "report-zoning",
