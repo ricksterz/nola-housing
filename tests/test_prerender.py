@@ -13,7 +13,7 @@ FRONTEND = Path(__file__).resolve().parents[1] / "frontend"
 # under 65 characters; descriptions stay in the ~140–155 window Google shows.
 SEARCH_TITLES = {
     "/": "New Orleans Property Search: Owner, Flood & Schools · NOLA Atlas",
-    "/property/": "New Orleans Assessor Property Search by Address · NOLA Atlas",
+    "/property/": "Search New Orleans Assessor Records by Address · NOLA Atlas",
     "/about/": "About NOLA Atlas: Assessor, Flood & Market Data Sources",
     "/ownership/orleans/": "Who Owns New Orleans? Orleans Parish Property Owners · NOLA Atlas",
     "/market/": "New Orleans Home Values & Median Home Prices by ZIP · NOLA Atlas",
@@ -21,12 +21,12 @@ SEARCH_TITLES = {
 }
 SEARCH_DESCRIPTIONS = {
     "/": (
-        "Free New Orleans & Metairie property search by address: owner and assessed value from the "
-        "parish assessor, yearly tax, FEMA flood zone and nearby schools."
+        "Free New Orleans & Metairie property search by address: the owner from public records, FEMA "
+        "flood zone, nearby homes and schools, and home values by ZIP."
     ),
     "/property/": (
-        "Search Orleans & Jefferson assessor records by address, owner or parcel number: owner, "
-        "assessed value, yearly tax, FEMA flood zone and nearby homes."
+        "Search Orleans & Jefferson assessor records by address, owner or parcel number: owner, FEMA "
+        "flood zone and nearby homes, plus assessed values in Jefferson."
     ),
     "/about/": (
         "A free, independent New Orleans property viewer built on Orleans & Jefferson assessor "
@@ -299,7 +299,7 @@ def test_llms_txt_describes_the_site_and_lists_its_pages(dist):
     text = (dist / "llms.txt").read_text()
     assert text.startswith("# NOLA Atlas\n\n> A free, independent reference for homes in New Orleans")
     assert "## Main pages" in text and "## Housing market by area" in text and "## Who owns each area" in text
-    assert "- [New Orleans Assessor Property Search by Address](https://nolaatlas.com/property/): " in text
+    assert "- [Search New Orleans Assessor Records by Address](https://nolaatlas.com/property/): " in text
     assert (
         "(https://nolaatlas.com/market/70005/)" in text
         and "(https://nolaatlas.com/ownership/orleans/)" in text
@@ -401,6 +401,9 @@ def test_search_titles_and_descriptions_match_runtime(dist):
         assert title in runtime, path
         desc = SEARCH_DESCRIPTIONS[path]
         assert 140 <= len(desc) <= 155, (path, len(desc))
+        # Orleans has no assessed values or yearly tax here, so neither is offered for every address.
+        assert "yearly tax" not in desc, path
+        assert "assessed value" not in desc or "in Jefferson" in desc, path
         page = _built(dist, path)
         esc_title, esc_desc = prerender.esc(title), prerender.esc(desc)
         for tag in (

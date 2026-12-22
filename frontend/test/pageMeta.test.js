@@ -14,7 +14,7 @@ test("page titles match the pre-built HTML crawlers read", () => {
   assert.equal(pageMeta("home", {}, null).title, "New Orleans Property Search: Owner, Flood & Schools · NOLA Atlas");
   assert.equal(pageMeta("home", {}, null).canonical, "https://nolaatlas.com/");
 
-  const property = "New Orleans Assessor Property Search by Address · NOLA Atlas";
+  const property = "Search New Orleans Assessor Records by Address · NOLA Atlas";
   assert.equal(pageMeta("property", {}, null).title, property);
   assert.equal(pageMeta("property", { q: "1 Poydras St" }, null).title, property);
   assert.equal(pageMeta("property", { q: "1 Poydras St" }, null).canonical, "https://nolaatlas.com/property/");

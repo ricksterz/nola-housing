@@ -38,8 +38,8 @@ from . import config, og_images
 SITE = "https://nolaatlas.com"
 DIST = config.ETL_DIR.parent / "frontend" / "dist"
 DEFAULT_DESCRIPTION = (
-    "Free New Orleans & Metairie property search by address: owner and assessed value from the "
-    "parish assessor, yearly tax, FEMA flood zone and nearby schools."
+    "Free New Orleans & Metairie property search by address: the owner from public records, FEMA "
+    "flood zone, nearby homes and schools, and home values by ZIP."
 )
 POWER = config.ETL_DIR.parent / "frontend" / "src" / "data" / "power.json"
 LEGAL = config.ETL_DIR.parent / "frontend" / "src" / "data" / "legal.json"
@@ -443,10 +443,10 @@ def build_pages(meta: dict, scorecard: dict, ownership: dict, power: dict) -> li
             DEFAULT_DESCRIPTION,
             f"<h1>NOLA Atlas</h1><p><strong>{esc(tagline)}</strong></p>"
             '<p><a href="/property/">Look up any address</a> in Jefferson or Orleans Parish: its owner, '
-            "assessed value and yearly property tax, flood zone and flood history, and nearby schools. Built on public "
-            "records. Free and independent.</p>"
+            "flood zone and flood history, and nearby schools, plus assessed value and yearly property tax in "
+            "Jefferson. Built on public records. Free and independent.</p>"
             "<h2>Homes</h2><p>Sale prices, home values, rent and inventory for 24 ZIPs, and a report on any "
-            "address: its owner, assessed value, flood zone and yearly tax and flood insurance. "
+            "address: its owner and flood zone, plus assessed value, yearly tax and flood insurance in Jefferson. "
             f"Metro median sale price{f' ({metro_vintage})' if metro_vintage else ''}: "
             f"{esc(money(metro_row.get('median_sale_price')) or 'not published')}. "
             '<a href="/market/">Market overview</a> · <a href="/scorecard/">ZIP Scorecard</a> · '
@@ -684,17 +684,18 @@ def build_pages(meta: dict, scorecard: dict, ownership: dict, power: dict) -> li
         ),
         Page(
             "/property/",
-            "New Orleans Assessor Property Search by Address · NOLA Atlas",
-            "Search Orleans & Jefferson assessor records by address, owner or parcel number: owner, "
-            "assessed value, yearly tax, FEMA flood zone and nearby homes.",
+            "Search New Orleans Assessor Records by Address · NOLA Atlas",
+            "Search Orleans & Jefferson assessor records by address, owner or parcel number: owner, FEMA "
+            "flood zone and nearby homes, plus assessed values in Jefferson.",
             "<h1>Property lookup for Jefferson and Orleans Parish</h1><p>Search any address, street, owner name, "
-            "parcel number or tax bill. Each property shows its FEMA flood zone, its yearly property tax and flood insurance, how "
-            "its assessment compares with similar homes nearby, its owner and the homes around it on a map. Condo "
+            "parcel number or tax bill. Each property shows its owner, its FEMA flood zone and the homes around it on a "
+            "map. In Jefferson it also shows the assessed value, the yearly property tax and flood insurance, and how "
+            "the assessment compares with similar homes nearby; Orleans has no assessed values here yet. Condo "
             f"buildings list every unit.</p><p>{meta.get('property_count', 0):,} parcels and condo units are on "
             "record.</p>" + market_index,
             card=(
                 "Property lookup",
-                "Owner, flood zone, assessment and yearly tax for any address",
+                "Owner, flood zone and nearby homes for any address",
                 [("Parcels and condo units", f"{meta.get('property_count', 0):,}")],
             ),
         ),
@@ -899,9 +900,9 @@ def llms_txt(pages: list[Page], meta: dict) -> str:
         "# NOLA Atlas",
         "",
         "> A free, independent reference for homes in New Orleans and Metairie (Orleans and Jefferson "
-        "Parish, Louisiana), built on public records: who owns a property, its assessed value and "
-        "yearly property tax, its FEMA flood zone, nearby schools, and housing-market statistics for "
-        "24 ZIP codes.",
+        "Parish, Louisiana), built on public records: who owns a property, its FEMA flood zone, "
+        "nearby schools, assessed value and yearly property tax (Jefferson Parish only so far), and "
+        "housing-market statistics for 24 ZIP codes.",
         "",
         f"- Property Lookup covers {count:,} parcels and condo units. A report for one address opens at "
         f"{SITE}/property/?q=<address> (for example {SITE}/property/?q=1+Poydras+St) and is built in the "
