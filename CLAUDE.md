@@ -17,9 +17,9 @@ cd cloudflare/link-previews && npm test
 ```
 
 Locally, five tests that need DuckDB's `spatial` extension fail when it can't be downloaded
-(`test_floodlens` flags, three `test_load_flood` tests and one `test_load_zoning` test); CI runs them. To see a page, export
-from a database (`NOLA_DB_PATH=... python -m etl.export_static`), build with
-`VITE_STATIC_DATA=true`, run `python -m etl.prerender --dist frontend/dist`, and serve
+(`test_floodlens` flags, three `test_load_flood` tests and one `test_load_zoning` test); CI runs
+them. To see a page, export from a database (`NOLA_DB_PATH=... python -m etl.export_static`), build
+with `VITE_STATIC_DATA=true`, run `python -m etl.prerender --dist frontend/dist`, and serve
 `frontend/dist`.
 
 ## The published database
@@ -54,6 +54,12 @@ from a database (`NOLA_DB_PATH=... python -m etl.export_static`), build with
   home. What each level of historic review covers is in `frontend/src/lib/zoning.js`: only Uptown,
   Carrollton, Mid-City and Parkview are described as demolition review only (the HDLC says so); don't
   extend that to the other partial-control districts. The dataset `hea7-kccz` looks newer but has no shapes.
+- Orleans building facts (`etl/load_buildings.py`, weekly, table `parcel_building`): the City's building
+  outlines by lot, and rooms and size from new-construction permits the City signed off. Don't add
+  bedrooms from renovation permits: they differ from the same home's building permit about half the time
+  (many list only the rooms being worked on). Never call a footprint living area, and never feed these
+  into `building_area`, `year_built` or the value estimate. The outlines are undated (about 2020-21), so
+  a lot demolished or built on since 2019 shows none.
 - Orleans City records (`etl/load_city_records.py`, weekly): permits, code-enforcement cases and
   short-term rental licenses from data.nola.gov, matched to parcels by tax bill, lot (GEOPIN) or
   address. Those datasets also carry owners', applicants', contractors' and STR operators' names,

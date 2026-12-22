@@ -50,6 +50,7 @@ etl/
   load_address_points.py monthly: City address points -> lot, for addresses the roll files under another
   load_city_records.py   weekly: Orleans permits, code-enforcement cases, short-term rental licenses
   load_zoning.py         weekly: Orleans zoning and local historic district per parcel (needs DuckDB spatial)
+  load_buildings.py      weekly: Orleans building footprints, and homes built since 2012 from their permits
   export_owners.py       owner pages, owner-name search and ownership stats
   export_schools.py      School Finder's school list -> data/schools.json (nearby schools in the report)
   prerender.py           after the site build: a real HTML page per tab and area, and sitemap.xml
@@ -204,7 +205,7 @@ and commit it:
 | Redfin, Zillow, FRED, ownership costs | monthly, 06:00 UTC on the 5th | `refresh-market-data.yml` |
 | Orleans assessor | daily Jul 15 – Aug 20 (open-rolls window Jul 15 – Aug 15, plus final values) | `refresh-assessor.yml --auto` |
 | Jefferson assessor | daily Aug 15 – Sep 30 (inspection Aug 15 – Sep 15, then certification), then monthly on the 18th | `refresh-assessor.yml --auto`, `--parish jefferson` |
-| Orleans permits, code-enforcement cases, short-term rental licenses, zoning and historic districts (data.nola.gov) | weekly, 08:40 UTC on Tuesdays | `refresh-city-records.yml` |
+| Orleans permits, code-enforcement cases, short-term rental licenses, zoning and historic districts, building facts (data.nola.gov) | weekly, 08:40 UTC on Tuesdays | `refresh-city-records.yml` |
 
 Every refresh workflow (these two and the monthly flood zone refresh on the
 12th) downloads the database from the `data` release, updates it and publishes
@@ -272,6 +273,7 @@ that can reach them:
 - City of New Orleans maps — zoning districts https://data.nola.gov/d/bizp-xi7c (public domain) and local historic
   districts https://data.nola.gov/d/vgpk-2scb (no license stated on the dataset; the City's open-data page says the
   portal's data is free to use and share)
+- City of New Orleans building footprints — https://data.nola.gov/d/prh5-qsuf (public domain)
 - Redfin Data Center — https://www.redfin.com/news/data-center/ (bucket `redfin-public-data`)
 - Zillow Research — https://www.zillow.com/research/data/
 - FRED — https://fred.stlouisfed.org/ (API key required)
