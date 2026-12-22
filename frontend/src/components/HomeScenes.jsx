@@ -554,3 +554,48 @@ export function PowerScene() {
     </svg>
   );
 }
+
+// A block of the 3D Atlas: front face, a darker side, and a top, sitting on the ground line.
+function Block({ x, y, w, d, h, face, side, top }) {
+  const dx = d * 0.55;
+  const dy = d * 0.32;
+  return (
+    <g>
+      <polygon points={`${x},${y - h} ${x + w},${y - h} ${x + w + dx},${y - h - dy} ${x + dx},${y - h - dy}`} fill={top} />
+      <polygon points={`${x},${y - h} ${x},${y} ${x + w},${y} ${x + w},${y - h}`} fill={face} />
+      <polygon points={`${x + w},${y - h} ${x + w + dx},${y - h - dy} ${x + w + dx},${y - dy} ${x + w},${y}`} fill={side} />
+    </g>
+  );
+}
+
+export function AtlasScene() {
+  const row = [
+    [48, 78, 86, "#f3e6d4", "#e4d3bb", "#fffaf3"],
+    [168, 64, 110, "#d7e4f2", "#c5d4e6", "#f4f8fc"],
+    [430, 70, 92, "#e7d5c4", "#d4c0ab", "#fffaf3"],
+    [528, 52, 70, "#f6efe4", "#e6d9c8", "#fffaf3"],
+  ];
+  return (
+    <svg className="scene scene--atlas" viewBox="0 0 640 320" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+      <defs>
+        <linearGradient id="at-sky" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#1c3358" />
+          <stop offset="1" stopColor="#7ea0c4" />
+        </linearGradient>
+      </defs>
+      <rect width="640" height="320" fill="url(#at-sky)" />
+      <polygon points="0,210 180,168 360,198 520,150 640,186 640,320 0,320" fill="#c5d7c0" />
+      <polygon points="0,248 220,214 420,236 640,200 640,320 0,320" fill="#8fafb8" />
+      <path d="M0 268 Q160 250 320 266 T640 258 V320 H0 Z" fill="#3d6f86" />
+      {row.map(([x, w, h, face, side, top]) => (
+        <Block key={x} x={x} y={236} w={w} d={36} h={h} face={face} side={side} top={top} />
+      ))}
+      {/* The block the reader would tap: a gold roof, the way a selected parcel reads in the atlas. */}
+      <Block x={292} y={236} w={96} d={36} h={150} face="#e8c48a" side="#d4a85f" top="#f0d090" />
+      <rect x="318" y="150" width="14" height="18" fill="#fff6df" />
+      <rect x="344" y="150" width="14" height="18" fill="#fff6df" />
+      <rect x="318" y="180" width="14" height="18" fill="#fff6df" />
+      <rect x="344" y="180" width="14" height="18" fill="#c9842a" />
+    </svg>
+  );
+}
