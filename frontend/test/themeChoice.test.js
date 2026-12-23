@@ -18,7 +18,8 @@ test("the cookie covers every nolaatlas.com site, and only those", () => {
 
 test("index.html starts dark unless the cookie says light", () => {
   const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
-  const script = html.match(/<script>([\s\S]*?)<\/script>/)[1];
+  const from = html.indexOf("<script>") + "<script>".length;
+  const script = html.slice(from, html.indexOf("</script>", from));
   const start = (cookie) => {
     const document = { cookie, documentElement: { dataset: {} } };
     new Function("document", script)(document);
