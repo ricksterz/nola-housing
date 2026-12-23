@@ -172,7 +172,9 @@ with `VITE_STATIC_DATA=true`, run `python -m etl.prerender --dist frontend/dist`
 - It describes who lives in a ZIP, so its figures must never feed Rank ZIPs or any other score,
   order, filter or recommendation of places here (see the Rank ZIPs rule). Keep the link's wording
   neutral, never a selling point or a warning.
-- It has no analytics and sets no cookies, and the Privacy Policy says so. Adding either there means
+- It has no analytics, and its only cookie is the theme choice it shares with this site
+  (`atlas_theme` on nolaatlas.com, `lib/themeChoice.js`; set only by the theme button; dark is the
+  default on both). The Privacy Policy says so. Adding analytics or another cookie there means
   changing the policy here first.
 - Its loader (`etl/load_acs.py`) reads this repo: `ZIPS_BY_PARISH`, `PARISHES` and `ACS_TABLE_URL` in
   `etl/config.py`, and `ZIP_NAMES` in `backend/queries.py` as a literal dict. Renaming or moving them

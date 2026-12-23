@@ -12,11 +12,11 @@
     <meta name="format-detection" content="telephone=no, date=no, address=no, email=no" />
     <title>New Orleans Property Search: Owner, Flood &amp; Schools · NOLA Atlas</title>
     <script>
-      // Set theme before first paint to avoid a flash of the wrong theme.
+      // Set theme before first paint to avoid a flash of the wrong theme. Dark unless the reader
+      // picked light, here or on People (the shared cookie in src/lib/themeChoice.js).
       try {
         document.documentElement.dataset.theme =
-          localStorage.getItem("theme") ||
-          (window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark");
+          /(?:^|; )atlas_theme=light(?:;|$)/.test(document.cookie) ? "light" : "dark";
       } catch (e) {
         document.documentElement.dataset.theme = "dark";
       }
