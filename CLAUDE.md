@@ -115,6 +115,9 @@ with `VITE_STATIC_DATA=true`, run `python -m etl.prerender --dist frontend/dist`
 
 ## Terms, Privacy and the operator
 
+- Cloudflare's bot protection (Precursor, under Security > Settings in the dashboard) runs on
+  nolaatlas.com and sets `cf_clearance` and `__cf_ob`. The Privacy Policy's Bot protection section and
+  About describe it: turning it off, or on for another site, means changing both.
 - The Terms of Use and Privacy Policy text, and who operates the site, live in
   `frontend/src/data/legal.json`, read by the app (`lib/legal.js`) and `etl/prerender.py`
   (/terms/, /privacy/). Placeholders (`{operated_by}`, `{owner}`, `{parties}`, `{same_operator}`)
