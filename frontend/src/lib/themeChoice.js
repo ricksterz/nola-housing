@@ -1,6 +1,7 @@
 // The light/dark choice, shared with People (people.nolaatlas.com) through one cookie on
-// nolaatlas.com: localStorage is separate for each site. Dark is the default. The cookie is set only
-// when the reader uses the theme button, and the Privacy Policy says so. index.html reads it before
+// nolaatlas.com: localStorage is separate for each site. With no choice, the
+// device's setting decides. The cookie is set only when the reader uses the theme button, and the
+// Privacy Policy says so. index.html reads it before
 // first paint, and nola-people's site/common.js writes the same one: change all three together.
 export function readThemeChoice(cookies) {
   return /(?:^|; )atlas_theme=(light|dark)(?:;|$)/.exec(cookies)?.[1] ?? null;

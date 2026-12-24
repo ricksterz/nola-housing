@@ -16,16 +16,18 @@ test("the cookie covers every nolaatlas.com site, and only those", () => {
   for (const host of ["localhost", "example.github.io", "notnolaatlas.com"]) assert.doesNotMatch(themeCookie("light", host), /Domain/);
 });
 
-test("index.html starts dark unless the cookie says light", () => {
+test("index.html starts with the saved choice, else the device's setting", () => {
   const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
   const from = html.indexOf("<script>") + "<script>".length;
   const script = html.slice(from, html.indexOf("</script>", from));
-  const start = (cookie) => {
+  const start = (cookie, device) => {
     const document = { cookie, documentElement: { dataset: {} } };
-    new Function("document", script)(document);
+    const window = { matchMedia: (q) => ({ matches: q === `(prefers-color-scheme: ${device})` }) };
+    new Function("document", "window", script)(document, window);
     return document.documentElement.dataset.theme;
   };
-  assert.equal(start(""), "dark");
-  assert.equal(start("_ga=1; atlas_theme=light"), "light");
-  assert.equal(start("atlas_theme=dark"), "dark");
+  assert.equal(start("", "dark"), "dark");
+  assert.equal(start("", "light"), "light");
+  assert.equal(start("_ga=1; atlas_theme=light", "dark"), "light");
+  assert.equal(start("atlas_theme=dark", "light"), "dark");
 });
