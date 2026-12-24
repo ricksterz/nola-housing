@@ -2,7 +2,7 @@
   "operator": null,
   "operator_full": null,
   "contact": "hello@nolaatlas.com",
-  "updated": "2026-12-22",
+  "updated": "2026-12-23",
   "terms": {
     "title": "Terms of Use",
     "intro": "NOLA Atlas (nolaatlas.com){operated_by} (\"we\"). These terms cover nolaatlas.com and its School Finder (schools.nolaatlas.com), FloodLens (flood.nolaatlas.com) and People (people.nolaatlas.com) sites. By using any of them, you agree to these terms.",
@@ -99,7 +99,7 @@
       {
         "heading": "People",
         "paragraphs": [
-          "People (people.nolaatlas.com) has no analytics and sets no cookies; it remembers only your theme, in your browser. The ZIPs you pick go in the page's address, so a link you copy shows the same view, and GitHub Pages, which hosts the site, receives that address when the page loads. A link from an address report includes only the ZIP, never the address. People loads its fonts from Google Fonts, which sees your IP address."
+          "People (people.nolaatlas.com) has no analytics. Its only cookie is the light or dark choice described under \"In your browser\", set if you use the theme button. The ZIPs you pick go in the page's address, so a link you copy shows the same view, and GitHub Pages, which hosts the site, receives that address when the page loads. A link from an address report includes only the ZIP, never the address. People loads its fonts from Google Fonts, which sees your IP address."
         ]
       },
       {
@@ -117,7 +117,8 @@
       {
         "heading": "In your browser",
         "paragraphs": [
-          "The site remembers your theme, Scorecard settings, watchlist and sync code in your browser's storage. With alerts on, it also keeps a copy of your watchlist there for the alerts to read. Clearing this site's data removes them."
+          "If you use the light or dark button on nolaatlas.com or People, a cookie remembers that choice so both sites match. It holds only the word \"light\" or \"dark\", lasts up to a year from your last visit, and isn't used to identify or track you. Browsers send it with requests to nolaatlas.com and its other sites, including School Finder and FloodLens, which don't use it.",
+          "The site remembers your Scorecard settings, watchlist and sync code in your browser's storage. With alerts on, it also keeps a copy of your watchlist there for the alerts to read. Clearing this site's data removes them."
         ]
       },
       {

@@ -19,6 +19,7 @@ import Rank from "./views/Rank";
 import Scorecard from "./views/Scorecard";
 import Watchlist from "./views/Watchlist";
 import Legal from "./views/Legal";
+import { renewThemeChoice, saveThemeChoice } from "./lib/themeChoice";
 import { useWatchlist } from "./lib/watchlist";
 import { startSync } from "./lib/sync";
 
@@ -80,12 +81,13 @@ export default function App() {
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
-    try {
-      localStorage.setItem("theme", theme);
-    } catch {
-      /* private mode */
-    }
   }, [theme]);
+  useEffect(renewThemeChoice, []);
+  const toggleTheme = () => {
+    const next = theme === "dark" ? "light" : "dark";
+    setTheme(next);
+    saveThemeChoice(next);
+  };
 
   useEffect(() => {
     const { title, canonical } = pageMeta(view, url, meta?.geos);
@@ -185,7 +187,7 @@ export default function App() {
             >
               3D
             </a>
-            <ThemeToggle theme={theme} onToggle={() => setTheme(theme === "dark" ? "light" : "dark")} />
+            <ThemeToggle theme={theme} onToggle={toggleTheme} />
           </div>
         </div>
       </header>
