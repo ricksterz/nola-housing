@@ -207,7 +207,7 @@ with `VITE_STATIC_DATA=true`, run `python -m etl.prerender --dist frontend/dist`
   bar change made only in open-seats is lost at the next rebuild: make it in scs and regenerate.
   open-seats' `scripts/build_seo.py` restores only the home page's title and meta tags, `robots.txt`,
   `sitemap.xml` and `/schools/`.
-- The 3D Atlas (`/3d/`, view `atlas`; `/atlas/` still opens it): its flood tracts are
+- The 3D Atlas (`/3d/`, view `atlas`; `/atlas/` is a static redirect to `/3d/`): its flood tracts are
   `etl/data/floodlens_tracts.geojson`, the backtest's ranking; FloodLens's `/3d` draws the same
   ranking from its own snapshot (`data/sources/validated_tracts.json`), so refresh both together.
   No hand-drawn levee or canal lines on either: FEMA's NFHL levee layer or nothing.
