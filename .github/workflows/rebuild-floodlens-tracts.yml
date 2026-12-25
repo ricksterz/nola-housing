@@ -8,13 +8,14 @@ name: Rebuild FloodLens tract layer (v4)
 # inputs bundle from that refresh can be published first. workflow_dispatch is the manual path.
 #
 # The FloodLens repo (ricksterz/floodlens) is private. Set a fine-grained PAT (Contents: Read
-# on that repo) as the nola-housing secret FLOODLENS_RELEASE_TOKEN:
-#   gh secret set FLOODLENS_RELEASE_TOKEN --repo ricksterz/nola-housing
+# on that repo) as the nola-housing secret FLOODLENS_READ_TOKEN:
+#   gh secret set FLOODLENS_READ_TOKEN --repo ricksterz/nola-housing
 #
 # Release coordinates from ricksterz/floodlens PR #64 (Restore the monthly backtest refresh):
-#   tag backtest-inputs, asset backtest-data.tar.gz, unpacks to data/backtest/.
-# That bundle is the full gitignored backtest directory, including tract_scores.csv (v4) and
-# tract_scores_v7.csv (drift log only). This job reads only the v4 file.
+#   tag backtest-inputs, asset backtest-data.tar.gz.
+# The asset is a tar of data/backtest, so tract_scores.csv is at backtest/tract_scores.csv
+# inside it. That bundle is the full gitignored backtest directory, including tract_scores.csv
+# (v4) and tract_scores_v7.csv (drift log only). This job reads only the v4 file.
 
 on:
   schedule:
@@ -37,7 +38,7 @@ jobs:
       FLOODLENS_REPO: ricksterz/floodlens
       FLOODLENS_RELEASE_TAG: backtest-inputs
       FLOODLENS_RELEASE_ASSET: backtest-data.tar.gz
-      FLOODLENS_RELEASE_TOKEN: ${{ secrets.FLOODLENS_RELEASE_TOKEN }}
+      FLOODLENS_READ_TOKEN: ${{ secrets.FLOODLENS_READ_TOKEN }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -45,10 +46,10 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Require the FloodLens release token
+      - name: Require the FloodLens read token
         run: |
-          if [ -z "$FLOODLENS_RELEASE_TOKEN" ]; then
-            echo "::error::FLOODLENS_RELEASE_TOKEN is not set. Create a fine-grained personal access token with Contents: Read on ricksterz/floodlens, then run: gh secret set FLOODLENS_RELEASE_TOKEN --repo ricksterz/nola-housing"
+          if [ -z "$FLOODLENS_READ_TOKEN" ]; then
+            echo "::error::FLOODLENS_READ_TOKEN is not set. Create a fine-grained personal access token with Contents: Read on ricksterz/floodlens, then run: gh secret set FLOODLENS_READ_TOKEN --repo ricksterz/nola-housing"
             exit 1
           fi
 
@@ -59,7 +60,7 @@ jobs:
 
       - name: Fetch the v4 scores bundle from the FloodLens release
         env:
-          GH_TOKEN: ${{ secrets.FLOODLENS_RELEASE_TOKEN }}
+          GH_TOKEN: ${{ secrets.FLOODLENS_READ_TOKEN }}
         run: |
           set -euo pipefail
           mkdir -p "$RUNNER_TEMP/bundle"
@@ -67,7 +68,7 @@ jobs:
               --repo "$FLOODLENS_REPO" \
               --dir "$RUNNER_TEMP/bundle" \
               --pattern "$FLOODLENS_RELEASE_ASSET"; then
-            echo "::error::Could not download $FLOODLENS_RELEASE_ASSET from $FLOODLENS_REPO release $FLOODLENS_RELEASE_TAG. On the Mac that has ~/floodlens/data/backtest, upload the bundle (floodlens PR #64 / backtest/MONTHLY_REFRESH.md): tar -czf /tmp/backtest-data.tar.gz -C ~/floodlens/data backtest && gh release create backtest-inputs --repo ricksterz/floodlens --title \"Backtest inputs\" --notes \"Private data/backtest bundle for the monthly refresh. Not for redistribution.\" /tmp/backtest-data.tar.gz. Also confirm FLOODLENS_RELEASE_TOKEN can read ricksterz/floodlens (Contents: Read)."
+            echo "::error::Could not download $FLOODLENS_RELEASE_ASSET from $FLOODLENS_REPO release $FLOODLENS_RELEASE_TAG. On the Mac that has ~/floodlens/data/backtest, upload the bundle (floodlens PR #64 / backtest/MONTHLY_REFRESH.md): tar -czf /tmp/backtest-data.tar.gz -C ~/floodlens/data backtest && gh release create backtest-inputs --repo ricksterz/floodlens --title \"Backtest inputs\" --notes \"Private data/backtest bundle for the monthly refresh. Not for redistribution.\" /tmp/backtest-data.tar.gz. Also confirm FLOODLENS_READ_TOKEN can read ricksterz/floodlens (Contents: Read)."
             exit 1
           fi
           asset="$RUNNER_TEMP/bundle/$FLOODLENS_RELEASE_ASSET"
@@ -78,13 +79,18 @@ jobs:
 
       - name: Check out FloodLens code and unpack the v4 inputs
         env:
-          GH_TOKEN: ${{ secrets.FLOODLENS_RELEASE_TOKEN }}
+          GH_TOKEN: ${{ secrets.FLOODLENS_READ_TOKEN }}
         run: |
           set -euo pipefail
           rm -rf "$RUNNER_TEMP/floodlens"
           gh repo clone "$FLOODLENS_REPO" "$RUNNER_TEMP/floodlens" -- --depth 1
           git -C "$RUNNER_TEMP/floodlens" remote set-url origin "https://github.com/${FLOODLENS_REPO}.git"
           mkdir -p "$RUNNER_TEMP/floodlens/data"
+          tar -tzf "$RUNNER_TEMP/bundle/$FLOODLENS_RELEASE_ASSET" > "$RUNNER_TEMP/bundle.list"
+          if ! grep -qE '^(\./)?backtest/tract_scores\.csv$' "$RUNNER_TEMP/bundle.list"; then
+            echo "::error::Asset $FLOODLENS_RELEASE_ASSET must be a tar of data/backtest, with tract_scores.csv at backtest/tract_scores.csv. Rebuild it with: tar -czf backtest-data.tar.gz -C ~/floodlens/data backtest"
+            exit 1
+          fi
           tar -xzf "$RUNNER_TEMP/bundle/$FLOODLENS_RELEASE_ASSET" -C "$RUNNER_TEMP/floodlens/data"
           backtest="$RUNNER_TEMP/floodlens/data/backtest"
           if [ ! -d "$backtest" ]; then

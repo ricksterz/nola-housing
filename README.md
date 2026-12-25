@@ -203,9 +203,10 @@ and commit it:
 ```
 
 The GitHub Actions workflow `rebuild-floodlens-tracts.yml` does the same rebuild from FloodLens's
-private release (`backtest-inputs` / `backtest-data.tar.gz`) and opens a pull request; merging
+private release tag `backtest-inputs`, asset `backtest-data.tar.gz` (a tar of `data/backtest`, so
+`tract_scores.csv` is at `backtest/tract_scores.csv` inside it) and opens a pull request; merging
 that PR is what updates the site. It reads only `tract_scores.csv` (v4). It needs the
-`FLOODLENS_RELEASE_TOKEN` secret (Contents: Read on `ricksterz/floodlens`). The v4 sha256 pin
+`FLOODLENS_READ_TOKEN` secret (Contents: Read on `ricksterz/floodlens`). The v4 sha256 pin
 in `etl/build_floodlens_tracts.py` is a placeholder until it is filled from the real file:
 
 ```bash
@@ -228,7 +229,7 @@ it back through `etl/db_store.py`, which keeps the replaced copy as
 `nola_housing.previous.duckdb` and refuses a file missing core tables or most
 of its parcels. They share one concurrency group so only one changes the
 database at a time. The Pages deploy and CI download it read-only. Secrets/vars: `FRED_API_KEY`,
-`ASSESSOR_CONTACT` (secret), `FLOODLENS_RELEASE_TOKEN` (secret; Contents: Read on
+`ASSESSOR_CONTACT` (secret), `FLOODLENS_READ_TOKEN` (secret; Contents: Read on
 `ricksterz/floodlens`, for the tract-layer rebuild), `ASSESSOR_SEED_FILE`,
 `ASSESSOR_MAX_REQUESTS_PER_RUN` (repository variables).
 
