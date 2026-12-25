@@ -7,7 +7,7 @@ export default function Legal({ doc }) {
   const d = legal[doc];
   return (
     <article className="panel legal">
-      <h2 className="panel-title">{d.title}</h2>
+      <h1 className="page-title">{d.title}</h1>
       <p className="stat-note">{`Last updated ${fmt.date(legal.updated)}`}</p>
       <p className="text-block">{legalFill(d.intro)}</p>
       {d.sections.map((s) => (

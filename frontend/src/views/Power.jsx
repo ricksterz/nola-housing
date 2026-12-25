@@ -104,9 +104,9 @@ function Hero() {
           </span>
           <span className="ai-mono ai-dim">checked {power.checked}</span>
         </div>
-        <h2 className="ai-title">
+        <h1 className="ai-title">
           AI data centers and <span className="ai-grad">Louisiana's power grid</span>
-        </h2>
+        </h1>
         <p className="ai-lede">{power.intro}</p>
         <div className="ai-kpis">
           <Kpi value={metaMw} unit="MW" label={`new gas generation for Meta's Hyperion AI data center: ${mw(approved.mw)} approved, ${mw(proposed.mw)} proposed`} />

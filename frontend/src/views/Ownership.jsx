@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { getOwner, getOwnership, ownerKindLabel, recordQuery, suggestOwners } from "../api";
 import GeoPicker from "../components/GeoPicker";
+import PageHeading from "../components/PageHeading";
 import OwnerMap from "../components/OwnerMap";
 import WatchButton from "../components/WatchButton";
 import { METRO, geoKey, geoLabel, parseGeo } from "../lib/geo";
@@ -255,9 +256,17 @@ function OwnershipStats({ ctx }) {
     return rows.sort((a, b) => key(b) - key(a));
   }, [stats, geos, sort]);
 
-  if (error) return <div className="error">{error}</div>;
+  if (error) {
+    return (
+      <div>
+        <PageHeading>Who owns New Orleans and Metairie</PageHeading>
+        <div className="error">{error}</div>
+      </div>
+    );
+  }
   return (
     <div>
+      <PageHeading>{`Who owns ${geoLabel(geo, geos)}`}</PageHeading>
       <OwnerSearch navigate={navigate} />
       <GeoPicker
         geos={geos}
@@ -275,7 +284,7 @@ function OwnershipStats({ ctx }) {
         <div className="panel">
           <div className="panel-head">
             <div>
-              <h2 className="panel-title">{`Who owns ${geoLabel(geo, geos)}`}</h2>
+              <h2 className="panel-title">The roll</h2>
               <div className="panel-subtitle">Every parcel and condo unit on the Assessors' rolls, by who it's written to.</div>
             </div>
           </div>
@@ -432,8 +441,22 @@ function OwnerPage({ ctx, slug }) {
     };
   }, [slug]);
 
-  if (error) return <div className="error">{error}</div>;
-  if (!owner) return <div className="panel"><div className="loading">Loading owner…</div></div>;
+  if (error) {
+    return (
+      <div>
+        <PageHeading>Owner</PageHeading>
+        <div className="error">{error}</div>
+      </div>
+    );
+  }
+  if (!owner) {
+    return (
+      <div className="panel">
+        <PageHeading>Owner</PageHeading>
+        <div className="loading">Loading owner…</div>
+      </div>
+    );
+  }
   const words = query.toUpperCase().split(/\s+/).filter(Boolean);
   const records = words.length ? owner.records.filter((r) => words.every((w) => (r.label || "").toUpperCase().includes(w) || (r.zip || "").includes(w))) : owner.records;
   const open = (r) => navigate({ view: "property", owner: null, q: recordQuery(r.slug, r.label) });
@@ -444,7 +467,7 @@ function OwnerPage({ ctx, slug }) {
       <div className="panel">
         <div className="parcel-header">
           <div>
-            <div className="parcel-address">{owner.name}</div>
+            <h1 className="parcel-address">{owner.name}</h1>
             <div className="parcel-sub">{`${ownerKindLabel(owner.kind)} · ${parishes.join(" · ")}`}</div>
             {owner.also_written.length > 0 && <div className="stat-note" style={{ marginTop: 4 }}>{`Also written ${owner.also_written.slice(0, 4).map((v) => `“${v}”`).join(", ")}`}</div>}
           </div>

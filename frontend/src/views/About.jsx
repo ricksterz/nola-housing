@@ -20,7 +20,7 @@ export default function About({ ctx }) {
   return (
     <div>
       <div className="panel">
-        <h2 className="panel-title">About NOLA Atlas</h2>
+        <h1 className="page-title panel-title">About</h1>
         <p className="text-block">
           NOLA Atlas is a free, independent reference for homes in New Orleans and Metairie: parcel records,
           flood risk, how an assessment compares, the monthly cost of buying in each ZIP, and home values, rents and

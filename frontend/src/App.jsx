@@ -134,8 +134,6 @@ export default function App() {
     window.scrollTo({ top: 0 });
   }
 
-  // The site name is the page's h1 except on home, whose h1 is its own question.
-  const Brand = view === "home" ? "div" : "h1";
   const geos = meta?.geos || null;
   const ctx = useMemo(
     () => ({ theme, meta, geos, macro, scorecard, navigate, url }),
@@ -160,11 +158,11 @@ export default function App() {
       {/* A slim bar on every page: the name (the way home), and on the data tabs their sources. */}
       <header className="topbar">
         <div className="topbar-inner">
-          <Brand className="brand">
+          <div className="brand">
             <a className="brand-link" href="/" onClick={goHome} title="Home">
               NOLA Atlas<span className="accent">.</span>
             </a>
-          </Brand>
+          </div>
           {/* The tagline only fits on the home page: on the data tabs the source chips and the
               snapshot badge leave it no room, and it truncated mid-word. */}
           {view === "home" && <span className="brand-tag">Who owns any address, how it floods, and which schools are near.</span>}
