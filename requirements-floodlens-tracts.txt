@@ -1,0 +1,7 @@
+# Exact versions for .github/workflows/rebuild-floodlens-tracts.yml.
+# That job clones FloodLens, rebuilds etl/data/floodlens_tracts.geojson, and opens a pull
+# request, so it does not take whatever version is newest on PyPI that day.
+# FloodLens's backtest imports numpy and scipy (backtest/run_backtest.py).
+duckdb==2.0.1
+numpy==2.5.5
+scipy==1.18.1

@@ -12,14 +12,21 @@ each tract's Census TIGER outline (2010 or 2020 vintage, as the backtest keyed i
 one GeoJSON the export joins parcels to. It needs a local FloodLens checkout with its backtest
 data, so it's run by hand after FloodLens's monthly refresh, and the output is committed:
 
-    ~/floodlens/venv/bin/python -m etl.build_floodlens_tracts --floodlens ~/floodlens
+    ~/floodlens/venv/bin/python -m etl.build_floodlens_tracts --floodlens ~/floodlens --scores-version v4
 
 (FloodLens's venv, since its backtest code needs numpy; run from this repo's root.)
+
+The published layer stays on FloodLens v4 (337 tracts, 43 in the top fifth). `--scores-version`
+is required and currently accepts only v4. The v4 `tract_scores.csv` is checked against a pinned
+sha256 before anything is exported; a mismatch, including FloodLens's later v7 scores, fails
+loudly. v7 is for FloodLens's own drift log and must never be published here.
 """
 
 import argparse
+import hashlib
 import json
 import os
+import re
 import sys
 from datetime import date
 from pathlib import Path
@@ -29,6 +36,26 @@ import duckdb
 from . import config
 
 OUT_PATH = config.ETL_DIR / "data" / "floodlens_tracts.geojson"
+
+# Only the pre-registered v4 scores may be published on NOLA Atlas.
+ALLOWED_SCORES_VERSIONS = ("v4",)
+
+# The published ranking those scores produced (etl/data/floodlens_tracts.geojson).
+PUBLISHED_V4_TRACTS = 337
+PUBLISHED_V4_TOP_FIFTH = 43
+
+# PLACEHOLDER: FloodLens gitignores data/backtest/, so the v4 tract_scores.csv is not in this
+# repo and the real digest cannot be computed here. Fill this in before a rebuild can export.
+# One command, from this repo's root, with a FloodLens checkout that has the v4 file:
+#   python -m etl.build_floodlens_tracts --floodlens ~/floodlens --scores-version v4 --print-scores-sha256
+# Then paste the 64-character hex digest below, replacing the placeholder.
+V4_TRACT_SCORES_SHA256 = "PLACEHOLDER_FILL_IN_V4_TRACT_SCORES_SHA256"
+
+PINNED_SHA256 = {
+    "v4": V4_TRACT_SCORES_SHA256,
+}
+
+SHA256_HEX = re.compile(r"^[0-9a-f]{64}$")
 
 # The pre-registered result (FloodLens backtest/results/REPORT.md, run 2026-07-04, model v4):
 # the number to quote. Later monthly re-checks use the same model on newer claims.
@@ -40,10 +67,68 @@ PRE_REGISTERED = {
     "ci": [3.00, 3.41],
 }
 
+FILL_IN_CHECKSUM = (
+    "python -m etl.build_floodlens_tracts --floodlens ~/floodlens --scores-version v4 --print-scores-sha256"
+)
 
-def within_a_tracts(floodlens: Path, year_max: int) -> list[dict]:
+
+def model_label(version: str) -> str:
+    """Site label for a scores version, e.g. v4 -> 'FloodLens v4'."""
+    return f"FloodLens {version}"
+
+
+def default_scores_path(floodlens: Path) -> Path:
+    """The v4 tract scores live at FloodLens's original tract_scores.csv path, not tract_scores_v7.csv."""
+    return floodlens / "data" / "backtest" / "tract_scores.csv"
+
+
+def file_sha256(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as handle:
+        for chunk in iter(lambda: handle.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def pinned_sha256(version: str) -> str:
+    if version not in ALLOWED_SCORES_VERSIONS:
+        allowed = ", ".join(ALLOWED_SCORES_VERSIONS)
+        raise SystemExit(
+            f"scores version {version!r} cannot be published on NOLA Atlas; "
+            f"only {allowed} is accepted. FloodLens v7 scores stay in the floodlens repo's drift log."
+        )
+    return PINNED_SHA256[version]
+
+
+def verify_scores_file(version: str, path: Path) -> str:
+    """Fail unless `path` is the pinned input for `version`. Returns the file's sha256."""
+    expected = pinned_sha256(version)
+    if not SHA256_HEX.fullmatch(expected):
+        raise SystemExit(
+            f"the pinned sha256 for FloodLens {version} tract scores is still a placeholder "
+            f"({expected!r}). Compute the real digest and paste it into "
+            f"etl/build_floodlens_tracts.py V4_TRACT_SCORES_SHA256:\n  {FILL_IN_CHECKSUM}"
+        )
+    if not path.is_file():
+        raise SystemExit(
+            f"FloodLens {version} tract scores not found at {path}. "
+            "Point --floodlens at a checkout that has data/backtest/tract_scores.csv "
+            "(the v4 file), or pass --scores. Do not use tract_scores_v7.csv."
+        )
+    actual = file_sha256(path)
+    if actual != expected:
+        raise SystemExit(
+            f"sha256 mismatch for {path}: got {actual}, expected the pinned FloodLens {version} "
+            f"digest {expected}. Refusing to export. If this file is FloodLens v7 "
+            "(tract_scores_v7.csv) or any other version, it must not be published here."
+        )
+    return actual
+
+
+def within_a_tracts(floodlens: Path, year_max: int, scores_path: Path) -> list[dict]:
     """Tract -> within-A quintile, exactly as FloodLens's backtest computes it."""
     os.environ["BT_YEAR_MAX"] = str(year_max)
+    os.environ["BT_TRACT_SCORES"] = str(scores_path)
     sys.path.insert(0, str(floodlens))
     from backtest import run_backtest as bt  # noqa: PLC0415 - FloodLens's own module
 
@@ -106,19 +191,63 @@ def tract_shapes(con, tracts: list[dict], tiger: dict[str, Path]) -> dict[tuple,
     return out
 
 
+def check_published_ranking(tracts: list[dict], version: str) -> None:
+    """Keep the published v4 ranking: 337 tracts, 43 in the top fifth."""
+    if version != "v4":
+        return
+    top = sum(t["quintile"] == 5 for t in tracts)
+    if len(tracts) != PUBLISHED_V4_TRACTS or top != PUBLISHED_V4_TOP_FIFTH:
+        raise SystemExit(
+            f"rebuild produced {len(tracts)} tracts, {top} in the top fifth; "
+            f"the published FloodLens v4 layer is {PUBLISHED_V4_TRACTS} tracts, "
+            f"{PUBLISHED_V4_TOP_FIFTH} in the top fifth. Refusing to write the output."
+        )
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--floodlens", type=Path, default=Path.home() / "floodlens")
+    ap.add_argument(
+        "--scores-version",
+        required=True,
+        choices=ALLOWED_SCORES_VERSIONS,
+        help="tract scores version to publish; only v4 is accepted",
+    )
+    ap.add_argument(
+        "--scores",
+        type=Path,
+        default=None,
+        help="path to the v4 tract_scores.csv (default: <floodlens>/data/backtest/tract_scores.csv)",
+    )
+    ap.add_argument(
+        "--print-scores-sha256",
+        action="store_true",
+        help="print the sha256 of the v4 scores file and exit (fills in the pinned checksum)",
+    )
     ap.add_argument("--year-max", type=int, default=date.today().year - 1, help="last loss year")
     ap.add_argument("--out", type=Path, default=OUT_PATH)
     args = ap.parse_args(argv)
+
+    scores_path = args.scores if args.scores is not None else default_scores_path(args.floodlens)
+
+    if args.print_scores_sha256:
+        if not scores_path.is_file():
+            raise SystemExit(
+                f"FloodLens {args.scores_version} tract scores not found at {scores_path}. "
+                "Point --floodlens at a checkout that has data/backtest/tract_scores.csv, or pass --scores."
+            )
+        print(file_sha256(scores_path))
+        return
+
+    verify_scores_file(args.scores_version, scores_path)
 
     shapes_dir = args.floodlens / "data" / "backtest" / "shapes"
     tiger = {
         "2010": shapes_dir / "tl2010" / "tl_2010_22_tract10.shp",
         "2020": shapes_dir / "tl2020" / "tl_2020_22_tract.shp",
     }
-    tracts = within_a_tracts(args.floodlens, args.year_max)
+    tracts = within_a_tracts(args.floodlens, args.year_max, scores_path)
+    check_published_ranking(tracts, args.scores_version)
     rates = claim_rates(tracts)
     con = duckdb.connect()
     con.execute("INSTALL spatial; LOAD spatial")
@@ -127,11 +256,12 @@ def main(argv=None):
     if missing:
         raise SystemExit(f"no TIGER outline for {len(missing)} tracts: {missing[:5]}")
 
+    label = model_label(args.scores_version)
     doc = {
         "type": "FeatureCollection",
         "floodlens": {
             "generated": date.today().isoformat(),
-            "model": PRE_REGISTERED["model"],
+            "model": label,
             "zone_family": "A (FEMA high-risk, inside the SFHA)",
             "window": f"2010–{args.year_max}",
             "tracts": len(tracts),
