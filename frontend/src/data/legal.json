@@ -2,7 +2,7 @@
   "operator": null,
   "operator_full": null,
   "contact": "hello@nolaatlas.com",
-  "updated": "2026-12-23",
+  "updated": "2026-12-24",
   "terms": {
     "title": "Terms of Use",
     "intro": "NOLA Atlas (nolaatlas.com){operated_by} (\"we\"). These terms cover nolaatlas.com and its School Finder (schools.nolaatlas.com), FloodLens (flood.nolaatlas.com) and People (people.nolaatlas.com) sites. By using any of them, you agree to these terms.",
@@ -119,6 +119,13 @@
         "paragraphs": [
           "If you use the light or dark button on nolaatlas.com or People, a cookie remembers that choice so both sites match. It holds only the word \"light\" or \"dark\", lasts up to a year from your last visit, and isn't used to identify or track you. Browsers send it with requests to nolaatlas.com and its other sites, including School Finder and FloodLens, which don't use it.",
           "The site remembers your Scorecard settings, watchlist and sync code in your browser's storage. With alerts on, it also keeps a copy of your watchlist there for the alerts to read. Clearing this site's data removes them."
+        ]
+      },
+      {
+        "heading": "Bot protection",
+        "paragraphs": [
+          "Cloudflare checks visits to nolaatlas.com for bots. Its script runs while a page is open and sends Cloudflare signals about how the page is used, such as pointer movement, the timing of typing, and when the page is in view. Cloudflare says it records the rhythm of typing, not the keys pressed, and doesn't tie these signals to accounts or lasting profiles. We never see them.",
+          "Two cookies support this check. cf_clearance records the result and lasts up to a year; browsers also send it with requests to School Finder, FloodLens and People. __cf_ob ends when you close your browser. We don't use either one for ads or to count visits."
         ]
       },
       {
