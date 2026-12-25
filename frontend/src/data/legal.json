@@ -2,7 +2,7 @@
   "operator": null,
   "operator_full": null,
   "contact": "hello@nolaatlas.com",
-  "updated": "2026-12-24",
+  "updated": "2026-12-25",
   "terms": {
     "title": "Terms of Use",
     "intro": "NOLA Atlas (nolaatlas.com){operated_by} (\"we\"). These terms cover nolaatlas.com and its School Finder (schools.nolaatlas.com), FloodLens (flood.nolaatlas.com) and People (people.nolaatlas.com) sites. By using any of them, you agree to these terms.",
@@ -118,7 +118,7 @@
         "heading": "In your browser",
         "paragraphs": [
           "If you use the light or dark button on nolaatlas.com or People, a cookie remembers that choice so both sites match. It holds only the word \"light\" or \"dark\", lasts up to a year from your last visit, and isn't used to identify or track you. Browsers send it with requests to nolaatlas.com and its other sites, including School Finder and FloodLens, which don't use it.",
-          "The site remembers your Scorecard settings, watchlist and sync code in your browser's storage. With alerts on, it also keeps a copy of your watchlist there for the alerts to read. Clearing this site's data removes them."
+          "The site remembers your Scorecard settings, recent address searches, watchlist and sync code in your browser's storage. Recent searches stay in this browser and are never sent anywhere. With alerts on, it also keeps a copy of your watchlist there for the alerts to read. Clearing this site's data removes them."
         ]
       },
       {

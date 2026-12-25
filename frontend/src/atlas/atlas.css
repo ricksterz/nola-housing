@@ -129,19 +129,6 @@
   text-shadow: 0 1px 2px #07090f, 0 0 12px #07090f;
 }
 
-.atlas-status {
-  margin: 0.15rem 0 0;
-  padding: 0.4rem 0.75rem;
-  border: 1px solid #2a3848;
-  border-radius: 999px;
-  background: rgba(18, 24, 32, 0.88);
-  color: #e7eef8;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  font-size: 0.72rem;
-  backdrop-filter: blur(12px);
-}
-
 .atlas-sheet {
   position: absolute;
   z-index: 3;

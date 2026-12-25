@@ -4,6 +4,7 @@ import { Line, LineChart } from "recharts";
 import { getOwnershipCosts, getPropertyLookup, getStreet, getTrend, markCutOff, parcelQuery, suggestOwners, suggestStreets, unitRecordLabel } from "../api";
 import AddressSearch from "../components/AddressSearch";
 import ChartPanel from "../components/ChartPanel";
+import PageHeading from "../components/PageHeading";
 import { EVENTS, trackEvent } from "../lib/metrics";
 import { floodInfo } from "../lib/flood";
 import { CITY_DATASETS, activeRental, hearingLabel, stageLabel } from "../lib/cityRecords";
@@ -27,6 +28,10 @@ import { expandUnitGroups, filedAs } from "../lib/building";
 import { zipMarketFigures, zipMarketPath } from "../lib/zipMarket";
 import { buildingFacts, buildingSource } from "../lib/buildingFacts";
 import { zoningStats } from "../lib/zoning";
+import { readRecent, rememberSearch } from "../lib/recentSearches";
+
+// Streets as examples: they open a street's list of addresses, so no one's home is the demo.
+const STREET_EXAMPLES = ["Magazine St", "Metairie Rd", "Esplanade Ave"];
 
 // What goes in the search box and the URL for a parcel: its address, or its parcel number when it
 // has no street address or shares one with another parcel (the export marks those with `lookup`).
@@ -50,6 +55,7 @@ export default function Property({ ctx }) {
   const [street, setStreet] = useState(null); // { name, count, cities, entries } for a street list
   const count = meta?.property_count ?? null;
   const boxRef = useRef(null);
+  const [recent, setRecent] = useState(readRecent);
 
   // FloodLens sleeps when idle; start waking it while the reader is still typing.
   useEffect(() => wakeFloodLens(), []);
@@ -70,6 +76,7 @@ export default function Property({ ctx }) {
         if (cancelled) return;
         setStreet(st);
         setAddress(st.name);
+        setRecent(rememberSearch({ kind: "street", id: st.slug, label: st.name }));
       })
       .catch((e) => !cancelled && setError({ message: e.message, nearby: [] }));
     return () => {
@@ -78,6 +85,7 @@ export default function Property({ ctx }) {
   }, [url.street, url.q]);
   const showStreet = Boolean(url.street && !url.q && street?.slug === url.street);
   const showParcel = Boolean(data && url.q);
+  const showLookup = !url.q && !url.street;
 
   useEffect(() => {
     const zip = data?.parcel?.zip_code;
@@ -93,8 +101,9 @@ export default function Property({ ctx }) {
     boxRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
   }
 
-  function openStreet(slug, { replace = false } = {}) {
+  function openStreet(slug, { replace = false, label } = {}) {
     setError(null);
+    if (label) setRecent(rememberSearch({ kind: "street", id: slug, label }));
     navigate({ street: slug, q: null }, { replace });
   }
 
@@ -109,7 +118,7 @@ export default function Property({ ctx }) {
       const [best] = await suggestStreets(addr, 1);
       if (best) {
         trackEvent(EVENTS.searchStreet);
-        openStreet(best.slug, { replace });
+        openStreet(best.slug, { replace, label: best.name || addr.trim() });
         return;
       }
       const [owner] = await suggestOwners(addr, 1);
@@ -134,6 +143,7 @@ export default function Property({ ctx }) {
         // plain street address (getPropertyLookup strips anything after the first comma).
         const full = queryText(d);
         setAddress(full);
+        setRecent(rememberSearch({ kind: "q", id: full, label: full }));
         navigate({ q: full, street: null }, { replace: !push });
       })
       .catch((e) => {
@@ -146,7 +156,7 @@ export default function Property({ ctx }) {
   function pick(a) {
     if (a.kind === "street") {
       trackEvent(EVENTS.searchStreet);
-      openStreet(a.slug);
+      openStreet(a.slug, { label: a.full || a.address });
       return;
     }
     if (a.kind === "owner") {
@@ -158,8 +168,24 @@ export default function Property({ ctx }) {
     search(a.address, { push: Boolean(url.street) });
   }
 
+  function openExample(q) {
+    setAddress(q);
+    search(q);
+  }
+
+  function openRecent(item) {
+    if (item.kind === "street") {
+      setAddress(item.label);
+      openStreet(item.id, { label: item.label });
+      return;
+    }
+    setAddress(item.id);
+    search(item.id);
+  }
+
   return (
     <div>
+      {!showParcel && !showStreet && <PageHeading>Property lookup</PageHeading>}
       {count === 0 && (
         <div className="empty" style={{ marginBottom: 16 }}>
           <b>Parcel records are not loaded yet.</b> The assessor leg pulls Jefferson Parish and Orleans Parish
@@ -197,6 +223,31 @@ export default function Property({ ctx }) {
       {loading && !showParcel && !showStreet && <ReportSkeleton />}
       {showParcel && data.building && !data.parcel && <BuildingView building={data.building} notice={data.notice} asked={data.asked} onPick={pickNearby} />}
       {showParcel && data.parcel && <ParcelCard data={data} trend={trend} theme={theme} navigate={navigate} onPick={pickNearby} floodlensSummary={meta?.floodlens} scorecard={scorecard} />}
+      {showLookup && !loading && count !== 0 && (
+        <div className="property-empty">
+          <p className="property-empty-lede">
+            Look up any New Orleans or Metairie address: who owns it, how it floods, and which schools are near.
+          </p>
+          <div className="home-examples">
+            <span>Try a street:</span>
+            {STREET_EXAMPLES.map((ex) => (
+              <button key={ex} type="button" className="link-button" onClick={() => openExample(ex)}>
+                {ex}
+              </button>
+            ))}
+          </div>
+          {recent.length > 0 && (
+            <div className="home-examples">
+              <span>Recent:</span>
+              {recent.map((item) => (
+                <button key={`${item.kind}:${item.id}`} type="button" className="link-button" onClick={() => openRecent(item)}>
+                  {item.label}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
     </div>
   );
 }
@@ -330,7 +381,7 @@ function BuildingView({ building, notice, asked, onPick }) {
     <div className="panel">
       <div className="parcel-header">
         <div>
-          <h2 className="parcel-address">{alias ? alias.asked : building.full}</h2>
+          <h1 className="parcel-address">{alias ? alias.asked : building.full}</h1>
           <div className="parcel-sub">
             {alias && <div className="parcel-filed">{`Filed as ${alias.filed}`}</div>}
             {`${building.parish === "jefferson" ? "Jefferson Parish" : "Orleans Parish"} · ${count.toLocaleString()} unit${count === 1 ? "" : "s"} on record`}
@@ -487,7 +538,7 @@ function StreetList({ street, onPick }) {
     <div className="panel">
       <div className="panel-head">
         <div>
-          <h2 className="panel-title">{street.name}</h2>
+          <h1 className="page-title panel-title">{street.name}</h1>
           <div className="panel-subtitle">{`${street.count.toLocaleString()} parcels${street.cities ? ` · ${street.cities}` : ""}. Pick a house number.`}</div>
         </div>
       </div>
@@ -1116,7 +1167,7 @@ function ParcelCard({ data, trend, theme, navigate, onPick, floodlensSummary, sc
       <div className="panel">
         <div className="parcel-header">
           <div>
-            <h2 className="parcel-address">{alias?.asked || address}</h2>
+            <h1 className="parcel-address">{alias?.asked || address}</h1>
             <div className="parcel-sub">
               {alias && <div className="parcel-filed">{`Filed as ${alias.filed}`}</div>}
               {`${p.parish === "jefferson" ? "Jefferson Parish" : "Orleans Parish"} · ${p.tax_bill_number && p.tax_bill_number === p.parcel_id ? "Tax bill" : "Parcel"} ${p.parcel_id}${hasAddress ? "" : ` · No street address listed${p.city ? ` · ${p.city}` : ""}`}`}

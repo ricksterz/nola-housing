@@ -20,7 +20,6 @@
   /* The shared surface: tint, blur, a lit top edge and a soft drop shadow. */
   :root[data-ui="glass"] .atlas-sheet-card,
   :root[data-ui="glass"] .atlas-tract,
-  :root[data-ui="glass"] .atlas-status,
   :root[data-ui="glass"] .atlas-problem,
   :root[data-ui="glass"] .atlas-bar {
     background: var(--glass-tint);
