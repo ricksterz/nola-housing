@@ -112,3 +112,44 @@ def test_published_layer_is_the_v4_ranking():
     assert header["top_fifth_tracts"] == tracts.PUBLISHED_V4_TOP_FIFTH
     assert len(doc["features"]) == tracts.PUBLISHED_V4_TRACTS
     assert sum(f["properties"]["quintile"] == 5 for f in doc["features"]) == tracts.PUBLISHED_V4_TOP_FIFTH
+
+
+def _layer(generated, tracts_count=337, top=43, geoid="22071000100"):
+    return {
+        "type": "FeatureCollection",
+        "floodlens": {
+            "generated": generated,
+            "model": "FloodLens v4",
+            "tracts": tracts_count,
+            "top_fifth_tracts": top,
+        },
+        "features": [{"type": "Feature", "properties": {"geoid": geoid, "quintile": 5}, "geometry": None}],
+    }
+
+
+def test_generated_date_alone_does_not_need_a_pr():
+    published = _layer("2026-09-28")
+    rebuilt = _layer("2026-12-25")
+    assert tracts.layer_needs_pr(published, rebuilt) is False
+    assert tracts.layer_needs_pr(published, published) is False
+
+
+def test_ranking_or_header_change_needs_a_pr():
+    published = _layer("2026-09-28")
+    moved = _layer("2026-12-25", geoid="22071009900")
+    header = _layer("2026-09-28")
+    header["floodlens"]["tracts"] = 336
+    assert tracts.layer_needs_pr(published, moved) is True
+    assert tracts.layer_needs_pr(published, header) is True
+
+
+def test_layer_needs_pr_cli_exit_codes(tmp_path):
+    published = tmp_path / "published.geojson"
+    rebuilt = tmp_path / "rebuilt.geojson"
+    published.write_text(json.dumps(_layer("2026-09-28")))
+    rebuilt.write_text(json.dumps(_layer("2026-12-25")))
+    with pytest.raises(SystemExit) as skipped:
+        tracts.main(["--layer-needs-pr", str(published), str(rebuilt)])
+    assert skipped.value.code == 2
+    rebuilt.write_text(json.dumps(_layer("2026-12-25", geoid="22071009900")))
+    tracts.main(["--layer-needs-pr", str(published), str(rebuilt)])
