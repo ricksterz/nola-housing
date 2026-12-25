@@ -131,7 +131,8 @@ def test_builds_a_page_per_tab_and_area_and_lists_them(dist):
         "3d",
     ):
         assert (dist / path / "index.html").exists(), path
-    assert not (dist / "atlas").exists()  # /atlas/ stays the old address; the app sends it to /3d/
+    assert (dist / "atlas" / "index.html").exists()  # old 3D address: 200, then on to /3d/
+    assert (dist / "atlas.html").exists()
     assert (dist / "404.html").read_text() == SHELL  # any other path opens the plain app
     sitemap = (dist / "sitemap.xml").read_text()
     assert "<loc>https://nolaatlas.com/ownership/70130/</loc>" in sitemap
@@ -309,6 +310,7 @@ def test_llms_txt_describes_the_site_and_lists_its_pages(dist):
     # Whole Markdown links, not bare hosts (CodeQL reads a host checked with `in` as URL sanitizing).
     assert "- [NOLA Atlas School Finder](https://schools.nolaatlas.com/): " in text
     assert "- [Sitemap](https://nolaatlas.com/sitemap.xml): " in text
+    assert "/atlas/" not in text
     assert (
         "aren't proof of ownership" in text
         and "Nothing here is financial, legal, tax or insurance advice" in text
@@ -345,6 +347,21 @@ def test_the_3d_atlas_is_its_own_indexable_page(dist):
     text = (dist / "llms.txt").read_text()
     assert "- [3D Atlas](https://nolaatlas.com/3d/): " in text
     assert "validated only inside FEMA A zones" in text
+    assert "/atlas/" not in text
+
+
+def test_the_old_atlas_address_is_a_200_redirect_to_3d(dist):
+    prerender.build(dist)
+    for page in ((dist / "atlas" / "index.html").read_text(), (dist / "atlas.html").read_text()):
+        assert '<link rel="canonical" href="https://nolaatlas.com/3d/" />' in page
+        assert '<meta name="robots" content="noindex" />' in page
+        assert '<meta http-equiv="refresh" content="0; url=/3d/" />' in page
+        assert 'location.replace("/3d/" + location.search + location.hash)' in page
+        assert '<a href="/3d/">/3d/</a>' in page
+        assert '<div id="root">' not in page  # a redirect page, not a second copy of the app
+    sitemap = (dist / "sitemap.xml").read_text()
+    assert "/atlas/" not in sitemap and "/atlas<" not in sitemap
+    assert "/atlas/" not in (dist / "llms.txt").read_text()
 
 
 def test_the_watchlist_opens_from_a_bookmark_but_stays_out_of_search(dist):
