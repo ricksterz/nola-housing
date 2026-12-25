@@ -60,8 +60,8 @@ export default function About({ ctx }) {
           <li>
             <strong>City of New Orleans parcels</strong> — for Orleans Parish.{" "}
             {orleansFallback
-              ? `Currently from the City's open-data parcels on data.nola.gov (${n(orleansParcels)} parcels: parcel ID, site address and lot size), because the City's TaxParcel GIS layer, which adds owners and the Assessor's tax bill numbers, isn't answering queries; the next successful pull from it replaces these records.`
-              : `Parcel ID, the Assessor's tax bill number, site address and owners from the City's public TaxParcel GIS layer, pulled twice a week.${orleansParcels ? ` ${n(orleansParcels)} parcels.` : " Not loaded yet."}`}{" "}
+              ? `Currently from the City's open-data parcels on data.nola.gov (${n(orleansParcels)} parcels: parcel ID, site address and lot size), because the City's Property Information parcels layer, which adds owners and the Assessor's tax bill numbers, isn't answering queries; the next successful pull from it replaces these records.`
+              : `Parcel ID, the Assessor's tax bill number, site address and owners from the City's public Property Information parcels layer, pulled twice a week.${orleansParcels ? ` ${n(orleansParcels)} parcels.` : " Not loaded yet."}`}{" "}
             Assessed values aren't published as open data anywhere; see Methodology.
           </li>
           <li><strong>City of New Orleans open data</strong> — building permits, code-enforcement cases and short-term rental licenses for Orleans properties (data.nola.gov, public domain), matched to each parcel by tax bill, lot or address. Names and contact details on those records aren&apos;t kept. Weekly.</li>
@@ -174,7 +174,7 @@ export default function About({ ctx }) {
             <li>An address, starting with the house number ("420 Bonnabel"), suggests matching addresses.</li>
             <li>A street name ("Bonnabel", "n causeway") suggests streets. Pick one to see every parcel on it, grouped by block.</li>
             <li>A parcel or tax bill number (7 or more digits) finds that parcel. This is the only way to reach the Jefferson parcels the Assessor lists with no street address, and units that share an address with another parcel.</li>
-            <li>Apartments and condos: add the unit ("714 Fairfax Dr apt 122", "#122", "unit 122", "ste D", even after the ZIP). A building's address lists every unit on record, and each unit has its own page. Units come from the address or the condo's legal description; Orleans units come from the City's TaxParcel layer.</li>
+            <li>Apartments and condos: add the unit ("714 Fairfax Dr apt 122", "#122", "unit 122", "ste D", even after the ZIP). A building's address lists every unit on record, and each unit has its own page. Units come from the address or the condo's legal description; Orleans units come from the City's Property Information parcels layer.</li>
             <li>If an address has no record, the closest house numbers on that street are offered instead.</li>
           </ul>
         </div>
@@ -195,7 +195,7 @@ export default function About({ ctx }) {
         </div>
         <div className="faq-item">
           <div className="faq-q">Where do the parcel records come from?</div>
-          <p className="text-block">Jefferson: the Jefferson Parish Assessor's public GIS parcel layer, pulled daily during the assessment period and monthly the rest of the year. Orleans: the City of New Orleans' TaxParcel layer, which carries the Orleans Parish Assessor's owners and tax bills, pulled twice a week. Owner names, addresses and assessed values are public record in Louisiana and are published by the Assessors.</p>
+          <p className="text-block">Jefferson: the Jefferson Parish Assessor's public GIS parcel layer, pulled daily during the assessment period and monthly the rest of the year. Orleans: the City of New Orleans' Property Information parcels layer, which carries the Orleans Parish Assessor's owners and tax bills, pulled twice a week. Owner names, addresses and assessed values are public record in Louisiana and are published by the Assessors.</p>
         </div>
         <div className="faq-item">
           <div className="faq-q">Can I search by owner name?</div>

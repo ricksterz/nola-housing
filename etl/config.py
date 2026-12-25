@@ -265,25 +265,25 @@ ASSESSOR_SOURCES = {
         "timeout_seconds": 180,
         "bulk_candidates": [
             {
-                # City of New Orleans "TaxParcel" layer (GovernmentServices/LandBaseServices), which
-                # replaced ParcelSearch (gone since Nov 2026: "Could not find a service"). Tax bill
-                # ID, lot (PARCELID), site address with ZIP, first and second owner and the lot
-                # polygon for ~162k Orleans tax bills, with a LASTUPDATE stamp per record.
+                # City of New Orleans "Property Information [Parcels]" layer (apps/property3), which
+                # replaced GovernmentServices/LandBaseServices (gone since Dec 2026: "Service ...
+                # not found"). Tax bill ID, lot (PARCELID), site address with ZIP, first and second
+                # owner and the lot polygon for ~162k Orleans tax bills.
                 "kind": "arcgis",
                 "url": os.environ.get(
                     "ORLEANS_ARCGIS_PARCELS_URL",
-                    "https://gis.nola.gov/arcgis/rest/services/GovernmentServices/LandBaseServices/MapServer/0",
+                    "https://gis.nola.gov/arcgis/rest/services/apps/property3/MapServer/15",
                 ),
                 # Only the fields the site uses. The layer also carries owners' mailing addresses
-                # (PSTLADDRESS...), which are never requested or stored, and value and tax fields
-                # (LNDVALUE, CNTASSDVAL...) left out until their meaning is checked against the
+                # (PSTLADDRESS...), which are never requested or stored, and other roll fields
+                # (USECD, ASS_SQFT, PARID...) left out until their meaning is checked against the
                 # Assessor's own pages.
                 "out_fields": "TAXBILLID,PARCELID,SITEADDRESS,OWNERNME1,OWNERNME2",
-                # Offset paging fails ("Failed to execute query") whenever fields are named, so the
-                # layer is paged by object-ID ranges, which take the named fields: 2,000 rows a page
-                # (its maximum is 2,500), 81 queries of about 4 s for the whole parish.
+                # Keep paging by object-ID ranges with named fields, as on the previous City layer:
+                # asking for every field would bring owners' mailing addresses into the raw landing
+                # zone. 1,000 rows a page (this layer's maximum), about 162 queries for the parish.
                 "page_by_id": True,
-                "page_size": 2000,
+                "page_size": 1000,
                 # Condo units are separate rows sharing one lot (PARCELID) and one address, told
                 # apart only by tax bill, so the tax bill is the record's key: keyed by lot, every
                 # unit in a building would collapse into one.
@@ -297,10 +297,10 @@ ASSESSOR_SOURCES = {
                 },
             },
             {
-                # Fallback while the TaxParcel layer is down: data.nola.gov "Parcels" (~151k rows)
+                # Fallback while the City parcels layer is down: data.nola.gov "Parcels" (~151k rows)
                 # has the same parcel IDs (GEOPIN), site address parts and lot polygons, but no
-                # owners or tax bills. Used only while Orleans has no TaxParcel load; the next good
-                # TaxParcel pull replaces it.
+                # owners or tax bills. Used only while Orleans has no City parcels load; the next
+                # good pull from the City layer replaces it.
                 "kind": "socrata",
                 "domain": os.environ.get("ORLEANS_SOCRATA_DOMAIN", "data.nola.gov"),
                 "dataset_id": os.environ.get("ORLEANS_SOCRATA_DATASET_ID", "v9q5-fz7t"),

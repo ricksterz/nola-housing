@@ -43,11 +43,12 @@ with `VITE_STATIC_DATA=true`, run `python -m etl.prerender --dist frontend/dist`
   `homestead_exempt_val`.
 - The data jobs install exact versions from `requirements-jobs.txt`; don't add unpinned
   `pip install` lines to workflows that can push, publish or deploy.
-- Orleans owners come from the City's TaxParcel layer (`etl/config.py` ASSESSOR_SOURCES). It
-  also carries owners' mailing addresses: request named fields only (`out_fields`, paged by
-  object ID because offset paging rejects named fields), never `*`, or they land in the raw
-  cache. A main source that stops answering fails the refresh (at once when its server says the
-  service is gone), so a moved layer can't leave the site on an old pull unnoticed.
+- Orleans owners come from the City's Property Information [Parcels] layer
+  (`apps/property3/MapServer/15`, `etl/config.py` ASSESSOR_SOURCES). It also carries owners'
+  mailing addresses: request named fields only (`out_fields`, paged by object ID), never `*`,
+  or they land in the raw cache. A main source that stops answering fails the refresh (at once
+  when its server says the service is gone), so a moved layer can't leave the site on an old
+  pull unnoticed.
 - Orleans zoning and local historic districts (`etl/load_zoning.py`, weekly, table `parcel_zoning`) come
   from the City's maps by lot center. Keep them out of `parcel_market.zoning`: that is the code on
   Jefferson's roll, and it groups parcels for the assessment comparison and decides what counts as a
