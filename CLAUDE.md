@@ -211,6 +211,9 @@ with `VITE_STATIC_DATA=true`, run `python -m etl.prerender --dist frontend/dist`
 - The 3D Atlas (`/3d/`, view `atlas`; `/atlas/` is a static redirect to `/3d/`): its flood tracts are
   `etl/data/floodlens_tracts.geojson`, the backtest's ranking; FloodLens's `/3d` draws the same
   ranking from its own snapshot (`data/sources/validated_tracts.json`), so refresh both together.
+  That published layer stays on FloodLens **v4** (337 tracts, 43 in the top fifth). Rebuilds go
+  through `etl/build_floodlens_tracts.py --scores-version v4`, which checks the v4 `tract_scores.csv`
+  sha256 before writing. v7 scores are FloodLens's drift log only and must never be published here.
   No hand-drawn levee or canal lines on either: FEMA's NFHL levee layer or nothing.
 - The 3D Atlas reads only this site's own files: the ZIP outlines (`etl/data/zip_boundaries.geojson`)
   with `scorecard.json` for its Market layer, the address search and `props/` for a searched

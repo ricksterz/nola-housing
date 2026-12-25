@@ -191,11 +191,26 @@ score (under 70% of its inputs) the card says so instead of showing one.
 The card stays compact: the FEMA zone, then one row of short FloodLens tiles (the score tile only in
 an A zone), with the full wording, sources and the score's caveats under "Details and sources".
 
+The published layer stays on FloodLens **v4**: 337 tracts, 43 in the top fifth. Later scores
+(v7) are only for FloodLens's drift log and must never be written here. The builder requires
+`--scores-version v4` and checks `tract_scores.csv` against a pinned sha256 before exporting.
+
 After FloodLens's monthly refresh (the 15th), rebuild the tracts file from a local FloodLens checkout
 and commit it:
 
 ```bash
-~/floodlens/venv/bin/python -m etl.build_floodlens_tracts --floodlens ~/floodlens
+~/floodlens/venv/bin/python -m etl.build_floodlens_tracts --floodlens ~/floodlens --scores-version v4
+```
+
+The GitHub Actions workflow `rebuild-floodlens-tracts.yml` does the same rebuild from FloodLens's
+private release tag `backtest-inputs`, asset `backtest-data.tar.gz` (a tar of `data/backtest`, so
+`tract_scores.csv` is at `backtest/tract_scores.csv` inside it) and opens a pull request; merging
+that PR is what updates the site. It reads only `tract_scores.csv` (v4). It needs the
+`FLOODLENS_READ_TOKEN` secret (Contents: Read on `ricksterz/floodlens`). The v4 sha256 pin
+in `etl/build_floodlens_tracts.py` is a placeholder until it is filled from the real file:
+
+```bash
+python -m etl.build_floodlens_tracts --floodlens ~/floodlens --scores-version v4 --print-scores-sha256
 ```
 
 ## Refresh cadence
@@ -206,6 +221,7 @@ and commit it:
 | Orleans assessor | daily Jul 15 – Aug 20 (open-rolls window Jul 15 – Aug 15, plus final values) | `refresh-assessor.yml --auto` |
 | Jefferson assessor | daily Aug 15 – Sep 30 (inspection Aug 15 – Sep 15, then certification), then monthly on the 18th | `refresh-assessor.yml --auto`, `--parish jefferson` |
 | Orleans permits, code-enforcement cases, short-term rental licenses, zoning and historic districts, building facts (data.nola.gov) | weekly, 08:40 UTC on Tuesdays | `refresh-city-records.yml` |
+| FloodLens tract layer (v4 scores only) | monthly, 10:00 UTC on the 16th, or manual | `rebuild-floodlens-tracts.yml` (opens a PR) |
 
 Every refresh workflow (these two and the monthly flood zone refresh on the
 12th) downloads the database from the `data` release, updates it and publishes
@@ -213,8 +229,9 @@ it back through `etl/db_store.py`, which keeps the replaced copy as
 `nola_housing.previous.duckdb` and refuses a file missing core tables or most
 of its parcels. They share one concurrency group so only one changes the
 database at a time. The Pages deploy and CI download it read-only. Secrets/vars: `FRED_API_KEY`,
-`ASSESSOR_CONTACT` (secret), `ASSESSOR_SEED_FILE`, `ASSESSOR_MAX_REQUESTS_PER_RUN`
-(repository variables).
+`ASSESSOR_CONTACT` (secret), `FLOODLENS_READ_TOKEN` (secret; Contents: Read on
+`ricksterz/floodlens`, for the tract-layer rebuild), `ASSESSOR_SEED_FILE`,
+`ASSESSOR_MAX_REQUESTS_PER_RUN` (repository variables).
 
 ## Assessor leg: how it behaves
 

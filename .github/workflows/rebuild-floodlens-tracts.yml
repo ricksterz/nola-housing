@@ -1,0 +1,148 @@
+name: Rebuild FloodLens tract layer (v4)
+
+# Rebuilds etl/data/floodlens_tracts.geojson from FloodLens's pinned v4 tract scores and opens
+# a pull request. Nothing is committed to main: merging the PR is what lets the Pages deploy
+# pick up a changed layer (CI on main, then deploy-pages.yml).
+#
+# FloodLens's monthly backtest refresh is on the 15th; this runs the next day so the v4
+# inputs bundle from that refresh can be published first. workflow_dispatch is the manual path.
+#
+# The FloodLens repo (ricksterz/floodlens) is private. Set a fine-grained PAT (Contents: Read
+# on that repo) as the nola-housing secret FLOODLENS_READ_TOKEN:
+#   gh secret set FLOODLENS_READ_TOKEN --repo ricksterz/nola-housing
+#
+# Release coordinates from ricksterz/floodlens PR #64 (Restore the monthly backtest refresh):
+#   tag backtest-inputs, asset backtest-data.tar.gz.
+# The asset is a tar of data/backtest, so tract_scores.csv is at backtest/tract_scores.csv
+# inside it. That bundle is the full gitignored backtest directory, including tract_scores.csv
+# (v4) and tract_scores_v7.csv (drift log only). This job reads only the v4 file.
+
+on:
+  schedule:
+    - cron: "0 10 16 * *"  # 10:00 UTC on the 16th, after FloodLens's refresh on the 15th
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: floodlens-tracts
+  cancel-in-progress: false
+
+jobs:
+  rebuild:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      FLOODLENS_REPO: ricksterz/floodlens
+      FLOODLENS_RELEASE_TAG: backtest-inputs
+      FLOODLENS_RELEASE_ASSET: backtest-data.tar.gz
+      FLOODLENS_READ_TOKEN: ${{ secrets.FLOODLENS_READ_TOKEN }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+
+      - name: Require the FloodLens read token
+        run: |
+          if [ -z "$FLOODLENS_READ_TOKEN" ]; then
+            echo "::error::FLOODLENS_READ_TOKEN is not set. Create a fine-grained personal access token with Contents: Read on ricksterz/floodlens, then run: gh secret set FLOODLENS_READ_TOKEN --repo ricksterz/nola-housing"
+            exit 1
+          fi
+
+      - name: Install pinned rebuild dependencies
+        run: |
+          pip install -r requirements-jobs.txt
+          pip install -r requirements-floodlens-tracts.txt
+
+      - name: Fetch the v4 scores bundle from the FloodLens release
+        env:
+          GH_TOKEN: ${{ secrets.FLOODLENS_READ_TOKEN }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/bundle"
+          if ! gh release download "$FLOODLENS_RELEASE_TAG" \
+              --repo "$FLOODLENS_REPO" \
+              --dir "$RUNNER_TEMP/bundle" \
+              --pattern "$FLOODLENS_RELEASE_ASSET"; then
+            echo "::error::Could not download $FLOODLENS_RELEASE_ASSET from $FLOODLENS_REPO release $FLOODLENS_RELEASE_TAG. On the Mac that has ~/floodlens/data/backtest, upload the bundle (floodlens PR #64 / backtest/MONTHLY_REFRESH.md): tar -czf /tmp/backtest-data.tar.gz -C ~/floodlens/data backtest && gh release create backtest-inputs --repo ricksterz/floodlens --title \"Backtest inputs\" --notes \"Private data/backtest bundle for the monthly refresh. Not for redistribution.\" /tmp/backtest-data.tar.gz. Also confirm FLOODLENS_READ_TOKEN can read ricksterz/floodlens (Contents: Read)."
+            exit 1
+          fi
+          asset="$RUNNER_TEMP/bundle/$FLOODLENS_RELEASE_ASSET"
+          if [ ! -f "$asset" ]; then
+            echo "::error::Release $FLOODLENS_RELEASE_TAG on $FLOODLENS_REPO has no asset named $FLOODLENS_RELEASE_ASSET. The floodlens monthly-refresh PR defines the tag and asset; update FLOODLENS_RELEASE_TAG and FLOODLENS_RELEASE_ASSET in this workflow to match."
+            exit 1
+          fi
+
+      - name: Check out FloodLens code and unpack the v4 inputs
+        env:
+          GH_TOKEN: ${{ secrets.FLOODLENS_READ_TOKEN }}
+        run: |
+          set -euo pipefail
+          rm -rf "$RUNNER_TEMP/floodlens"
+          gh repo clone "$FLOODLENS_REPO" "$RUNNER_TEMP/floodlens" -- --depth 1
+          git -C "$RUNNER_TEMP/floodlens" remote set-url origin "https://github.com/${FLOODLENS_REPO}.git"
+          mkdir -p "$RUNNER_TEMP/floodlens/data"
+          tar -tzf "$RUNNER_TEMP/bundle/$FLOODLENS_RELEASE_ASSET" > "$RUNNER_TEMP/bundle.list"
+          if ! grep -qE '^(\./)?backtest/tract_scores\.csv$' "$RUNNER_TEMP/bundle.list"; then
+            echo "::error::Asset $FLOODLENS_RELEASE_ASSET must be a tar of data/backtest, with tract_scores.csv at backtest/tract_scores.csv. Rebuild it with: tar -czf backtest-data.tar.gz -C ~/floodlens/data backtest"
+            exit 1
+          fi
+          tar -xzf "$RUNNER_TEMP/bundle/$FLOODLENS_RELEASE_ASSET" -C "$RUNNER_TEMP/floodlens/data"
+          backtest="$RUNNER_TEMP/floodlens/data/backtest"
+          if [ ! -d "$backtest" ]; then
+            echo "::error::Asset $FLOODLENS_RELEASE_ASSET did not unpack to data/backtest/. Rebuild it with: tar -czf backtest-data.tar.gz -C ~/floodlens/data backtest"
+            exit 1
+          fi
+          missing=0
+          for need in tract_scores.csv nfip_claims.csv nfip_policies.csv \
+                      shapes/tl2010/tl_2010_22_tract10.shp shapes/tl2020/tl_2020_22_tract.shp; do
+            if [ ! -e "$backtest/$need" ]; then
+              echo "::error::Unpacked bundle is missing data/backtest/$need. The v4 rebuild needs tract_scores.csv (v4), claims, policies, and both TIGER tract shapefiles. tract_scores_v7.csv may be present for FloodLens's drift log; this job does not read it."
+              missing=1
+            fi
+          done
+          if [ "$missing" -ne 0 ]; then
+            exit 1
+          fi
+
+      - name: Rebuild the tract layer pinned to v4
+        run: |
+          python -m etl.build_floodlens_tracts \
+            --floodlens "$RUNNER_TEMP/floodlens" \
+            --scores-version v4 \
+            --scores "$RUNNER_TEMP/floodlens/data/backtest/tract_scores.csv"
+
+      - name: Open a pull request if the layer changed
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          if git diff --quiet -- etl/data/floodlens_tracts.geojson; then
+            echo "FloodLens v4 tract layer is unchanged; no pull request."
+            exit 0
+          fi
+          branch="floodlens-tracts-rebuild"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -B "$branch"
+          git add etl/data/floodlens_tracts.geojson
+          git commit -m "Rebuild the FloodLens tract layer from pinned v4 scores"
+          git push -u origin "$branch" --force-with-lease
+          body=$(cat <<'EOF'
+          Automated rebuild of `etl/data/floodlens_tracts.geojson` from FloodLens's pinned **v4** tract scores (337 tracts, 43 in the top fifth). v7 scores are not used.
+
+          Review the diff, then merge. Merging to main runs CI and the Pages deploy. This workflow does not commit to main.
+          EOF
+          )
+          if gh pr view "$branch" --json url >/dev/null 2>&1; then
+            gh pr edit "$branch" --title "Rebuild FloodLens tract layer from pinned v4 scores" --body "$body"
+            echo "Updated existing pull request for $branch"
+          else
+            gh pr create --base main --head "$branch" \
+              --title "Rebuild FloodLens tract layer from pinned v4 scores" \
+              --body "$body"
+          fi
