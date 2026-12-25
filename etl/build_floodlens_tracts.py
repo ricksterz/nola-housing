@@ -189,6 +189,24 @@ def tract_shapes(con, tracts: list[dict], tiger: dict[str, Path]) -> dict[tuple,
     return out
 
 
+def without_generated(doc: dict) -> dict:
+    """Copy of a tract-layer document with floodlens.generated removed.
+
+    The builder stamps that field with today's date on every run. A rebuild that only
+    updates the date is not a published-layer change.
+    """
+    copied = json.loads(json.dumps(doc))
+    header = copied.get("floodlens")
+    if isinstance(header, dict):
+        header.pop("generated", None)
+    return copied
+
+
+def layer_needs_pr(published: dict, rebuilt: dict) -> bool:
+    """True when the rebuilt layer differs from the published one in more than the generated date."""
+    return without_generated(published) != without_generated(rebuilt)
+
+
 def check_published_ranking(tracts: list[dict], version: str) -> None:
     """Keep the published v4 ranking: 337 tracts, 43 in the top fifth."""
     if version != "v4":
@@ -207,7 +225,6 @@ def main(argv=None):
     ap.add_argument("--floodlens", type=Path, default=Path.home() / "floodlens")
     ap.add_argument(
         "--scores-version",
-        required=True,
         choices=ALLOWED_SCORES_VERSIONS,
         help="tract scores version to publish; only v4 is accepted",
     )
@@ -222,9 +239,31 @@ def main(argv=None):
         action="store_true",
         help="print the sha256 of the v4 scores file and exit (fills in the pinned checksum)",
     )
+    ap.add_argument(
+        "--layer-needs-pr",
+        nargs=2,
+        metavar=("PUBLISHED", "REBUILT"),
+        help=(
+            "exit 0 if REBUILT differs from PUBLISHED beyond floodlens.generated; "
+            "exit 2 if only that date changed"
+        ),
+    )
     ap.add_argument("--year-max", type=int, default=date.today().year - 1, help="last loss year")
     ap.add_argument("--out", type=Path, default=OUT_PATH)
     args = ap.parse_args(argv)
+
+    if args.scores_version is None and not args.layer_needs_pr:
+        ap.error("--scores-version is required")
+
+    if args.layer_needs_pr:
+        published_path, rebuilt_path = (Path(p) for p in args.layer_needs_pr)
+        published = json.loads(published_path.read_text())
+        rebuilt = json.loads(rebuilt_path.read_text())
+        if layer_needs_pr(published, rebuilt):
+            print(f"{rebuilt_path} differs from {published_path} beyond floodlens.generated")
+            return
+        print(f"{rebuilt_path} matches {published_path} except floodlens.generated; no pull request")
+        raise SystemExit(2)
 
     scores_path = args.scores if args.scores is not None else default_scores_path(args.floodlens)
 

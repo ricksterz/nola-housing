@@ -121,9 +121,18 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          if git diff --quiet -- etl/data/floodlens_tracts.geojson; then
-            echo "FloodLens v4 tract layer is unchanged; no pull request."
+          published="$RUNNER_TEMP/floodlens_tracts.published.geojson"
+          git show HEAD:etl/data/floodlens_tracts.geojson > "$published"
+          set +e
+          python -m etl.build_floodlens_tracts --layer-needs-pr "$published" etl/data/floodlens_tracts.geojson
+          status=$?
+          set -e
+          if [ "$status" -eq 2 ]; then
+            echo "FloodLens v4 tract layer is unchanged except floodlens.generated; no pull request."
             exit 0
+          fi
+          if [ "$status" -ne 0 ]; then
+            exit "$status"
           fi
           branch="floodlens-tracts-rebuild"
           git config user.name "github-actions[bot]"
@@ -131,16 +140,27 @@ jobs:
           git checkout -B "$branch"
           git add etl/data/floodlens_tracts.geojson
           git commit -m "Rebuild the FloodLens tract layer from pinned v4 scores"
-          git push -u origin "$branch" --force-with-lease
+          # actions/checkout does not fetch other branches, so --force-with-lease has no
+          # remote-tracking ref unless we fetch first. A leftover floodlens-tracts-rebuild
+          # branch (for example from a run that pushed and then failed to open a PR) must
+          # not fail the next rebuild.
+          if git ls-remote --exit-code --heads origin "refs/heads/${branch}" >/dev/null; then
+            git fetch origin "+refs/heads/${branch}:refs/remotes/origin/${branch}"
+            git push origin "HEAD:refs/heads/${branch}" \
+              --force-with-lease="refs/heads/${branch}:$(git rev-parse "refs/remotes/origin/${branch}")"
+          else
+            git push -u origin "HEAD:refs/heads/${branch}"
+          fi
           body=$(cat <<'EOF'
           Automated rebuild of `etl/data/floodlens_tracts.geojson` from FloodLens's pinned **v4** tract scores (337 tracts, 43 in the top fifth). v7 scores are not used.
 
           Review the diff, then merge. Merging to main runs CI and the Pages deploy. This workflow does not commit to main.
           EOF
           )
-          if gh pr view "$branch" --json url >/dev/null 2>&1; then
-            gh pr edit "$branch" --title "Rebuild FloodLens tract layer from pinned v4 scores" --body "$body"
-            echo "Updated existing pull request for $branch"
+          existing=$(gh pr list --head "$branch" --base main --state open --json number --jq '.[0].number // empty')
+          if [ -n "$existing" ]; then
+            gh pr edit "$existing" --title "Rebuild FloodLens tract layer from pinned v4 scores" --body "$body"
+            echo "Updated existing pull request #$existing for $branch"
           else
             gh pr create --base main --head "$branch" \
               --title "Rebuild FloodLens tract layer from pinned v4 scores" \
