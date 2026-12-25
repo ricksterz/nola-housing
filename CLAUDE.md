@@ -169,7 +169,8 @@ with `VITE_STATIC_DATA=true`, run `python -m etl.prerender --dist frontend/dist`
 ## People (people.nolaatlas.com)
 
 - Census figures by ZIP (population, age and sex, median household income) and an Insights page on
-  how the population is changing. A static site with no build step, on GitHub Pages from
+  how the population is changing, which also uses the Louisiana Department of Health's births per
+  woman. The Terms name both sources: update them if People adds another. A static site with no build step, on GitHub Pages from
   `ricksterz/nola-people`, which refreshes its own data.
 - An address report links to it ("Who lives in {ZIP}", `peopleLink` in `lib/links.js`) with only the
   ZIP: never the address, the owner or anything else from the page.
