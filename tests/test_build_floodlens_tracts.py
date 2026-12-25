@@ -22,6 +22,13 @@ def test_model_label_comes_from_the_version():
     assert tracts.PRE_REGISTERED["model"] == "FloodLens v4"
 
 
+def test_committed_v4_pin_is_the_real_digest():
+    digest = tracts.V4_TRACT_SCORES_SHA256
+    assert digest == "e33e1d5877070e919bab58a225518758282a5fd18fa03c9782a3eb6cbc2ec9eb"
+    assert tracts.SHA256_HEX.fullmatch(digest)
+    assert tracts.PINNED_SHA256["v4"] == digest
+
+
 def test_placeholder_checksum_refuses_to_export(tmp_path, monkeypatch):
     scores = tmp_path / "tract_scores.csv"
     scores.write_text("vintage,geoid,score_mean,n_points\n2010,22051000100,50.0,10\n")

@@ -207,7 +207,7 @@ private release tag `backtest-inputs`, asset `backtest-data.tar.gz` (a tar of `d
 `tract_scores.csv` is at `backtest/tract_scores.csv` inside it) and opens a pull request; merging
 that PR is what updates the site. It reads only `tract_scores.csv` (v4). It needs the
 `FLOODLENS_READ_TOKEN` secret (Contents: Read on `ricksterz/floodlens`). The v4 sha256 pin
-in `etl/build_floodlens_tracts.py` is a placeholder until it is filled from the real file:
+is `V4_TRACT_SCORES_SHA256` in `etl/build_floodlens_tracts.py`. Recompute it with:
 
 ```bash
 python -m etl.build_floodlens_tracts --floodlens ~/floodlens --scores-version v4 --print-scores-sha256
