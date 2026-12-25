@@ -44,12 +44,10 @@ ALLOWED_SCORES_VERSIONS = ("v4",)
 PUBLISHED_V4_TRACTS = 337
 PUBLISHED_V4_TOP_FIFTH = 43
 
-# PLACEHOLDER: FloodLens gitignores data/backtest/, so the v4 tract_scores.csv is not in this
-# repo and the real digest cannot be computed here. Fill this in before a rebuild can export.
-# One command, from this repo's root, with a FloodLens checkout that has the v4 file:
+# sha256 of FloodLens's v4 data/backtest/tract_scores.csv. That file is gitignored, so the
+# digest is pinned here. Recompute with:
 #   python -m etl.build_floodlens_tracts --floodlens ~/floodlens --scores-version v4 --print-scores-sha256
-# Then paste the 64-character hex digest below, replacing the placeholder.
-V4_TRACT_SCORES_SHA256 = "PLACEHOLDER_FILL_IN_V4_TRACT_SCORES_SHA256"
+V4_TRACT_SCORES_SHA256 = "e33e1d5877070e919bab58a225518758282a5fd18fa03c9782a3eb6cbc2ec9eb"
 
 PINNED_SHA256 = {
     "v4": V4_TRACT_SCORES_SHA256,
