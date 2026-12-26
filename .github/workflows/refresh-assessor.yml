@@ -96,7 +96,7 @@ jobs:
         env:
           ASSESSOR_CONTACT: ${{ secrets.ASSESSOR_CONTACT }}
           ASSESSOR_SEED_FILE: ${{ vars.ASSESSOR_SEED_FILE }}
-          ASSESSOR_MAX_REQUESTS_PER_RUN: ${{ vars.ASSESSOR_MAX_REQUESTS_PER_RUN || '5000' }}
+          ASSESSOR_MAX_REQUESTS_PER_RUN: ${{ vars.ASSESSOR_MAX_REQUESTS_PER_RUN || '20000' }}
           EVENT: ${{ github.event_name }}
           SCHEDULE: ${{ github.event.schedule }}
           PARISH: ${{ github.event.inputs.parish }}
@@ -142,7 +142,8 @@ jobs:
           CONTINUATION: ${{ github.event.inputs.continuation || '0' }}
         run: |
           # Only a pull that was getting somewhere: pages landed during this run.
-          if ! find etl/raw -name 'arcgis_page_*.json' -mmin -360 2>/dev/null | grep -q .; then
+          if ! find etl/raw -name 'arcgis_page_*.json' -mmin -360 2>/dev/null | grep -q . \
+            && ! find etl/raw/jefferson -name 'roll_overlay.json' -mmin -360 2>/dev/null | grep -q .; then
             echo "No pages were fetched this run; nothing to resume."
             exit 0
           fi

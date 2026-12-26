@@ -83,6 +83,13 @@ def main(argv=None):
             # A parish did load: rebuild with its fresh data before deciding whether the failed one
             # fails the run, so a stale failure still leaves the fresh parish ready to publish.
             _rebuild(con, args.db)
+        if getattr(e, "overlay_incomplete", False):
+            # GIS is current and some Assessor-roll streets already overlaid: publish that, then
+            # fail so the workflow starts the continuation that finishes the remaining streets.
+            if not e.loaded:
+                _rebuild(con, args.db)
+            print(f"::error::{e} A continuation run will finish the overlay.")
+            raise
         if e.gone:
             # The address no longer exists: retrying won't help, and quietly keeping the last load
             # is how Orleans owners froze at Nov 14, 2026. Fail now so the run's email says so.
