@@ -22,7 +22,7 @@ import duckdb
 import requests
 
 from . import changes, config, geocode
-from .assessor import ADAPTERS, bulk
+from .assessor import ADAPTERS, bulk, jefferson_roll
 from .assessor.base import PARCEL_FIELDS, ParcelRecord
 from .assessor.http import BudgetExhausted, PoliteSession
 from .assessor.search_ui import Checkpoint, load_seed_ids, pull_parcels
@@ -86,6 +86,7 @@ class SourceUnavailable(RuntimeError):
         self.parish = parish
         self.loaded = loaded
         self.gone = gone
+        self.overlay_incomplete = False
 
 
 def last_bulk_pull(con, parish: str) -> datetime | None:
@@ -245,6 +246,15 @@ def load_parish(
             con.execute("COMMIT")
             summary.update(source=kind, records=len(records))
             print(f"  [{parish}] loaded {len(records)} parcels from {probe.kind}")
+            if parish == "jefferson" and src.get("roll_overlay") and not max_records:
+                try:
+                    overlay = jefferson_roll.overlay(con, session, tax_year=tax_year)
+                    summary["overlay"] = overlay
+                except jefferson_roll.OverlayIncomplete:
+                    raise
+                except Exception as e:  # noqa: BLE001
+                    # GIS is still the inventory; a search-form change must not throw the pull away.
+                    print(f"  [{parish}] roll overlay skipped ({e}); GIS owners kept")
             return summary
         # A main source that didn't answer fails the run whenever there's a load to protect or no
         # slower fallback to try (Orleans' search UI is off): keeping the old load silently let the
@@ -388,6 +398,15 @@ def load(con: duckdb.DuckDBPyConnection, parishes=("jefferson", "orleans"), **kw
             # the run warns and keeps the previous load (PR #98's design).
             if first_failure is None:
                 first_failure = SourceUnavailable(parish, f"{parish} assessor pull ran out of time")
+        except jefferson_roll.OverlayIncomplete as e:
+            loaded.append(parish)
+            if first_failure is None:
+                first_failure = SourceUnavailable(
+                    parish,
+                    f"[{parish}] GIS loaded; Assessor roll overlay ran out of time ({e})",
+                    loaded=(parish,),
+                )
+                first_failure.overlay_incomplete = True
         except SourceUnavailable as e:
             if first_failure is None:
                 first_failure = e
