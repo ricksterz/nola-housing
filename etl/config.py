@@ -225,7 +225,7 @@ ASSESSOR_USER_AGENT = (
 # Polite defaults: ~1 request every 3 s, a daily budget, and a per-run cap so a
 # full-parish batch is spread across the refresh window instead of hammering.
 ASSESSOR_MIN_INTERVAL_SECONDS = float(os.environ.get("ASSESSOR_MIN_INTERVAL_SECONDS", "3.0"))
-ASSESSOR_MAX_REQUESTS_PER_RUN = int(os.environ.get("ASSESSOR_MAX_REQUESTS_PER_RUN", "5000"))
+ASSESSOR_MAX_REQUESTS_PER_RUN = int(os.environ.get("ASSESSOR_MAX_REQUESTS_PER_RUN", "20000"))
 ASSESSOR_TIMEOUT_SECONDS = 30
 # Wall-clock budget for one parish's HTTP work (minutes). The refresh step's own timeout is 320
 # minutes; stopping the pull at 280 leaves room for the graceful exit (warn, save the raw landing
@@ -254,11 +254,17 @@ ASSESSOR_SOURCES = {
         ],
         "search_ui": {
             "base_url": os.environ.get("JEFFERSON_SEARCH_BASE_URL", "https://www.jpassessor.net/"),
-            # {parcel_id} is substituted; path confirmed on first live run.
+            # {parcel_id} is substituted. The old /property-search/?parcel= path 404s (Dec 2026).
             "detail_url": os.environ.get(
-                "JEFFERSON_DETAIL_URL", "https://www.jpassessor.net/property-search/?parcel={parcel_id}"
+                "JEFFERSON_DETAIL_URL",
+                "https://www.jpassessor.net/Parcel/Details?ParcelID={parcel_id}",
             ),
+            "search_url": os.environ.get("JEFFERSON_SEARCH_URL", "https://www.jpassessor.net/Parcel/Search"),
         },
+        # PAO_MAP_2025 still answers, but its owners and 2026 values lag the Assessor's own
+        # listing (611 Helios sold 5/30/2024 and the GIS layer still named the prior owner).
+        # After the GIS pull, overlay the current roll from jpassessor.net street searches.
+        "roll_overlay": True,
     },
     "orleans": {
         # The City's GIS server is slow: a record count alone has taken ~55 s.

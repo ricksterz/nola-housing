@@ -222,7 +222,7 @@ python -m etl.build_floodlens_tracts --floodlens ~/floodlens --scores-version v4
 |---|---|---|
 | Redfin, Zillow, FRED, ownership costs | monthly, 06:00 UTC on the 5th | `refresh-market-data.yml` |
 | Orleans assessor | daily Jul 15 – Aug 20 (open-rolls window Jul 15 – Aug 15, plus final values) | `refresh-assessor.yml --auto` |
-| Jefferson assessor | daily Aug 15 – Sep 30 (inspection Aug 15 – Sep 15, then certification), then monthly on the 18th | `refresh-assessor.yml --auto`, `--parish jefferson` |
+| Jefferson assessor | daily Aug 15 – Sep 30 (inspection Aug 15 – Sep 15, then certification), then monthly on the 18th. GIS supplies parcels and geometry; owners and assessments are overlaid from jpassessor.net because the GIS layer lags the roll. | `refresh-assessor.yml --auto`, `--parish jefferson` |
 | Orleans permits, code-enforcement cases, short-term rental licenses, zoning and historic districts, building facts (data.nola.gov) | weekly, 08:40 UTC on Tuesdays | `refresh-city-records.yml` |
 | FloodLens tract layer (v4 scores only) | monthly, 10:00 UTC on the 16th, or manual | `rebuild-floodlens-tracts.yml` (opens a PR) |
 

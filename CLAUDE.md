@@ -41,6 +41,12 @@ with `VITE_STATIC_DATA=true`, run `python -m etl.prerender --dist frontend/dist`
   list is sent anywhere.
 - Jefferson's `HOMESTEADV` is every exemption combined: it maps to `exempt_val`, not
   `homestead_exempt_val`.
+- Jefferson GIS (`PAO_MAP_2025/72`) is the parcel inventory and geometry, but its owners and
+  values lag the Assessor's listing at jpassessor.net. After the GIS pull, `jefferson_roll.overlay`
+  searches that listing by street (and by subdivision when a lot has no site address) and writes
+  the current owner and assessment. A changed owner is then read from the listing page. Never
+  store the listing's mailing address. Search-result names that end in `&` are truncated; keep
+  the GIS co-owner unless the listing page is fetched.
 - The data jobs install exact versions from `requirements-jobs.txt`; don't add unpinned
   `pip install` lines to workflows that can push, publish or deploy.
 - Orleans owners come from the City's Property Information [Parcels] layer
