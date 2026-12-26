@@ -33,6 +33,15 @@ test("the terms and privacy policy cover School Finder, FloodLens and People", (
   }
 });
 
+test("the privacy policy describes People's Google Analytics", () => {
+  const people = legal.privacy.sections.find((s) => s.heading === "People").paragraphs.join(" ");
+  assert.doesNotMatch(people, /has no analytics/);
+  assert.match(people, /same Google Analytics as the other sites/);
+  assert.match(people, /Global Privacy Control/);
+  assert.match(people, /page path only/);
+  assert.match(people, /Insights link was opened/);
+});
+
 test("every placeholder in the text is one the fill knows", () => {
   for (const l of [unregistered, registered]) assert.doesNotMatch(legalFill(all, l), /\{[a-z_]+\}/);
 });

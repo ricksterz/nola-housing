@@ -177,10 +177,13 @@ with `VITE_STATIC_DATA=true`, run `python -m etl.prerender --dist frontend/dist`
 - It describes who lives in a ZIP, so its figures must never feed Rank ZIPs or any other score,
   order, filter or recommendation of places here (see the Rank ZIPs rule). Keep the link's wording
   neutral, never a selling point or a warning.
-- It has no analytics, and its only cookie is the theme choice it shares with this site
+- It loads the same GA4 tag as this site (`G-ZZKZKM9JLG`) on `/` and `/insights/`: page views,
+  and `open_insights` when an Insights link is clicked (`link: nav|teaser`). Global Privacy
+  Control skips the tag. Google gets the path only; `?zip=` is stripped. Google signals and
+  ad personalization stay off. Its other cookie is the theme choice it shares with this site
   (`atlas_theme` on nolaatlas.com, `lib/themeChoice.js`; set only by the theme button; until
-  then both follow the device's setting). The Privacy Policy says so. Adding analytics or another cookie there means
-  changing the policy here first.
+  then both follow the device's setting). The Privacy Policy says so. Adding another analytics
+  service or cookie there means changing the policy here first.
 - Its loader (`etl/load_acs.py`) reads this repo: `ZIPS_BY_PARISH`, `PARISHES` and `ACS_TABLE_URL` in
   `etl/config.py`, and `ZIP_NAMES` in `backend/queries.py` as a literal dict. Renaming or moving them
   breaks its next refresh; a missing `ZIP_NAMES` raises no error and just shows "ZIP 70130" for names.
