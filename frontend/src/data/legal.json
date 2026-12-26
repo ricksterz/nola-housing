@@ -99,7 +99,7 @@
       {
         "heading": "People",
         "paragraphs": [
-          "People (people.nolaatlas.com) has no analytics. Its only cookie is the light or dark choice described under \"In your browser\", set if you use the theme button. The ZIPs you pick go in the page's address, so a link you copy shows the same view, and GitHub Pages, which hosts the site, receives that address when the page loads. A link from an address report includes only the ZIP, never the address. People loads its fonts from Google Fonts, which sees your IP address."
+          "People (people.nolaatlas.com) uses the same Google Analytics as the other sites (which uses cookies). It counts which pages are used, in aggregate, and that an Insights link was opened from the nav or the teaser. Google Analytics doesn't load if your browser sends Global Privacy Control. Google receives the page path only; the ZIPs you pick aren't sent. Cloudflare Web Analytics isn't used on People. The light or dark choice cookie is described under \"In your browser\", and is set if you use the theme button. The ZIPs you pick go in the page's address, so a link you copy shows the same view, and GitHub Pages, which hosts the site, receives that address when the page loads. A link from an address report includes only the ZIP, never the address. People loads its fonts from Google Fonts, which sees your IP address."
         ]
       },
       {
