@@ -222,7 +222,7 @@ python -m etl.build_floodlens_tracts --floodlens ~/floodlens --scores-version v4
 |---|---|---|
 | Redfin, Zillow, FRED, ownership costs | monthly, 06:00 UTC on the 5th | `refresh-market-data.yml` |
 | Orleans assessor | daily Jul 15 – Aug 20 (open-rolls window Jul 15 – Aug 15, plus final values) | `refresh-assessor.yml --auto` |
-| Jefferson assessor | daily Aug 15 – Sep 30 (inspection Aug 15 – Sep 15, then certification), then monthly on the 18th. GIS supplies parcels and geometry; owners and assessments are overlaid from jpassessor.net because the GIS layer lags the roll. | `refresh-assessor.yml --auto`, `--parish jefferson` |
+| Jefferson assessor | daily Aug 15 – Sep 30 (inspection Aug 15 – Sep 15, then certification), then monthly on the 18th. GIS supplies parcels and geometry; owners and assessments are overlaid from jpassessor.net because the GIS layer lags the roll. A run that publishes a partial overlay still deploys Pages, then continues. | `refresh-assessor.yml --auto`, `--parish jefferson` |
 | Orleans permits, code-enforcement cases, short-term rental licenses, zoning and historic districts, building facts (data.nola.gov) | weekly, 08:40 UTC on Tuesdays | `refresh-city-records.yml` |
 | FloodLens tract layer (v4 scores only) | monthly, 10:00 UTC on the 16th, or manual | `rebuild-floodlens-tracts.yml` (opens a PR) |
 
@@ -247,7 +247,8 @@ Neither parish has a confirmed bulk export. Per parish, every run:
    `assessor_bulk_probes`.
 2. **Falls back to the public search UI** only if no probe answers. The pull
    identifies itself (`User-Agent` with `ASSESSOR_CONTACT`), obeys robots.txt,
-   spaces requests `ASSESSOR_MIN_INTERVAL_SECONDS` apart (default 3 s), backs
+   spaces requests `ASSESSOR_MIN_INTERVAL_SECONDS` apart (default 3 s; Jefferson's
+   street overlay uses `JEFFERSON_OVERLAY_MIN_INTERVAL_SECONDS`, default 1 s), backs
    off on 429/5xx, stops at `ASSESSOR_MAX_REQUESTS_PER_RUN` (default 5000) and
    resumes next run from a checkpoint kept in the database and in `etl/raw/`.
    At the defaults a full parish (~170–180k parcels) via the search UI takes

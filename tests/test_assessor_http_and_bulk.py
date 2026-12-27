@@ -57,6 +57,8 @@ def test_polite_session_writes_raw_cache(fake_http, tmp_path):
     s = _session(fake, raw_dir=tmp_path)
     s.get("https://a.test/d/1", cache_key="jefferson/detail_1")
     assert (tmp_path / "jefferson" / "detail_1.html").read_text() == "<html>hi</html>"
+    assert s.cached_html("jefferson/detail_1", max_age_seconds=60) == "<html>hi</html>"
+    assert s.cached_html("jefferson/detail_1", max_age_seconds=-1) is None
 
 
 def test_polite_session_time_budget_stops_requests(fake_http):

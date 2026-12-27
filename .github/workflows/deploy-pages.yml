@@ -35,6 +35,8 @@ jobs:
       cancel-in-progress: true
     # Manual dispatch always deploys. A workflow_run deploys only when the upstream run
     # succeeded; for CI that must also be a push to main (never a pull request run).
+    # refresh-assessor.yml also workflow_dispatches this file after publishing a partial
+    # overlay that exited red to start a continuation, so Pages still gets that snapshot.
     if: >-
       ${{ github.event_name == 'workflow_dispatch' ||
       (github.event.workflow_run.conclusion == 'success' &&

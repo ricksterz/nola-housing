@@ -195,6 +195,32 @@ def load_parish(
     tax_year = tax_year or date.today().year
     summary = {"parish": parish, "source": None, "records": 0}
 
+    # A continuation that still has streets or listings to fetch keeps the GIS snapshot already
+    # loaded and spends the time budget on jpassessor.net instead of replacing every row first.
+    if (
+        parish == "jefferson"
+        and src.get("roll_overlay")
+        and not force_search_ui
+        and not max_records
+        and jefferson_roll.can_resume(con)
+    ):
+        n = con.execute(
+            """
+            SELECT COUNT(*) FROM assessor_parcels_raw
+            WHERE parish = 'jefferson' AND source_kind LIKE 'bulk:%'
+            """
+        ).fetchone()[0]
+        summary.update(source="bulk:arcgis", records=n)
+        print(f"  [{parish}] resuming Assessor roll overlay on {n} GIS parcels already loaded")
+        try:
+            overlay = jefferson_roll.overlay(con, session, tax_year=tax_year)
+            summary["overlay"] = overlay
+        except jefferson_roll.OverlayIncomplete:
+            raise
+        except Exception as e:  # noqa: BLE001
+            print(f"  [{parish}] roll overlay skipped ({e}); last overlay kept where present")
+        return summary
+
     # 1) Official bulk options first, in order. A source whose pull fails (a query error that
     # outlasts its retries, a short read) is skipped for the next one; a "fallback_only" source
     # (thinner data, e.g. no owners) is used only while the parish has nothing better loaded.
@@ -254,7 +280,8 @@ def load_parish(
                     raise
                 except Exception as e:  # noqa: BLE001
                     # GIS is still the inventory; a search-form change must not throw the pull away.
-                    print(f"  [{parish}] roll overlay skipped ({e}); GIS owners kept")
+                    # overlay() restores jefferson_roll first, so a skip keeps the last Assessor overlay.
+                    print(f"  [{parish}] roll overlay skipped ({e}); last overlay kept where present")
             return summary
         # A main source that didn't answer fails the run whenever there's a load to protect or no
         # slower fallback to try (Orleans' search UI is off): keeping the old load silently let the
