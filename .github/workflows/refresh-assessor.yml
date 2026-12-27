@@ -118,12 +118,21 @@ jobs:
           python -m etl.refresh_assessor $ARGS
 
       - name: Publish the database if it changed
+        id: publish
         # Also after a failed refresh in which one parish loaded and the join was rebuilt.
         if: success() || steps.refresh.outputs.rebuilt == 'true'
         env:
           GITHUB_TOKEN: ${{ github.token }}
           PARISH: ${{ (github.event.schedule == '0 7 * * 1' || github.event.schedule == '0 7 * * 4') && 'orleans weekly' || github.event.schedule == '0 8 18 * *' && 'jefferson monthly' || github.event_name == 'schedule' && 'scheduled' || github.event.inputs.parish }}
         run: python -m etl.db_store publish --before "$RUNNER_TEMP/before.duckdb" --notes "Assessor refresh ($PARISH)"
+
+      # Pages only starts from a successful workflow_run. A time-budget exit is a failure so the
+      # continuation below can run, but the database is already published: deploy that snapshot.
+      - name: Deploy Pages after a published partial refresh
+        if: failure() && steps.publish.outcome == 'success'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run deploy-pages.yml --ref main
 
       - name: Save raw landing zone (also when the pull ran out of time)
         if: always()
@@ -132,10 +141,11 @@ jobs:
           path: etl/raw
           key: assessor-raw-${{ github.run_id }}-${{ github.run_attempt }}
 
-      # A pull that ran out of time is finished by a fresh run that reuses the pages saved above,
-      # at most twice in a row so a server that never answers can't chain runs forever.
+      # A pull that ran out of time is finished by a fresh run that reuses the pages saved above.
+      # Six continuations is enough for a first Jefferson overlay that still has listings left,
+      # and still stops a server that never answers from chaining forever.
       - name: Start a run to finish the pull
-        if: failure() && steps.refresh.outcome == 'failure' && fromJSON(github.event.inputs.continuation || '0') < 2
+        if: failure() && steps.refresh.outcome == 'failure' && fromJSON(github.event.inputs.continuation || '0') < 6
         env:
           GH_TOKEN: ${{ github.token }}
           PARISH: ${{ (github.event.schedule == '0 7 * * 1' || github.event.schedule == '0 7 * * 4') && 'orleans' || github.event.schedule == '0 8 18 * *' && 'jefferson' || github.event.inputs.parish || 'both' }}

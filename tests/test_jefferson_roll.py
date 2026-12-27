@@ -1,6 +1,7 @@
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
 
-from etl import load_assessor
+from etl import config, load_assessor
 from etl.assessor import jefferson_roll
 from etl.assessor.http import PoliteSession
 from etl.assessor.jefferson import JeffersonAdapter
@@ -120,3 +121,153 @@ def test_overlay_updates_stale_owner_from_the_assessor_roll(con, fx, fake_http, 
     posted = [data for url, data in fake.calls if isinstance(data, dict) and "SearchParams.Address" in data]
     assert posted and posted[0]["SearchParams.Address"] == "HELIOS AVE"
     assert "Mailing" not in str(posted)
+    listing_fetched = con.execute(
+        "SELECT listing_fetched FROM jefferson_roll WHERE parcel_id = '0820019759'"
+    ).fetchone()[0]
+    assert listing_fetched is True
+
+
+def _overlay_session(fx, fake_http, raw_dir, listing, results):
+    def routes(url, params):
+        if "Parcel/Details" in url:
+            return FakeResponse(url, 200, listing, "text/html")
+        if "Parcel/Search" in url:
+            return FakeResponse(url, 200, SEARCH_FORM, "text/html")
+        return FakeResponse(url, 404, "missing", "text/html")
+
+    fake = fake_http({"https://www.jpassessor.net/": routes})
+
+    def post(url, data=None, timeout=None, allow_redirects=True):
+        fake.calls.append((url, data))
+        return FakeResponse(url, 200, results, "text/html")
+
+    fake.post = post
+    session = PoliteSession(session=fake, min_interval=0, sleep=lambda _: None, raw_dir=raw_dir)
+    return fake, session
+
+
+def test_overlay_restores_the_last_roll_after_a_gis_reload(con, fx, fake_http, raw_dir):
+    _seed_gis(con)
+    listing = (fx / "assessor" / "jefferson_listing.html").read_text()
+    results = (fx / "assessor" / "jefferson_search_results.html").read_text()
+    fake, session = _overlay_session(fx, fake_http, raw_dir, listing, results)
+    jefferson_roll.overlay(con, session, tax_year=2026)
+
+    # The monthly GIS pull replaces every Jefferson row with the stale layer.
+    con.execute("DELETE FROM assessor_parcels_raw WHERE parish = 'jefferson'")
+    _seed_gis(con)
+    fake.calls.clear()
+    stats = jefferson_roll.overlay(con, session, tax_year=2026)
+    owner, sale, legal = con.execute(
+        """
+        SELECT owner_name, last_sale_price, legal_description
+        FROM assessor_parcels_raw WHERE parcel_id = '0820019759'
+        """
+    ).fetchone()
+    assert owner == "JACOB,ALAN J. & NICOLE S."
+    assert sale == 749000.0
+    assert legal == "LOT 7C SQ 35 BONNABEL PL"
+    detail_gets = [url for url, _ in fake.calls if "Parcel/Details" in url]
+    assert detail_gets == []
+    assert stats["details"] == 0
+
+
+def test_overlay_reuses_cached_search_and_listing_pages(con, fx, fake_http, raw_dir):
+    _seed_gis(con)
+    listing = (fx / "assessor" / "jefferson_listing.html").read_text()
+    results = (fx / "assessor" / "jefferson_search_results.html").read_text()
+    fake, session = _overlay_session(fx, fake_http, raw_dir, listing, results)
+    jefferson_roll.overlay(con, session, tax_year=2026)
+    first_posts = [
+        data for url, data in fake.calls if isinstance(data, dict) and "SearchParams.Address" in data
+    ]
+    first_details = [url for url, _ in fake.calls if "Parcel/Details" in url]
+    fake.calls.clear()
+    stats = jefferson_roll.overlay(con, session, tax_year=2026)
+    second_posts = [
+        data for url, data in fake.calls if isinstance(data, dict) and "SearchParams.Address" in data
+    ]
+    assert second_posts == []
+    assert [url for url, _ in fake.calls if "Parcel/Details" in url] == []
+    assert first_posts and first_details
+    assert stats["details"] == 0  # owner already matches the restored roll
+
+
+def test_overlay_reads_truncated_owner_listings_first(con, fx, fake_http, raw_dir):
+    _seed_gis(con)
+    listing = (fx / "assessor" / "jefferson_listing.html").read_text()
+    results = """
+    <table id="tblResults"><tbody>
+        <tr>
+            <td><a href="/Parcel/Details?ParcelID=0820019759">0820019759</a></td>
+            <td><a href="/Parcel/Details?ParcelID=0820019759">JACOB,ALAN J. &amp; NICOLE S.</a></td>
+            <td><a href="/Parcel/Details?ParcelID=0820019759">611 HELIOS AVE</a></td>
+            <td><a href="/Parcel/Details?ParcelID=0820019759">71150</a></td>
+        </tr>
+        <tr>
+            <td><a href="/Parcel/Details?ParcelID=0820019754">0820019754</a></td>
+            <td><a href="/Parcel/Details?ParcelID=0820019754">NEW,OWNER &amp;</a></td>
+            <td><a href="/Parcel/Details?ParcelID=0820019754">613 HELIOS AVE</a></td>
+            <td><a href="/Parcel/Details?ParcelID=0820019754">19770</a></td>
+        </tr>
+    </tbody></table>
+    """
+    fake, session = _overlay_session(fx, fake_http, raw_dir, listing, results)
+    jefferson_roll.overlay(con, session, tax_year=2026)
+    details = [url for url, _ in fake.calls if "Parcel/Details" in url]
+    assert details[0].endswith("ParcelID=0820019754")
+    assert any(url.endswith("ParcelID=0820019759") for url in details)
+
+
+def test_overlay_uses_the_faster_jefferson_pace_without_slowing_a_zero_interval_session(
+    con, fx, fake_http, raw_dir, monkeypatch
+):
+    _seed_gis(con)
+    listing = (fx / "assessor" / "jefferson_listing.html").read_text()
+    results = (fx / "assessor" / "jefferson_search_results.html").read_text()
+    fake, session = _overlay_session(fx, fake_http, raw_dir, listing, results)
+    session.min_interval = 3.0
+    monkeypatch.setattr(config, "JEFFERSON_OVERLAY_MIN_INTERVAL_SECONDS", 0)
+    seen = []
+    original = jefferson_roll._token
+
+    def capture(session, search_url):
+        seen.append(session.min_interval)
+        return original(session, search_url)
+
+    monkeypatch.setattr(jefferson_roll, "_token", capture)
+    jefferson_roll.overlay(con, session, tax_year=2026)
+    assert seen == [0]
+    assert session.min_interval == 3.0
+    assert config.ASSESSOR_MIN_INTERVAL_SECONDS == 3.0
+
+
+def test_jefferson_overlay_default_pace_is_one_second():
+    assert config.JEFFERSON_OVERLAY_MIN_INTERVAL_SECONDS == 1.0
+    assert config.ASSESSOR_MIN_INTERVAL_SECONDS == 3.0
+
+
+def test_can_resume_only_while_a_recent_overlay_is_unfinished(con, raw_dir):
+    _seed_gis(con)
+    now = datetime.now(timezone.utc).replace(tzinfo=None)
+    con.execute("UPDATE assessor_parcels_raw SET fetched_at = ?", [now])
+    assert jefferson_roll.can_resume(con) is False
+    jefferson_roll._save_checkpoint({"streets_done": ["HELIOS AVE"], "updates": {"0820019759": {}}})
+    assert jefferson_roll.can_resume(con) is True
+    con.execute(
+        "UPDATE assessor_parcels_raw SET fetched_at = ?",
+        [now - timedelta(hours=jefferson_roll.RESUME_HOURS + 1)],
+    )
+    assert jefferson_roll.can_resume(con) is False
+
+
+def test_refresh_workflow_deploys_pages_after_a_published_partial_overlay():
+    refresh = Path(".github/workflows/refresh-assessor.yml").read_text()
+    deploy = Path(".github/workflows/deploy-pages.yml").read_text()
+    assert "gh workflow run deploy-pages.yml --ref main" in refresh
+    assert "steps.publish.outcome == 'success'" in refresh
+    assert "fromJSON(github.event.inputs.continuation || '0') < 6" in refresh
+    assert "id: publish" in refresh
+    # Genuine failures that published nothing still skip Pages: workflow_run requires success,
+    # and the assessor job only dispatches after the publish step succeeds.
+    assert "workflow_run.conclusion == 'success'" in deploy

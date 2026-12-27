@@ -8,6 +8,10 @@ assessment for every parcel on a street, so the refresh searches each street
 onto the GIS rows. A parcel whose owner changed is then read from its listing
 page for the full name, legal description, sale and land/building split.
 
+The last overlay is kept in ``jefferson_roll`` so the next GIS pull can restore
+those fields before comparing. Without that, every monthly refresh would treat
+the stale GIS owner as a change and re-fetch every listing.
+
 Mailing addresses on the listing pages are never stored. Search-result names
 that end in "&" are truncated co-owner lines; those keep the GIS name unless
 the listing page is fetched.
@@ -15,6 +19,7 @@ the listing page is fetched.
 
 from __future__ import annotations
 
+import hashlib
 import html as html_lib
 import json
 import logging
@@ -30,6 +35,20 @@ log = logging.getLogger(__name__)
 
 CHECKPOINT_NAME = "roll_overlay.json"
 RESUME_HOURS = 48
+DETAIL_CHECKPOINT_EVERY = 25
+ROLL_FIELDS = (
+    "owner_name",
+    "site_address",
+    "assessed_val",
+    "land_val",
+    "bld_val",
+    "tot_mkt_val",
+    "legal_description",
+    "subdivision",
+    "last_sale_date",
+    "last_sale_price",
+    "tax_year",
+)
 _HOUSE_NUMBER = re.compile(r"^[\d]+(?:-[\d]+)?[A-Z]?\s+(.+)$", re.I)
 _TOKEN = re.compile(r'name="__RequestVerificationToken"[^>]*value="([^"]+)"')
 _RESULT_ROW = re.compile(
@@ -91,6 +110,88 @@ def parse_search_results(html: str) -> dict[str, dict]:
     return out
 
 
+def ensure_roll_table(con) -> None:
+    con.execute(
+        """
+        CREATE TABLE IF NOT EXISTS jefferson_roll (
+            parcel_id VARCHAR PRIMARY KEY,
+            owner_name VARCHAR,
+            site_address VARCHAR,
+            assessed_val DOUBLE,
+            land_val DOUBLE,
+            bld_val DOUBLE,
+            tot_mkt_val DOUBLE,
+            legal_description VARCHAR,
+            subdivision VARCHAR,
+            last_sale_date DATE,
+            last_sale_price DOUBLE,
+            tax_year INTEGER,
+            listing_fetched BOOLEAN,
+            updated_at TIMESTAMP
+        )
+        """
+    )
+
+
+def restore_roll(con) -> int:
+    """Write the last overlay back onto freshly loaded GIS rows. Returns rows restored."""
+    ensure_roll_table(con)
+    n = con.execute("SELECT COUNT(*) FROM jefferson_roll").fetchone()[0]
+    if not n:
+        return 0
+    assignments = ", ".join(f"{col} = COALESCE(r.{col}, assessor_parcels_raw.{col})" for col in ROLL_FIELDS)
+    con.execute(
+        f"""
+        UPDATE assessor_parcels_raw
+        SET {assignments}, mailing_address = NULL
+        FROM jefferson_roll r
+        WHERE assessor_parcels_raw.parish = 'jefferson'
+          AND assessor_parcels_raw.source_kind LIKE 'bulk:%'
+          AND assessor_parcels_raw.parcel_id = r.parcel_id
+        """
+    )
+    return n
+
+
+def _upsert_roll(con, parcel_id: str, fields: dict, listing_fetched: bool) -> None:
+    ensure_roll_table(con)
+    existing = con.execute(
+        f"SELECT {', '.join(ROLL_FIELDS)}, listing_fetched FROM jefferson_roll WHERE parcel_id = ?",
+        [parcel_id],
+    ).fetchone()
+    if existing:
+        merged = dict(zip(ROLL_FIELDS, existing[:-1], strict=True))
+    else:
+        merged = {c: None for c in ROLL_FIELDS}
+    for key in ROLL_FIELDS:
+        if key in fields and fields[key] not in (None, ""):
+            merged[key] = fields[key]
+    fetched = bool(listing_fetched or (existing and existing[-1]))
+    con.execute(
+        f"""
+        INSERT OR REPLACE INTO jefferson_roll
+        (parcel_id, {", ".join(ROLL_FIELDS)}, listing_fetched, updated_at)
+        VALUES (?, {", ".join("?" for _ in ROLL_FIELDS)}, ?, ?)
+        """,
+        [
+            parcel_id,
+            *[merged[c] for c in ROLL_FIELDS],
+            fetched,
+            datetime.now(timezone.utc).replace(tzinfo=None),
+        ],
+    )
+
+
+def _listings_still_needed(con) -> set[str]:
+    ensure_roll_table(con)
+    return {
+        pid
+        for (pid,) in con.execute(
+            "SELECT parcel_id FROM jefferson_roll WHERE listing_fetched IS NOT TRUE"
+        ).fetchall()
+    }
+
+
 def _checkpoint_path() -> Path:
     return config.RAW_DIR / "jefferson" / CHECKPOINT_NAME
 
@@ -124,6 +225,54 @@ def _save_checkpoint(data: dict) -> None:
     path.write_text(json.dumps(data))
 
 
+def _clear_checkpoint() -> None:
+    path = _checkpoint_path()
+    try:
+        path.unlink()
+    except FileNotFoundError:
+        pass
+
+
+def overlay_in_progress() -> bool:
+    """True when a recent checkpoint still has streets or listings left to fetch."""
+    state = _load_checkpoint()
+    if not state or state.get("complete"):
+        return False
+    return bool(
+        state.get("streets_done")
+        or state.get("subdivisions_done")
+        or state.get("details_done")
+        or state.get("pending_details")
+        or state.get("updates")
+    )
+
+
+def can_resume(con) -> bool:
+    """Resume the overlay on the current GIS rows instead of pulling Jefferson GIS again."""
+    if not overlay_in_progress():
+        return False
+    row = con.execute(
+        """
+        SELECT COUNT(*), max(fetched_at)
+        FROM assessor_parcels_raw
+        WHERE parish = 'jefferson' AND source_kind LIKE 'bulk:%'
+        """
+    ).fetchone()
+    if not row or not row[0] or row[1] is None:
+        return False
+    fetched = row[1]
+    if getattr(fetched, "tzinfo", None) is None:
+        age = datetime.now(timezone.utc).replace(tzinfo=None) - fetched
+    else:
+        age = datetime.now(timezone.utc) - fetched
+    return age <= timedelta(hours=RESUME_HOURS)
+
+
+def _cache_key(kind: str, value: str) -> str:
+    digest = hashlib.sha1(value.encode(), usedforsecurity=False).hexdigest()[:16]
+    return f"jefferson/{kind}_{digest}"
+
+
 def _token(session: PoliteSession, search_url: str) -> str:
     resp = session.get(search_url, params={"ParcelType": "0"}, cache_key="jefferson/roll_search_form")
     resp.raise_for_status()
@@ -134,6 +283,10 @@ def _token(session: PoliteSession, search_url: str) -> str:
 
 
 def _search(session: PoliteSession, search_url: str, token: str, criteria: str, fields: dict) -> str:
+    cache_key = _cache_key(criteria, json.dumps(fields, sort_keys=True))
+    cached = session.cached_html(cache_key, RESUME_HOURS * 3600)
+    if cached is not None:
+        return cached
     data = {
         "__RequestVerificationToken": token,
         "SearchParams.ParcelType": "0",
@@ -146,27 +299,27 @@ def _search(session: PoliteSession, search_url: str, token: str, criteria: str, 
         "SearchParams.Lot": "",
         **fields,
     }
-    resp = session.post(search_url, data=data)
+    resp = session.post(search_url, data=data, cache_key=cache_key)
     resp.raise_for_status()
+    return resp.text
+
+
+def _detail_html(session: PoliteSession, adapter: JeffersonAdapter, pid: str) -> str | None:
+    cache_key = f"jefferson/detail_{pid}"
+    cached = session.cached_html(cache_key, RESUME_HOURS * 3600)
+    if cached is not None:
+        return cached
+    url = adapter.detail_url(pid)
+    resp = session.get(url, cache_key=cache_key)
+    if resp.status_code != 200:
+        return None
     return resp.text
 
 
 def _apply_update(con, parcel_id: str, fields: dict, fetched_at: datetime, source_url: str) -> None:
     cols = []
     vals = []
-    for key in (
-        "owner_name",
-        "site_address",
-        "assessed_val",
-        "land_val",
-        "bld_val",
-        "tot_mkt_val",
-        "legal_description",
-        "subdivision",
-        "last_sale_date",
-        "last_sale_price",
-        "tax_year",
-    ):
+    for key in ROLL_FIELDS:
         if key in fields and fields[key] not in (None, ""):
             cols.append(f"{key} = ?")
             vals.append(fields[key])
@@ -197,9 +350,11 @@ def overlay(con, session: PoliteSession, tax_year: int | None = None) -> dict:
         "owner_updates": 0,
         "assessed_updates": 0,
         "details": 0,
+        "cached_details": 0,
         "incomplete": False,
     }
 
+    restore_roll(con)
     rows = con.execute(
         """
         SELECT parcel_id, owner_name, site_address, assessed_val, subdivision
@@ -225,22 +380,30 @@ def overlay(con, session: PoliteSession, tax_year: int | None = None) -> dict:
     subdivs_done = set(state.get("subdivisions_done") or [])
     details_done = set(state.get("details_done") or [])
     pending_details = set(state.get("pending_details") or [])
+    truncated_details = set(state.get("truncated_details") or [])
     updates = dict(state.get("updates") or {})
+    pending_details.update(_listings_still_needed(con) - details_done)
 
     for pid, fields in updates.items():
         if pid in by_id:
             _apply_update(con, pid, fields, fetched_at, adapter.detail_url(pid))
 
-    token = None
-    _save_checkpoint(
-        {
+    def checkpoint() -> dict:
+        return {
             "streets_done": sorted(streets_done),
             "subdivisions_done": sorted(subdivs_done),
             "details_done": sorted(details_done),
             "pending_details": sorted(pending_details),
+            "truncated_details": sorted(truncated_details),
             "updates": updates,
         }
-    )
+
+    token = None
+    _save_checkpoint(checkpoint())
+    previous_interval = session.min_interval
+    if session.min_interval > config.JEFFERSON_OVERLAY_MIN_INTERVAL_SECONDS:
+        session.min_interval = config.JEFFERSON_OVERLAY_MIN_INTERVAL_SECONDS
+    details_since_checkpoint = 0
     try:
         token = _token(session, search_url)
         for street in streets:
@@ -257,20 +420,13 @@ def overlay(con, session: PoliteSession, tax_year: int | None = None) -> dict:
                 found,
                 updates,
                 pending_details,
+                truncated_details,
                 stats,
                 fetched_at,
                 search_url,
             )
             streets_done.add(street)
-            _save_checkpoint(
-                {
-                    "streets_done": sorted(streets_done),
-                    "subdivisions_done": sorted(subdivs_done),
-                    "details_done": sorted(details_done),
-                    "pending_details": sorted(pending_details),
-                    "updates": updates,
-                }
-            )
+            _save_checkpoint(checkpoint())
 
         for subdiv in blank_subdivs:
             if subdiv in subdivs_done:
@@ -290,29 +446,24 @@ def overlay(con, session: PoliteSession, tax_year: int | None = None) -> dict:
                 found,
                 updates,
                 pending_details,
+                truncated_details,
                 stats,
                 fetched_at,
                 search_url,
             )
             subdivs_done.add(subdiv)
-            _save_checkpoint(
-                {
-                    "streets_done": sorted(streets_done),
-                    "subdivisions_done": sorted(subdivs_done),
-                    "details_done": sorted(details_done),
-                    "pending_details": sorted(pending_details),
-                    "updates": updates,
-                }
-            )
+            _save_checkpoint(checkpoint())
 
-        for pid in sorted(pending_details):
+        listing_order = sorted(pending_details, key=lambda pid: (pid not in truncated_details, pid))
+        for pid in listing_order:
             if pid in details_done:
                 continue
-            url = adapter.detail_url(pid)
-            resp = session.get(url, cache_key=f"jefferson/detail_{pid}")
-            if resp.status_code != 200:
+            cache_key = f"jefferson/detail_{pid}"
+            cached = session.cached_html(cache_key, RESUME_HOURS * 3600) is not None
+            html = _detail_html(session, adapter, pid)
+            if html is None:
                 continue
-            rec = adapter.parse_detail(resp.text, pid)
+            rec = adapter.parse_detail(html, pid)
             if rec is None:
                 continue
             fields = {
@@ -331,44 +482,42 @@ def overlay(con, session: PoliteSession, tax_year: int | None = None) -> dict:
             merged = dict(updates.get(pid) or {})
             merged.update({k: v for k, v in fields.items() if v not in (None, "")})
             updates[pid] = merged
+            url = adapter.detail_url(pid)
             _apply_update(con, pid, updates[pid], fetched_at, url)
+            _upsert_roll(con, pid, updates[pid], listing_fetched=True)
             details_done.add(pid)
             pending_details.discard(pid)
+            truncated_details.discard(pid)
             stats["details"] += 1
+            if cached:
+                stats["cached_details"] += 1
             if rec.owner_name and not owners_agree(by_id.get(pid, {}).get("owner_name"), rec.owner_name):
                 stats["owner_updates"] += 1
-            _save_checkpoint(
-                {
-                    "streets_done": sorted(streets_done),
-                    "subdivisions_done": sorted(subdivs_done),
-                    "details_done": sorted(details_done),
-                    "pending_details": sorted(pending_details),
-                    "updates": updates,
-                }
-            )
+            details_since_checkpoint += 1
+            if details_since_checkpoint >= DETAIL_CHECKPOINT_EVERY:
+                _save_checkpoint(checkpoint())
+                details_since_checkpoint = 0
     except BudgetExhausted as e:
         stats["incomplete"] = True
-        _save_checkpoint(
-            {
-                "streets_done": sorted(streets_done),
-                "subdivisions_done": sorted(subdivs_done),
-                "details_done": sorted(details_done),
-                "pending_details": sorted(pending_details),
-                "updates": updates,
-            }
-        )
+        _save_checkpoint(checkpoint())
         raise OverlayIncomplete(str(e)) from e
+    finally:
+        session.min_interval = previous_interval
 
+    _clear_checkpoint()
     print(
         "  [jefferson] roll overlay: "
         f"{stats['streets']} streets, {stats['subdivisions']} subdivisions, "
         f"{stats['matched']} parcels matched, {stats['owner_updates']} owners updated, "
         f"{stats['assessed_updates']} assessments updated, {stats['details']} listings read"
+        + (f" ({stats['cached_details']} from cache)" if stats["cached_details"] else "")
     )
     return stats
 
 
-def _ingest_results(con, by_id, found, updates, pending_details, stats, fetched_at, source_url) -> None:
+def _ingest_results(
+    con, by_id, found, updates, pending_details, truncated_details, stats, fetched_at, source_url
+) -> None:
     for pid, roll in found.items():
         gis = by_id.get(pid)
         if not gis:
@@ -383,10 +532,14 @@ def _ingest_results(con, by_id, found, updates, pending_details, stats, fetched_
         roll_owner = roll.get("owner_name")
         if roll_owner and not owners_agree(gis.get("owner_name"), roll_owner):
             pending_details.add(pid)
-            if not roll_owner.endswith("&"):
+            if roll_owner.endswith("&"):
+                truncated_details.add(pid)
+            else:
                 fields["owner_name"] = roll_owner
                 stats["owner_updates"] += 1
         if fields:
             updates[pid] = fields
             _apply_update(con, pid, fields, fetched_at, source_url)
+            listing_fetched = pid not in pending_details
+            _upsert_roll(con, pid, fields, listing_fetched=listing_fetched)
             gis.update({k: fields[k] for k in fields if k in gis or k == "owner_name"})

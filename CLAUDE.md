@@ -46,7 +46,10 @@ with `VITE_STATIC_DATA=true`, run `python -m etl.prerender --dist frontend/dist`
   searches that listing by street (and by subdivision when a lot has no site address) and writes
   the current owner and assessment. A changed owner is then read from the listing page. Never
   store the listing's mailing address. Search-result names that end in `&` are truncated; keep
-  the GIS co-owner unless the listing page is fetched.
+  the GIS co-owner unless the listing page is fetched. Overlay requests to jpassessor.net wait
+  `JEFFERSON_OVERLAY_MIN_INTERVAL_SECONDS` (1 s); GIS and the other assessor sources stay at 3 s.
+  The last overlay lives in `jefferson_roll` and is restored after the next GIS pull, so a monthly
+  refresh only re-reads listings whose owner changed again.
 - The data jobs install exact versions from `requirements-jobs.txt`; don't add unpinned
   `pip install` lines to workflows that can push, publish or deploy.
 - Orleans owners come from the City's Property Information [Parcels] layer

@@ -225,6 +225,12 @@ ASSESSOR_USER_AGENT = (
 # Polite defaults: ~1 request every 3 s, a daily budget, and a per-run cap so a
 # full-parish batch is spread across the refresh window instead of hammering.
 ASSESSOR_MIN_INTERVAL_SECONDS = float(os.environ.get("ASSESSOR_MIN_INTERVAL_SECONDS", "3.0"))
+# Jefferson's street overlay talks to jpassessor.net HTML search, which answers in well under a
+# second. 1 s between those requests keeps the monthly refresh inside one Actions run without
+# changing the 3 s pace used for GIS and the other assessor sources.
+JEFFERSON_OVERLAY_MIN_INTERVAL_SECONDS = float(
+    os.environ.get("JEFFERSON_OVERLAY_MIN_INTERVAL_SECONDS", "1.0")
+)
 ASSESSOR_MAX_REQUESTS_PER_RUN = int(os.environ.get("ASSESSOR_MAX_REQUESTS_PER_RUN", "20000"))
 ASSESSOR_TIMEOUT_SECONDS = 30
 # Wall-clock budget for one parish's HTTP work (minutes). The refresh step's own timeout is 320

@@ -209,6 +209,18 @@ class PoliteSession:
         except (OSError, ValueError):
             return None
 
+    def cached_html(self, cache_key: str, max_age_seconds: float) -> str | None:
+        """An HTML body this key landed within ``max_age_seconds``, or None."""
+        if not self.raw_dir:
+            return None
+        path = self.raw_dir / (cache_key + ".html")
+        try:
+            if time.time() - path.stat().st_mtime > max_age_seconds:
+                return None
+            return path.read_text()
+        except OSError:
+            return None
+
     def _cache(self, resp: requests.Response, cache_key: str | None) -> None:
         if not self.raw_dir:
             return
