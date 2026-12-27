@@ -1,7 +1,8 @@
 import atlasLoop from "../assets/atlas-loop.avif";
 import atlasStill from "../assets/atlas-still.webp";
 
-// The pictures on the home page, one per path: four illustrations and a recording of the 3D Atlas. Each is a self-contained picture with its
+// The pictures on the home page, one per path (People's is in PeopleScene.jsx): illustrations and a
+// recording of the 3D Atlas. Each is a self-contained picture with its
 // own fixed palette (it reads the same in light and dark mode, like a photo would). Decoration only:
 // every scene is aria-hidden, and its motion (flag, swings, rain, water, power, server lights) stops under
 // prefers-reduced-motion (index.css).

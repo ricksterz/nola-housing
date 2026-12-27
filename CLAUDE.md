@@ -203,6 +203,8 @@ with `VITE_STATIC_DATA=true`, run `python -m etl.prerender --dist frontend/dist`
 - Its loader (`etl/load_acs.py`) reads this repo: `ZIPS_BY_PARISH`, `PARISHES` and `ACS_TABLE_URL` in
   `etl/config.py`, and `ZIP_NAMES` in `backend/queries.py` as a literal dict. Renaming or moving them
   breaks its next refresh; a missing `ZIP_NAMES` raises no error and just shows "ZIP 70130" for names.
+- Its card on the home page (`views/Home.jsx`) says only what the site holds, in neutral words. The picture
+  (`components/PeopleScene.jsx`, a second line) is drawn: no real people, and none of the figures.
 - It isn't in the main nav and doesn't carry the shared header: its bar is the wordmark (home) and
   its own two pages, People and Insights.
 

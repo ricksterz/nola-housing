@@ -512,7 +512,7 @@ h3.timeline-year { margin: 0; font-size: 12px; font-weight: 700; color: var(--te
 .power-text { margin: 0; font-size: 13.5px; color: var(--text-dim); line-height: 1.55; }
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
 
-/* Home (views/Home.jsx, components/HomeScenes.jsx): a landing spot with four paths. Each path is a
+/* Home (views/Home.jsx, components/HomeScenes.jsx, components/PeopleScene.jsx): a landing spot with six paths. Each path is a
    large illustration, a short description and one way in; nothing else competes with them. The
    illustrations carry their own palettes (like photos), dimmed a touch in dark mode. Each path has
    one accent color for its label and call to action. */
@@ -536,11 +536,13 @@ h3.timeline-year { margin: 0; font-size: 12px; font-weight: 700; color: var(--te
 .path--housing { --accent: #f0907a; }
 .path--schools { --accent: #7cc47f; }
 .path--flood { --accent: #6fb3e0; }
+.path--people { --accent: #c9a0ec; }
 .path--power { --accent: var(--ai); }
-.path--atlas { --accent: var(--gold); grid-column: 1 / -1; }
+.path--atlas { --accent: var(--gold); }
 [data-theme="light"] .path--housing { --accent: #b84d38; }
 [data-theme="light"] .path--schools { --accent: #2b7a40; }
 [data-theme="light"] .path--flood { --accent: #24689a; }
+[data-theme="light"] .path--people { --accent: #7b4bb0; }
 
 .path-art { position: relative; aspect-ratio: 2 / 1; overflow: hidden; border-bottom: 1px solid var(--border-alt); }
 .path-art .scene { display: block; width: 100%; height: 100%; transition: transform 0.7s cubic-bezier(0.2, 0.7, 0.2, 1); }
@@ -561,11 +563,6 @@ h3.timeline-year { margin: 0; font-size: 12px; font-weight: 700; color: var(--te
 .path:hover .path-arrow { transform: translateX(4px); }
 .path--schools:hover .path-arrow, .path--flood:hover .path-arrow { transform: translate(3px, -3px); }
 
-@media (min-width: 761px) {
-  .path--atlas { flex-direction: row; }
-  .path--atlas .path-art { flex: 1.15; aspect-ratio: auto; min-height: 220px; border-bottom: none; border-right: 1px solid var(--border-alt); }
-  .path--atlas .path-body { flex: 1; justify-content: center; }
-}
 @media (max-width: 760px) {
   .paths { grid-template-columns: 1fr; }
 }
@@ -586,6 +583,30 @@ h3.timeline-year { margin: 0; font-size: 12px; font-weight: 700; color: var(--te
 .scene-pulse--late { animation-delay: 1.6s; }
 .scene-led { animation: scene-led 2.4s steps(2, jump-none) infinite; }
 .scene-plume { animation: scene-plume 5s ease-in-out infinite alternate; }
+/* Second line (components/PeopleScene.jsx): the street slides 40px a second under a matching step. */
+.scene-street { animation: scene-street 16s linear infinite; }
+.scene-leg { animation: scene-leg 0.65s ease-in-out infinite alternate; }
+.scene-leg--other { animation-name: scene-leg-other; }
+.scene-bob { animation: scene-bob 0.325s ease-in-out infinite alternate; }
+.scene-bob--soft { animation-duration: 0.65s; }
+.scene-wave { animation: scene-wave 0.65s ease-in-out infinite alternate; }
+.scene-parasol { animation: scene-parasol 0.65s ease-in-out infinite alternate; }
+.scene-horn { animation: scene-horn 1.3s ease-in-out infinite alternate; }
+.scene-slide { animation: scene-slide 0.65s ease-in-out infinite alternate; }
+.scene-beat { animation: scene-beat 0.325s ease-in infinite alternate; }
+.scene-wheel { animation: scene-wheel 2.67s linear infinite; }
+.scene-note { animation: scene-note 3.9s ease-out infinite; }
+@keyframes scene-street { from { transform: translateX(0); } to { transform: translateX(-640px); } }
+@keyframes scene-leg { from { transform: rotate(-19deg); } to { transform: rotate(19deg); } }
+@keyframes scene-leg-other { from { transform: rotate(19deg); } to { transform: rotate(-19deg); } }
+@keyframes scene-bob { from { transform: translateY(0); } to { transform: translateY(-3px); } }
+@keyframes scene-wave { from { transform: rotate(-14deg); } to { transform: rotate(16deg); } }
+@keyframes scene-parasol { from { transform: rotate(-9deg); } to { transform: rotate(9deg); } }
+@keyframes scene-horn { from { transform: rotate(3deg); } to { transform: rotate(-7deg); } }
+@keyframes scene-slide { from { transform: translateX(0); } to { transform: translateX(8px); } }
+@keyframes scene-beat { from { transform: rotate(-10deg); } to { transform: rotate(4deg); } }
+@keyframes scene-wheel { to { transform: rotate(360deg); } }
+@keyframes scene-note { 0% { transform: translate(0, 0); opacity: 0; } 20% { opacity: 0.95; } 100% { transform: translate(-26px, -74px); opacity: 0; } }
 @keyframes scene-car { from { transform: translateX(0); } to { transform: translateX(780px); } }
 @keyframes scene-clouds { from { transform: translateX(0); } to { transform: translateX(36px); } }
 @keyframes scene-flag-wave { from { transform: translateY(calc(-1 * var(--amp))); } to { transform: translateY(var(--amp)); } }
