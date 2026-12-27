@@ -480,9 +480,9 @@ def test_a_slow_or_busy_layer_is_not_called_gone():
 def test_orleans_requests_only_the_fields_it_uses_and_keys_condo_units_by_tax_bill(
     con, fake_http, raw_dir, monkeypatch
 ):
-    # The City's TaxParcel layer also carries owners' mailing addresses and tax fields: only the
-    # five fields the site uses are requested. Units share a lot (PARCELID) and an address and
-    # differ only by tax bill.
+    # The City's parcels layer also carries owners' mailing addresses: only the five fields the
+    # site uses are requested. Units share a lot (PARCELID) and an address and differ only by
+    # tax bill.
     unit = {"PARCELID": "41212159", "SITEADDRESS": "1 POYDRAS ST, LA, 70130", "OWNERNME2": None}
     rows = json.dumps(
         {
@@ -526,6 +526,7 @@ def test_orleans_requests_only_the_fields_it_uses_and_keys_condo_units_by_tax_bi
     load_assessor.load_parish(con, "orleans", session=s, tax_year=2026)
     asked_for = {f for a in asked if a for f in a.split(",")}
     assert asked_for == {"TAXBILLID", "PARCELID", "SITEADDRESS", "OWNERNME1", "OWNERNME2"}
+    assert "*" not in asked_for
     assert not any(f.startswith("PSTL") for f in asked_for)  # mailing address: never asked
     got = con.execute(
         "SELECT parcel_id, tax_bill_number, site_address, owner_name, payload"
@@ -539,7 +540,7 @@ def test_orleans_requests_only_the_fields_it_uses_and_keys_condo_units_by_tax_bi
 
 
 def test_paging_by_object_id_ranges_asks_only_for_named_fields(con, fake_http, raw_dir, monkeypatch):
-    # The City's TaxParcel layer fails offset paging with named fields; ID ranges work.
+    # The City's parcels layer is paged by object-ID ranges with named fields only.
     rows = {
         oid: {
             "OBJECTID": oid,
@@ -598,3 +599,16 @@ def test_paging_by_object_id_ranges_asks_only_for_named_fields(con, fake_http, r
     assert con.execute(
         "SELECT count(*), count(DISTINCT owner_name) FROM assessor_parcels_raw"
     ).fetchone() == (5, 5)
+
+
+def test_orleans_source_never_asks_for_mailing_address_fields():
+    # The live City layer still publishes PSTL* mailing-address columns. The configured pull
+    # must name only the fields the site uses, never "*", or those addresses land in etl/raw.
+    cand = config.ASSESSOR_SOURCES["orleans"]["bulk_candidates"][0]
+    fields = [f.strip() for f in cand["out_fields"].split(",") if f.strip()]
+    assert fields == ["TAXBILLID", "PARCELID", "SITEADDRESS", "OWNERNME1", "OWNERNME2"]
+    assert "*" not in cand["out_fields"]
+    assert not any(f.startswith("PSTL") for f in fields)
+    assert cand["page_by_id"] is True
+    assert cand["page_size"] <= 1000
+    assert "property3/MapServer/15" in cand["url"]

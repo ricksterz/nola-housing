@@ -41,13 +41,23 @@ with `VITE_STATIC_DATA=true`, run `python -m etl.prerender --dist frontend/dist`
   list is sent anywhere.
 - Jefferson's `HOMESTEADV` is every exemption combined: it maps to `exempt_val`, not
   `homestead_exempt_val`.
+- Jefferson GIS (`PAO_MAP_2025/72`) is the parcel inventory and geometry, but its owners and
+  values lag the Assessor's listing at jpassessor.net. After the GIS pull, `jefferson_roll.overlay`
+  searches that listing by street (and by subdivision when a lot has no site address) and writes
+  the current owner and assessment. A changed owner is then read from the listing page. Never
+  store the listing's mailing address. Search-result names that end in `&` are truncated; keep
+  the GIS co-owner unless the listing page is fetched. Overlay requests to jpassessor.net wait
+  `JEFFERSON_OVERLAY_MIN_INTERVAL_SECONDS` (1 s); GIS and the other assessor sources stay at 3 s.
+  The last overlay lives in `jefferson_roll` and is restored after the next GIS pull, so a monthly
+  refresh only re-reads listings whose owner changed again.
 - The data jobs install exact versions from `requirements-jobs.txt`; don't add unpinned
   `pip install` lines to workflows that can push, publish or deploy.
-- Orleans owners come from the City's TaxParcel layer (`etl/config.py` ASSESSOR_SOURCES). It
-  also carries owners' mailing addresses: request named fields only (`out_fields`, paged by
-  object ID because offset paging rejects named fields), never `*`, or they land in the raw
-  cache. A main source that stops answering fails the refresh (at once when its server says the
-  service is gone), so a moved layer can't leave the site on an old pull unnoticed.
+- Orleans owners come from the City's Property Information [Parcels] layer
+  (`apps/property3/MapServer/15`, `etl/config.py` ASSESSOR_SOURCES). It also carries owners'
+  mailing addresses: request named fields only (`out_fields`, paged by object ID), never `*`,
+  or they land in the raw cache. A main source that stops answering fails the refresh (at once
+  when its server says the service is gone), so a moved layer can't leave the site on an old
+  pull unnoticed.
 - Orleans zoning and local historic districts (`etl/load_zoning.py`, weekly, table `parcel_zoning`) come
   from the City's maps by lot center. Keep them out of `parcel_market.zoning`: that is the code on
   Jefferson's roll, and it groups parcels for the assessment comparison and decides what counts as a
@@ -122,6 +132,9 @@ with `VITE_STATIC_DATA=true`, run `python -m etl.prerender --dist frontend/dist`
 
 ## Terms, Privacy and the operator
 
+- Cloudflare's bot protection (Precursor, under Security > Settings in the dashboard) runs on
+  nolaatlas.com and sets `cf_clearance` and `__cf_ob`. The Privacy Policy's Bot protection section and
+  About describe it: turning it off, or on for another site, means changing both.
 - The Terms of Use and Privacy Policy text, and who operates the site, live in
   `frontend/src/data/legal.json`, read by the app (`lib/legal.js`) and `etl/prerender.py`
   (/terms/, /privacy/). Placeholders (`{operated_by}`, `{owner}`, `{parties}`, `{same_operator}`)
@@ -172,15 +185,21 @@ with `VITE_STATIC_DATA=true`, run `python -m etl.prerender --dist frontend/dist`
 ## People (people.nolaatlas.com)
 
 - Census figures by ZIP (population, age and sex, median household income) and an Insights page on
-  how the population is changing. A static site with no build step, on GitHub Pages from
+  how the population is changing, which also uses the Louisiana Department of Health's births per
+  woman. The Terms name both sources: update them if People adds another. A static site with no build step, on GitHub Pages from
   `ricksterz/nola-people`, which refreshes its own data.
 - An address report links to it ("Who lives in {ZIP}", `peopleLink` in `lib/links.js`) with only the
   ZIP: never the address, the owner or anything else from the page.
 - It describes who lives in a ZIP, so its figures must never feed Rank ZIPs or any other score,
   order, filter or recommendation of places here (see the Rank ZIPs rule). Keep the link's wording
   neutral, never a selling point or a warning.
-- It has no analytics and sets no cookies, and the Privacy Policy says so. Adding either there means
-  changing the policy here first.
+- It loads the same GA4 tag as this site (`G-ZZKZKM9JLG`) on `/` and `/insights/`: page views,
+  and `open_insights` when an Insights link is clicked (`link: nav|teaser`). Global Privacy
+  Control skips the tag. Google gets the path only; `?zip=` is stripped. Google signals and
+  ad personalization stay off. Its other cookie is the theme choice it shares with this site
+  (`atlas_theme` on nolaatlas.com, `lib/themeChoice.js`; set only by the theme button; until
+  then both follow the device's setting). The Privacy Policy says so. Adding another analytics
+  service or cookie there means changing the policy here first.
 - Its loader (`etl/load_acs.py`) reads this repo: `ZIPS_BY_PARISH`, `PARISHES` and `ACS_TABLE_URL` in
   `etl/config.py`, and `ZIP_NAMES` in `backend/queries.py` as a literal dict. Renaming or moving them
   breaks its next refresh; a missing `ZIP_NAMES` raises no error and just shows "ZIP 70130" for names.
@@ -209,9 +228,13 @@ with `VITE_STATIC_DATA=true`, run `python -m etl.prerender --dist frontend/dist`
   bar change made only in open-seats is lost at the next rebuild: make it in scs and regenerate.
   open-seats' `scripts/build_seo.py` restores only the home page's title and meta tags, `robots.txt`,
   `sitemap.xml` and `/schools/`.
-- The 3D Atlas (`/3d/`, view `atlas`; `/atlas/` still opens it): its flood tracts are
+- The 3D Atlas (`/3d/`, view `atlas`; `/atlas/` is a static redirect to `/3d/`): its flood tracts are
   `etl/data/floodlens_tracts.geojson`, the backtest's ranking; FloodLens's `/3d` draws the same
   ranking from its own snapshot (`data/sources/validated_tracts.json`), so refresh both together.
+  That published layer stays on FloodLens **v4** (337 tracts, 43 in the top fifth). Rebuilds go
+  through `etl/build_floodlens_tracts.py --scores-version v4`, which checks the v4 `tract_scores.csv`
+  sha256 before writing. The rebuild workflow opens a PR only when the layer changed beyond
+  `floodlens.generated`. v7 scores are FloodLens's drift log only and must never be published here.
   No hand-drawn levee or canal lines on either: FEMA's NFHL levee layer or nothing.
 - The 3D Atlas reads only this site's own files: the ZIP outlines (`etl/data/zip_boundaries.geojson`)
   with `scorecard.json` for its Market layer, the address search and `props/` for a searched

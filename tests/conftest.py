@@ -83,6 +83,16 @@ class FakeHTTP:
         self.headers = {}
         self.calls: list[tuple[str, dict | None]] = []
 
+    def post(self, url, data=None, timeout=None, allow_redirects=True):
+        self.calls.append((url, data))
+        for prefix, handler in self.routes.items():
+            if url.startswith(prefix):
+                if callable(handler):
+                    return handler(url, data)
+                status, body, ctype = handler
+                return FakeResponse(url, status, body, ctype)
+        return FakeResponse(url, 404, "not found", "text/html")
+
     def get(self, url, params=None, timeout=None):
         self.calls.append((url, params))
         if url.endswith("/robots.txt"):

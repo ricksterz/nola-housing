@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { LineChart } from "recharts";
 import { getTrend } from "../api";
 import ChartPanel from "../components/ChartPanel";
+import PageHeading from "../components/PageHeading";
 import { SkeletonCharts, SkeletonStats } from "../components/Skeleton";
 import GeoPicker from "../components/GeoPicker";
 import RangeToggle from "../components/RangeToggle";
@@ -43,6 +44,7 @@ export default function Overview({ ctx }) {
 
   return (
     <div>
+      <PageHeading>Housing market</PageHeading>
       <GeoPicker geos={geos} selected={[geo]} onToggle={(g) => navigate({ geo: geoKey(g) })} />
 
       {row && (

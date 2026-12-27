@@ -15,7 +15,6 @@ import {
   atlasLayerHref,
   CITY_CARD,
   MARKET_COLOR,
-  MODE_LABEL,
   PARCEL_BREAKS,
   PARCEL_COLOR,
   PARCEL_NO_VALUE,
@@ -59,7 +58,6 @@ export default function Atlas() {
   });
   const [webgl] = useState(webglSupported);
   const [ready, setReady] = useState(false);
-  const [mode, setMode] = useState("focus");
   const [selectedId, setSelectedId] = useState(null);
   // What the right-hand card shows: a tract, a ZIP, a searched property or a parcel dot.
   const [detail, setDetail] = useState(null);
@@ -103,7 +101,7 @@ export default function Atlas() {
     if (!webgl || !sceneRef.current) return undefined;
     const sink = bridge.current;
     sink.onSelect = choose;
-    sink.onMode = setMode;
+    sink.onMode = () => {};
     sink.onTract = (t) => setDetail(t ? { kind: "tract", ...t } : null);
     sink.onZip = (z) => setDetail({ kind: "zip", ...z });
     sink.onParcel = (parcel) => setDetail({ kind: "parcel", ...parcel });
@@ -374,7 +372,6 @@ export default function Atlas() {
           </div>
           <p className="atlas-tag">A living atlas of the city</p>
         </div>
-        <p className="atlas-status" data-mode={mode}>{webgl ? MODE_LABEL[mode] || "Centering" : "List only"}</p>
       </header>
       {detail && <DetailCard detail={detail} owner={owner} onClose={closeDetail} onPick={pick} onOpenRecord={openRecord} />}
       <aside className="atlas-sheet" aria-label="Featured places">

@@ -10,6 +10,7 @@ Tables whose first row is entirely ``<th>`` cells are treated as data tables
 ``find_labeled_table`` instead of contributing label/value pairs.
 """
 
+import html as html_lib
 import re
 from html.parser import HTMLParser
 
@@ -95,6 +96,17 @@ def parse_label_pairs(html: str) -> dict[str, str]:
     out: dict[str, str] = {}
     for label, value in p.pairs:
         if label and label not in out:
+            out[label] = value
+    return out
+
+
+def parse_heading_pairs(html: str) -> dict[str, str]:
+    """Jefferson's listing cards: ``<h5>Primary Owner</h5> JACOB, ALAN J.``."""
+    out: dict[str, str] = {}
+    for label, value in re.findall(r"<h5>(.*?)</h5>\s*([^<]+)", html, flags=re.I | re.S):
+        label = _clean(html_lib.unescape(re.sub(r"<[^>]+>", " ", label)))
+        value = _clean(html_lib.unescape(value))
+        if label and value and label not in out:
             out[label] = value
     return out
 

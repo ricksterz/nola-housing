@@ -153,6 +153,43 @@ class PoliteSession:
             return resp
         raise RuntimeError("unreachable")
 
+    def post(
+        self,
+        url: str,
+        data: dict | None = None,
+        cache_key: str | None = None,
+        allow_redirects: bool = True,
+    ) -> requests.Response:
+        """POST a form. Jefferson's parcel search answers POST with a 302 to the results page."""
+        if not self.allowed(url):
+            raise RobotsDisallowed(url)
+        backoff = self.min_interval
+        for attempt in range(self.max_retries + 1):
+            self._pace()
+            self._last_request_at = time.monotonic()
+            self.requests_made += 1
+            try:
+                resp = self.session.post(
+                    url, data=data, timeout=self.timeout, allow_redirects=allow_redirects
+                )
+            except requests.RequestException as e:
+                if attempt == self.max_retries:
+                    raise
+                log.warning("POST %s failed (%s); retry %d", url, e, attempt + 1)
+                self._sleep(backoff)
+                backoff *= 2
+                continue
+            if resp.status_code in (429, 500, 502, 503, 504) and attempt < self.max_retries:
+                retry_after = resp.headers.get("Retry-After")
+                delay = float(retry_after) if retry_after and retry_after.isdigit() else backoff
+                log.warning("POST %s -> %s; sleeping %.1fs", url, resp.status_code, delay)
+                self._sleep(delay)
+                backoff *= 2
+                continue
+            self._cache(resp, cache_key)
+            return resp
+        raise RuntimeError("unreachable")
+
     def get_json(self, url: str, params: dict | None = None, cache_key: str | None = None):
         resp = self.get(url, params=params, cache_key=cache_key)
         resp.raise_for_status()
@@ -170,6 +207,18 @@ class PoliteSession:
                 return None
             return json.loads(path.read_bytes())
         except (OSError, ValueError):
+            return None
+
+    def cached_html(self, cache_key: str, max_age_seconds: float) -> str | None:
+        """An HTML body this key landed within ``max_age_seconds``, or None."""
+        if not self.raw_dir:
+            return None
+        path = self.raw_dir / (cache_key + ".html")
+        try:
+            if time.time() - path.stat().st_mtime > max_age_seconds:
+                return None
+            return path.read_text()
+        except OSError:
             return None
 
     def _cache(self, resp: requests.Response, cache_key: str | None) -> None:

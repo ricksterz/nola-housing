@@ -2,7 +2,7 @@
   "operator": null,
   "operator_full": null,
   "contact": "hello@nolaatlas.com",
-  "updated": "2026-12-22",
+  "updated": "2026-12-25",
   "terms": {
     "title": "Terms of Use",
     "intro": "NOLA Atlas (nolaatlas.com){operated_by} (\"we\"). These terms cover nolaatlas.com and its School Finder (schools.nolaatlas.com), FloodLens (flood.nolaatlas.com) and People (people.nolaatlas.com) sites. By using any of them, you agree to these terms.",
@@ -12,7 +12,7 @@
         "paragraphs": [
           "The site is free general information from public records and other sources. It isn't financial, legal, tax, insurance or real estate advice, an appraisal, a title search or an insurance quote. Flood zones come from FEMA's maps, but they're not an official flood zone determination, and FloodLens scores are estimates. Check with a licensed professional before relying on anything here.",
           "School Finder's seat counts, chances, distances, tuition and dates are estimates from public data, not admission decisions or a ranking of schools. Only a school or district can say whether a child has a seat; confirm everything with them.",
-          "People's population, age, income and moving figures are Census Bureau counts and estimates for whole ZIPs or parishes. Many have margins of error and get revised. They describe places, not any person or household, and don't predict population or home values.",
+          "People's population, age, income and moving figures are Census Bureau counts and estimates for whole ZIPs or parishes. Its births per woman are Louisiana Department of Health figures and our own estimates, for whole parishes. Many of these have margins of error or get revised. They describe places, not any person or household, and don't predict population or home values.",
           "Please check with a licensed professional before acting on anything here. Using the sites doesn't make us your advisor or create any professional relationship between you and us."
         ]
       },
@@ -99,7 +99,7 @@
       {
         "heading": "People",
         "paragraphs": [
-          "People (people.nolaatlas.com) has no analytics and sets no cookies; it remembers only your theme, in your browser. The ZIPs you pick go in the page's address, so a link you copy shows the same view, and GitHub Pages, which hosts the site, receives that address when the page loads. A link from an address report includes only the ZIP, never the address. People loads its fonts from Google Fonts, which sees your IP address."
+          "People (people.nolaatlas.com) uses the same Google Analytics as the other sites (which uses cookies). It counts which pages are used, in aggregate, and that an Insights link was opened from the nav or the teaser. Google Analytics doesn't load if your browser sends Global Privacy Control. Google receives the page path only; the ZIPs you pick aren't sent. Cloudflare Web Analytics isn't used on People. The light or dark choice cookie is described under \"In your browser\", and is set if you use the theme button. The ZIPs you pick go in the page's address, so a link you copy shows the same view, and GitHub Pages, which hosts the site, receives that address when the page loads. A link from an address report includes only the ZIP, never the address. People loads its fonts from Google Fonts, which sees your IP address."
         ]
       },
       {
@@ -117,7 +117,15 @@
       {
         "heading": "In your browser",
         "paragraphs": [
-          "The site remembers your theme, Scorecard settings, watchlist and sync code in your browser's storage. With alerts on, it also keeps a copy of your watchlist there for the alerts to read. Clearing this site's data removes them."
+          "If you use the light or dark button on nolaatlas.com or People, a cookie remembers that choice so both sites match. It holds only the word \"light\" or \"dark\", lasts up to a year from your last visit, and isn't used to identify or track you. Browsers send it with requests to nolaatlas.com and its other sites, including School Finder and FloodLens, which don't use it.",
+          "The site remembers your Scorecard settings, recent address searches, watchlist and sync code in your browser's storage. Recent searches stay in this browser and are never sent anywhere. With alerts on, it also keeps a copy of your watchlist there for the alerts to read. Clearing this site's data removes them."
+        ]
+      },
+      {
+        "heading": "Bot protection",
+        "paragraphs": [
+          "Cloudflare checks visits to nolaatlas.com for bots. Its script runs while a page is open and sends Cloudflare signals about how the page is used, such as pointer movement, the timing of typing, and when the page is in view. Cloudflare says it records the rhythm of typing, not the keys pressed, and doesn't tie these signals to accounts or lasting profiles. We never see them.",
+          "Two cookies support this check. cf_clearance records the result and lasts up to a year; browsers also send it with requests to School Finder, FloodLens and People. __cf_ob ends when you close your browser. We don't use either one for ads or to count visits."
         ]
       },
       {

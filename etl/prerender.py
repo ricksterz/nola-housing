@@ -14,8 +14,8 @@ tags (and a preview image, etl/og_images.py, at /og/{page}.png), and readable co
 the exported data, and links to the related pages. The app replaces that content when it loads,
 so visitors see the same app as before. 404.html is the plain app shell, so any other path still
 opens the app. /3d/ is the 3D Atlas (the app's atlas view). /atlas/, where that view first lived,
-is not a page of its own: the app still opens it and replaces the URL with /3d/. sitemap.xml lists
-every page here, and llms.txt describes the site and its pages
+is a small 200 page that points crawlers and visitors at /3d/ (GitHub Pages cannot send a 301).
+sitemap.xml lists every page here, and llms.txt describes the site and its pages
 for AI search tools (llmstxt.org). Pages carry schema.org JSON-LD: the site and its publisher on the
 home page, a Dataset covering the ZIP, parish or metro (as a Place) on market, ownership and
 scorecard pages, and a BreadcrumbList everywhere else.
@@ -946,6 +946,26 @@ def llms_txt(pages: list[Page], meta: dict) -> str:
 # engines (noindex), the sitemap and llms.txt. Their content lives in the reader's browser.
 PRIVATE_PAGES = [("/watchlist/", "Your watchlist · NOLA Atlas")]
 
+# GitHub Pages cannot send a 301. /atlas/ (and /atlas via atlas.html) answers 200 with this
+# page so crawlers stop seeing a 404; visitors and scripts go on to /3d/. Not a sitemap page.
+ATLAS_REDIRECT = """<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>3D Atlas · NOLA Atlas</title>
+    <link rel="canonical" href="https://nolaatlas.com/3d/" />
+    <meta name="robots" content="noindex" />
+    <meta http-equiv="refresh" content="0; url=/3d/" />
+    <script>
+      location.replace("/3d/" + location.search + location.hash);
+    </script>
+  </head>
+  <body>
+    <p>The 3D Atlas is at <a href="/3d/">/3d/</a>.</p>
+  </body>
+</html>
+"""
+
 
 def private_page(shell: str, path: str, title: str) -> str:
     out = re.sub(r"<title>.*?</title>", f"<title>{esc(title)}</title>", shell, count=1, flags=re.S)
@@ -985,6 +1005,9 @@ def build(dist: Path = DIST) -> int:
         target = dist / path.strip("/") / "index.html"
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_text(private_page(shell, path, title))
+    (dist / "atlas").mkdir(parents=True, exist_ok=True)
+    (dist / "atlas" / "index.html").write_text(ATLAS_REDIRECT)
+    (dist / "atlas.html").write_text(ATLAS_REDIRECT)  # /atlas without a trailing slash
     write_sitemap(pages, dist / "sitemap.xml")
     (dist / "llms.txt").write_text(llms_txt(pages, meta))
     return len(pages)

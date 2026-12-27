@@ -20,7 +20,7 @@ export default function About({ ctx }) {
   return (
     <div>
       <div className="panel">
-        <h2 className="panel-title">About NOLA Atlas</h2>
+        <h1 className="page-title panel-title">About</h1>
         <p className="text-block">
           NOLA Atlas is a free, independent reference for homes in New Orleans and Metairie: parcel records,
           flood risk, how an assessment compares, the monthly cost of buying in each ZIP, and home values, rents and
@@ -60,8 +60,8 @@ export default function About({ ctx }) {
           <li>
             <strong>City of New Orleans parcels</strong> — for Orleans Parish.{" "}
             {orleansFallback
-              ? `Currently from the City's open-data parcels on data.nola.gov (${n(orleansParcels)} parcels: parcel ID, site address and lot size), because the City's TaxParcel GIS layer, which adds owners and the Assessor's tax bill numbers, isn't answering queries; the next successful pull from it replaces these records.`
-              : `Parcel ID, the Assessor's tax bill number, site address and owners from the City's public TaxParcel GIS layer, pulled twice a week.${orleansParcels ? ` ${n(orleansParcels)} parcels.` : " Not loaded yet."}`}{" "}
+              ? `Currently from the City's open-data parcels on data.nola.gov (${n(orleansParcels)} parcels: parcel ID, site address and lot size), because the City's Property Information parcels layer, which adds owners and the Assessor's tax bill numbers, isn't answering queries; the next successful pull from it replaces these records.`
+              : `Parcel ID, the Assessor's tax bill number, site address and owners from the City's public Property Information parcels layer, pulled twice a week.${orleansParcels ? ` ${n(orleansParcels)} parcels.` : " Not loaded yet."}`}{" "}
             Assessed values aren't published as open data anywhere; see Methodology.
           </li>
           <li><strong>City of New Orleans open data</strong> — building permits, code-enforcement cases and short-term rental licenses for Orleans properties (data.nola.gov, public domain), matched to each parcel by tax bill, lot or address. Names and contact details on those records aren&apos;t kept. Weekly.</li>
@@ -184,7 +184,7 @@ export default function About({ ctx }) {
             <li>An address, starting with the house number ("420 Bonnabel"), suggests matching addresses.</li>
             <li>A street name ("Bonnabel", "n causeway") suggests streets. Pick one to see every parcel on it, grouped by block.</li>
             <li>A parcel or tax bill number (7 or more digits) finds that parcel. This is the only way to reach the Jefferson parcels the Assessor lists with no street address, and units that share an address with another parcel.</li>
-            <li>Apartments and condos: add the unit ("714 Fairfax Dr apt 122", "#122", "unit 122", "ste D", even after the ZIP). A building's address lists every unit on record, and each unit has its own page. Units come from the address or the condo's legal description; Orleans units come from the City's TaxParcel layer.</li>
+            <li>Apartments and condos: add the unit ("714 Fairfax Dr apt 122", "#122", "unit 122", "ste D", even after the ZIP). A building's address lists every unit on record, and each unit has its own page. Units come from the address or the condo's legal description; Orleans units come from the City's Property Information parcels layer.</li>
             <li>If an address has no record, the closest house numbers on that street are offered instead.</li>
           </ul>
         </div>
@@ -205,7 +205,7 @@ export default function About({ ctx }) {
         </div>
         <div className="faq-item">
           <div className="faq-q">Where do the parcel records come from?</div>
-          <p className="text-block">Jefferson: the Jefferson Parish Assessor's public GIS parcel layer, pulled daily during the assessment period and monthly the rest of the year. Orleans: the City of New Orleans' TaxParcel layer, which carries the Orleans Parish Assessor's owners and tax bills, pulled twice a week. Owner names, addresses and assessed values are public record in Louisiana and are published by the Assessors.</p>
+          <p className="text-block">Jefferson: the Jefferson Parish Assessor's public GIS parcel layer, pulled daily during the assessment period and monthly the rest of the year. Orleans: the City of New Orleans' Property Information parcels layer, which carries the Orleans Parish Assessor's owners and tax bills, pulled twice a week. Owner names, addresses and assessed values are public record in Louisiana and are published by the Assessors.</p>
         </div>
         <div className="faq-item">
           <div className="faq-q">Can I search by owner name?</div>
@@ -213,7 +213,7 @@ export default function About({ ctx }) {
         </div>
         <div className="faq-item">
           <div className="faq-q">What does the site track?</div>
-          <p className="text-block">Which tabs are opened and which features are used (for example, that an owner-name search ran or a school link was opened), counted with Google Analytics and Cloudflare Web Analytics. The addresses, names and parcel numbers you search for are never sent to them, and Google Analytics is told to skip ad personalization. With a property open, its map point goes to FloodLens, a separate flood-risk service by the same builder, to read the flood details for that spot. FloodLens logs each lookup for its own usage counts, with the point rounded to about a kilometer, the flood details it returned, your browser type, and your IP address stored only as a keyed hash. Opening School Finder or FloodLens from that report puts the address in the link, so those sites can link back here. Google Analytics sets cookies; Cloudflare's doesn't. Browsers that send Global Privacy Control aren't counted by Google Analytics. Your watchlist (the addresses, ZIP codes and owners you save) is kept in this browser only and never sent anywhere; that you saved something is counted, never what. Its "Copy link" puts the list in the part of the link after "#", which browsers don't send to any server: it goes only where you paste it. If you turn on sync, the list is encrypted in your browser with your sync code before a copy is stored on this site's server; the code never leaves your devices, so the server can't read the list. Lists nobody syncs for 400 days are deleted, and "Delete synced copy" removes one at once. Weekly alerts, if you turn them on, store only your browser's push address on that server: the alert itself is worked out on your device, from the site's public list of recent changes and your saved items. The full answer is in the <a href="/privacy/">Privacy Policy</a>.</p>
+          <p className="text-block">Which tabs are opened and which features are used (for example, that an owner-name search ran or a school link was opened), counted with Google Analytics and Cloudflare Web Analytics. The addresses, names and parcel numbers you search for are never sent to them, and Google Analytics is told to skip ad personalization. With a property open, its map point goes to FloodLens, a separate flood-risk service by the same builder, to read the flood details for that spot. FloodLens logs each lookup for its own usage counts, with the point rounded to about a kilometer, the flood details it returned, your browser type, and your IP address stored only as a keyed hash. Opening School Finder or FloodLens from that report puts the address in the link, so those sites can link back here. Google Analytics sets cookies; Cloudflare Web Analytics doesn't. Cloudflare's bot protection sets two more and watches how the page is used, such as pointer movement and the timing of typing, but not which keys you press, according to Cloudflare. If you use the light or dark button, one more cookie remembers that choice here and on People. Browsers that send Global Privacy Control aren't counted by Google Analytics. Your watchlist (the addresses, ZIP codes and owners you save) is kept in this browser only and never sent anywhere; that you saved something is counted, never what. Its "Copy link" puts the list in the part of the link after "#", which browsers don't send to any server: it goes only where you paste it. If you turn on sync, the list is encrypted in your browser with your sync code before a copy is stored on this site's server; the code never leaves your devices, so the server can't read the list. Lists nobody syncs for 400 days are deleted, and "Delete synced copy" removes one at once. Weekly alerts, if you turn them on, store only your browser's push address on that server: the alert itself is worked out on your device, from the site's public list of recent changes and your saved items. The full answer is in the <a href="/privacy/">Privacy Policy</a>.</p>
         </div>
         <div className="faq-item">
           <div className="faq-q">Is the owner shown correct?</div>

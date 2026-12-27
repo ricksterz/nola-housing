@@ -374,9 +374,8 @@ def _arcgis_pages(session, url, params, parish, page_size, page_by_id=False, res
     """The layer's query pages, in order. By result offset (resultOffset/resultRecordCount), or with
     ``page_by_id`` by object-ID range: the layer's IDs are listed once (returnIdsOnly), sorted and
     cut into runs of ``page_size``, and each run is asked for as "OBJECTID >= first AND <= last".
-    The City's TaxParcel layer fails any offset-paged query that names its fields, and asking for
-    every field would bring owners' mailing addresses into the raw landing zone; ID ranges take
-    the named fields."""
+    The City's Orleans parcels layer is paged by object-ID ranges with named fields: asking for
+    every field would bring owners' mailing addresses into the raw landing zone."""
     query = url.rstrip("/") + "/query"
     if not page_by_id:
         offset = 0

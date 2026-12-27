@@ -103,5 +103,6 @@ def test_orleans_adapter_uses_tax_bill_as_parcel_id(fx):
 
 
 def test_detail_url_templates():
-    assert "0520001234" in JeffersonAdapter().detail_url("0520001234")
+    url = JeffersonAdapter().detail_url("0520001234")
+    assert "0520001234" in url and "Parcel/Details" in url
     assert OrleansAdapter("https://x/{parcel_id}").detail_url("9") == "https://x/9"

@@ -19,6 +19,7 @@ import Rank from "./views/Rank";
 import Scorecard from "./views/Scorecard";
 import Watchlist from "./views/Watchlist";
 import Legal from "./views/Legal";
+import { renewThemeChoice, saveThemeChoice } from "./lib/themeChoice";
 import { useWatchlist } from "./lib/watchlist";
 import { startSync } from "./lib/sync";
 
@@ -80,12 +81,13 @@ export default function App() {
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
-    try {
-      localStorage.setItem("theme", theme);
-    } catch {
-      /* private mode */
-    }
   }, [theme]);
+  useEffect(renewThemeChoice, []);
+  const toggleTheme = () => {
+    const next = theme === "dark" ? "light" : "dark";
+    setTheme(next);
+    saveThemeChoice(next);
+  };
 
   useEffect(() => {
     const { title, canonical } = pageMeta(view, url, meta?.geos);
@@ -132,8 +134,6 @@ export default function App() {
     window.scrollTo({ top: 0 });
   }
 
-  // The site name is the page's h1 except on home, whose h1 is its own question.
-  const Brand = view === "home" ? "div" : "h1";
   const geos = meta?.geos || null;
   const ctx = useMemo(
     () => ({ theme, meta, geos, macro, scorecard, navigate, url }),
@@ -158,11 +158,11 @@ export default function App() {
       {/* A slim bar on every page: the name (the way home), and on the data tabs their sources. */}
       <header className="topbar">
         <div className="topbar-inner">
-          <Brand className="brand">
+          <div className="brand">
             <a className="brand-link" href="/" onClick={goHome} title="Home">
               NOLA Atlas<span className="accent">.</span>
             </a>
-          </Brand>
+          </div>
           {/* The tagline only fits on the home page: on the data tabs the source chips and the
               snapshot badge leave it no room, and it truncated mid-word. */}
           {view === "home" && <span className="brand-tag">Who owns any address, how it floods, and which schools are near.</span>}
@@ -185,7 +185,7 @@ export default function App() {
             >
               3D
             </a>
-            <ThemeToggle theme={theme} onToggle={() => setTheme(theme === "dark" ? "light" : "dark")} />
+            <ThemeToggle theme={theme} onToggle={toggleTheme} />
           </div>
         </div>
       </header>

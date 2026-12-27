@@ -86,7 +86,7 @@ export default function Watchlist({ ctx }) {
   return (
     <div>
       <div className="panel">
-        <h2 className="panel-title">Your watchlist</h2>
+        <h1 className="page-title panel-title">Your watchlist</h1>
         <p className="text-block" style={{ margin: "6px 0 0" }}>
           {list.length ? `${list.length} saved. ` : ""}
           {sync.on

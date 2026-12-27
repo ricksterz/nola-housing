@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Line, LineChart } from "recharts";
 import { getCompare } from "../api";
 import ChartPanel from "../components/ChartPanel";
+import PageHeading from "../components/PageHeading";
 import GeoPicker from "../components/GeoPicker";
 import RangeToggle from "../components/RangeToggle";
 import { Frame, currencyAxis, lineProps, yAxisProps } from "../components/charts";
@@ -101,6 +102,7 @@ export default function Compare({ ctx }) {
 
   return (
     <div>
+      <PageHeading>Compare areas</PageHeading>
       <div className="btn-row">
         <div className="seg" role="group" aria-label="Metric">
           {METRICS.map((m) => (

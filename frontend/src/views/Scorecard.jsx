@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { getOwnershipCosts } from "../api";
+import PageHeading from "../components/PageHeading";
 import { CostInputs, CostLegend, StackedCostBar } from "../components/MonthlyCost";
 import Sparkline from "../components/Sparkline";
 import { COST_PARTS, HOMEOWNERS_RANGE, annualTax, monthlyCost, useCostAssumptions } from "../lib/costs";
@@ -90,10 +91,18 @@ export default function Scorecard({ ctx }) {
     }
   }
 
-  if (!scorecard) return <div className="loading">Loading…</div>;
+  if (!scorecard) {
+    return (
+      <div>
+        <PageHeading>ZIP Scorecard</PageHeading>
+        <div className="loading">Loading…</div>
+      </div>
+    );
+  }
 
   return (
     <div>
+      <PageHeading>ZIP Scorecard</PageHeading>
       <div className="btn-row">
         <div className="seg" role="group" aria-label="Parish">
           {[

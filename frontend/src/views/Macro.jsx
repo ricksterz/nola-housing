@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Line, LineChart } from "recharts";
 import { getCompare, getMacroIndex } from "../api";
 import ChartPanel from "../components/ChartPanel";
+import PageHeading from "../components/PageHeading";
 import RangeToggle from "../components/RangeToggle";
 import { Frame, lineProps, yAxisProps } from "../components/charts";
 import { filterRange, monthLabel, RANGES } from "../lib/rangeUtils";
@@ -90,6 +91,7 @@ export default function Macro({ ctx }) {
 
   return (
     <div>
+      <PageHeading>Macro trends</PageHeading>
       <div className="btn-row">
         <div className="stat-note">Metro and parish context. Indexed charts rebase every series to 100 at the start of the range.</div>
         <RangeToggle value={range} onChange={(r) => navigate({ range: r }, { replace: true })} />

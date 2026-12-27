@@ -11,6 +11,7 @@ import {
   weightsToParam,
   zipRows,
 } from "../lib/decide";
+import PageHeading from "../components/PageHeading";
 import { SCHOOLS_URL } from "../lib/links";
 
 const BY_KEY = Object.fromEntries(CRITERIA.map((c) => [c.key, c]));
@@ -50,6 +51,7 @@ export default function Rank({ ctx }) {
 
   return (
     <div className="rank">
+      <PageHeading>Rank ZIPs</PageHeading>
       <div className="panel">
         <div className="panel-head">
           <div>
