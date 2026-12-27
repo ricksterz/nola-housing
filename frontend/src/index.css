@@ -545,7 +545,9 @@ h3.timeline-year { margin: 0; font-size: 12px; font-weight: 700; color: var(--te
 .path-art { position: relative; aspect-ratio: 2 / 1; overflow: hidden; border-bottom: 1px solid var(--border-alt); }
 .path-art .scene { display: block; width: 100%; height: 100%; transition: transform 0.7s cubic-bezier(0.2, 0.7, 0.2, 1); }
 .path:hover .path-art .scene { transform: scale(1.035); }
-[data-theme="dark"] .path:not(.path--power) .scene { filter: brightness(0.9) saturate(0.95); }
+.path-art .scene--atlas { position: absolute; inset: 0; object-fit: cover; background: #14314f; }
+.path-credit { position: absolute; right: 0; bottom: 0; padding: 2px 8px; border-top-left-radius: 8px; background: rgba(7, 9, 15, 0.78); color: #c9d4e2; font-size: 10.5px; line-height: 1.5; }
+[data-theme="dark"] .path:not(.path--power, .path--atlas) .scene { filter: brightness(0.9) saturate(0.95); }
 
 .path-body { display: flex; flex-direction: column; flex: 1; padding: clamp(18px, 2.4vw, 24px) clamp(18px, 2.6vw, 28px) clamp(20px, 2.6vw, 26px); }
 .path-kicker { display: flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); }

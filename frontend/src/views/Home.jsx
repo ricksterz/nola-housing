@@ -59,7 +59,7 @@ const PATHS = [
     href: "/3d/",
     kicker: "3D",
     title: "Fly over the city",
-    text: "Flood risk and home values across New Orleans and Metairie, then drop in on any address.",
+    text: "Home values and flood risk across New Orleans and Metairie in 3D. Search any address or owner to drop in.",
     cta: "Open the 3D Atlas",
     Scene: AtlasScene,
   },
