@@ -20,12 +20,11 @@ const TERMS =
   "Terms: DOM — days on market · HPI — house price index · MSA — metropolitan statistical area · ZHVI — Zillow Home Value Index · " +
   "ZORI — Zillow Observed Rent Index · gross yield — annual rent ÷ home value · months of supply — active listings ÷ monthly sales";
 
-// Pages that left the main bar (App.jsx) still need a way in from every page.
+// Pages with no other way in from every page. The 3D Atlas has its button in the top bar, and AI & Power
+// its card on the home page.
 const FOOTER_LINKS = [
   // The address comes from the route table (lib/routes.js), so a moved page can't leave a stale link.
-  ["power", "AI data centers and your power bill"],
   ["about", "About, sources and methods"],
-  ["atlas", "3D Atlas"],
   ["terms", "Terms of Use"],
   ["privacy", "Privacy Policy"],
 ];
