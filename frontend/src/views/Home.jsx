@@ -1,14 +1,15 @@
 import { useEffect, useState } from "react";
 import AddressSearch from "../components/AddressSearch";
 import { AtlasScene, FloodScene, HousingScene, PowerScene, SchoolsScene } from "../components/HomeScenes";
-import { FLOODLENS_URL, SCHOOLS_URL } from "../lib/links";
+import PeopleScene from "../components/PeopleScene";
+import { FLOODLENS_URL, PEOPLE_URL, SCHOOLS_URL } from "../lib/links";
 import { wakeFloodLens } from "../lib/floodlens";
 import { EVENTS, trackEvent } from "../lib/metrics";
 
 // The home page leads with the address box: the site's promise is "type any address". Below it,
 // ways to explore by topic, each a large picture, a short description and one way in. The market,
-// AI & Power and the 3D Atlas are tabs of this app; FloodLens and School Finder are sister sites
-// opened in this tab.
+// AI & Power and the 3D Atlas are tabs of this app; FloodLens, School Finder and People are sister
+// sites opened in this tab.
 const PATHS = [
   {
     id: "housing",
@@ -42,6 +43,16 @@ const PATHS = [
     text: "Every public and private school in Jefferson and Orleans: open seats, your chances of getting in, tuition and the dates that matter.",
     cta: "Open School Finder",
     Scene: SchoolsScene,
+  },
+  {
+    id: "people",
+    href: PEOPLE_URL,
+    event: EVENTS.openPeople,
+    kicker: "People",
+    title: "Who lives in each ZIP",
+    text: "Population, age and household income for New Orleans and Metairie, from the Census, and how the numbers are changing.",
+    cta: "Open People",
+    Scene: PeopleScene,
   },
   {
     id: "power",
