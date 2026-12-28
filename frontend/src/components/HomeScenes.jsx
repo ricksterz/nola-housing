@@ -434,12 +434,12 @@ export function FloodScene() {
           <path key={i} d={`M598 ${186 + i * 12}h${i % 2 ? 6 : 10}`} stroke="#c0392b" strokeWidth="2" />
         ))}
       </g>
-      {/* Standing water in the street, drifting. */}
+      {/* The street floods and drains: up the door of the house on the ground, just under the raised one's floor. */}
       <rect x="0" y="262" width="640" height="58" fill="#7d8c96" />
       <g className="scene-water-level">
         <g className="scene-water">
           <path
-            d="M0 256q20-6 40 0t40 0t40 0t40 0t40 0t40 0t40 0t40 0t40 0t40 0t40 0t40 0t40 0t40 0t40 0t40 0t40 0t40 0t40 0t40 0t40 0t40 0t40 0t40 0t40 0t40 0t40 0t40 0t40 0t40 0t40 0t40 0V320H0Z"
+            d="M0 256q20-6 40 0t40 0t40 0t40 0t40 0t40 0t40 0t40 0t40 0t40 0t40 0t40 0t40 0t40 0t40 0t40 0t40 0t40 0t40 0t40 0t40 0t40 0t40 0t40 0t40 0t40 0t40 0t40 0t40 0t40 0t40 0t40 0V380H0Z"
             fill="#3e77a0"
             opacity="0.85"
           />
@@ -491,54 +491,71 @@ export function PowerScene() {
     <svg className="scene scene--power" viewBox="0 0 640 320" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
       <defs>
         <linearGradient id="ps-sky" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#060b1d" />
-          <stop offset="1" stopColor="#16244f" />
+          <stop offset="0" stopColor="#101a45" />
+          <stop offset="0.55" stopColor="#3a3f86" />
+          <stop offset="0.82" stopColor="#a8587f" />
         </linearGradient>
         <pattern id="ps-grid" width="32" height="32" patternUnits="userSpaceOnUse">
           <path d="M32 0H0V32" fill="none" stroke="rgba(54,214,195,0.08)" strokeWidth="1" />
         </pattern>
         <radialGradient id="ps-glow" cx="0.78" cy="0.75" r="0.5">
-          <stop offset="0" stopColor="rgba(54,214,195,0.28)" />
+          <stop offset="0" stopColor="rgba(54,214,195,0.6)" />
           <stop offset="1" stopColor="rgba(54,214,195,0)" />
         </radialGradient>
       </defs>
       <rect width="640" height="320" fill="url(#ps-sky)" />
       <rect width="640" height="320" fill="url(#ps-grid)" />
-      <rect width="640" height="320" fill="url(#ps-glow)" />
+      <rect className="scene-glow" width="640" height="320" fill="url(#ps-glow)" />
       <g fill="#cfd8ff">
         {STARS.map(([sx, sy, r]) => (
           <circle key={`${sx}-${sy}`} cx={sx} cy={sy} r={r} opacity="0.7" />
         ))}
       </g>
-      {/* Gas plant: two stacks with drifting plumes. */}
-      <g className="scene-plume" fill="#8a93b8">
-        <circle cx="67" cy="108" r="12" opacity="0.22" />
-        <circle cx="103" cy="104" r="14" opacity="0.18" />
-      </g>
-      <rect x="60" y="118" width="14" height="96" fill="#2a3152" />
-      <rect x="96" y="112" width="14" height="102" fill="#2a3152" />
+      {/* Gas plant: two stacks, each with puffs that rise, spread and fade. */}
+      {[[67, 112], [103, 106]].map(([px, py], stack) =>
+        [0, 1, 2, 3].map((i) => (
+          <circle
+            key={`${px}-${i}`}
+            className="scene-puff"
+            cx={px}
+            cy={py}
+            r="9"
+            fill="#e3dcf0"
+            opacity={0.45 - i * 0.1}
+            transform={`translate(${i * 8} ${i * -18})`} // where it rests when motion is off
+            style={{ animationDelay: `${-i * 1.2 - stack * 0.6}s` }}
+          />
+        )),
+      )}
+      <rect x="60" y="118" width="14" height="96" fill="#3b447a" />
+      <rect x="96" y="112" width="14" height="102" fill="#3b447a" />
       <rect x="60" y="126" width="14" height="5" fill="#d4922a" />
       <rect x="96" y="120" width="14" height="5" fill="#d4922a" />
-      <rect x="30" y="212" width="140" height="50" fill="#1d2440" />
+      <rect x="30" y="212" width="140" height="50" fill="#2b3468" />
       <rect x="30" y="212" width="140" height="3" fill="#d4922a" opacity="0.8" />
-      <rect x="42" y="226" width="40" height="22" fill="#262f52" />
-      <rect x="92" y="226" width="64" height="22" fill="#262f52" />
+      <rect x="42" y="226" width="40" height="22" fill="#f0b754" />
+      <rect x="92" y="226" width="64" height="22" fill="#f0b754" />
       <path d="M176 262V182M190 262V182M172 184H194" stroke="#6f86c4" strokeWidth="2" />
       <Tower x={230} />
       <Tower x={320} />
-      <path d={LINE_A} fill="none" stroke="#5b6fa8" strokeWidth="1.2" />
-      <path d={LINE_B} fill="none" stroke="#5b6fa8" strokeWidth="1.2" />
-      <path className="scene-pulse" d={LINE_A} fill="none" stroke="#e3a93e" strokeWidth="3" strokeLinecap="round" />
-      <path className="scene-pulse scene-pulse--late" d={LINE_B} fill="none" stroke="#36d6c3" strokeWidth="3" strokeLinecap="round" />
+      <path d={LINE_A} fill="none" stroke="#a9b8ee" strokeWidth="1.6" />
+      <path d={LINE_B} fill="none" stroke="#a9b8ee" strokeWidth="1.6" />
+      {/* Power on its way: each surge is a bright dash over a wide faint one. */}
+      {[[LINE_A, "#ffc65c", ""], [LINE_B, "#4af0dc", " scene-pulse--late"]].map(([line, color, late]) => (
+        <g key={color} fill="none" stroke={color} strokeLinecap="round">
+          <path className={`scene-pulse${late}`} d={line} strokeWidth="13" opacity="0.3" />
+          <path className={`scene-pulse${late}`} d={line} strokeWidth="5" />
+        </g>
+      ))}
       {/* The data center: a long low hall, cooling units on the roof, rows of server lights. */}
       {[398, 450, 502, 554].map((ux) => (
         <g key={ux}>
-          <rect x={ux} y="186" width="40" height="12" fill="#1a2650" stroke="#2f4380" />
+          <rect x={ux} y="186" width="40" height="12" fill="#24336e" stroke="#4a63ad" />
           <circle cx={ux + 11} cy="192" r="4" fill="none" stroke="#36d6c3" strokeWidth="1" opacity="0.6" />
           <circle cx={ux + 29} cy="192" r="4" fill="none" stroke="#36d6c3" strokeWidth="1" opacity="0.6" />
         </g>
       ))}
-      <rect x="380" y="198" width="240" height="64" fill="#111a38" stroke="#2a3d70" />
+      <rect x="380" y="198" width="240" height="64" fill="#1a2656" stroke="#4a63ad" />
       <rect x="380" y="198" width="240" height="2" fill="#36d6c3" opacity="0.7" />
       {LEDS.map(([lx, ly, i]) => (
         <rect
@@ -546,14 +563,14 @@ export function PowerScene() {
           className="scene-led"
           x={lx}
           y={ly}
-          width="6"
-          height="3"
+          width="7"
+          height="5"
           rx="1"
           fill={i % 5 === 0 ? "#7c8cff" : "#36d6c3"}
           style={{ animationDelay: `${((i * 37) % 23) / 10}s` }}
         />
       ))}
-      <rect x="0" y="262" width="640" height="58" fill="#0a1126" />
+      <rect x="0" y="262" width="640" height="58" fill="#141d47" />
       <rect x="0" y="262" width="640" height="1.5" fill="#36d6c3" opacity="0.35" />
     </svg>
   );
