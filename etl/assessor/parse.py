@@ -103,7 +103,8 @@ def parse_label_pairs(html: str) -> dict[str, str]:
 def parse_heading_pairs(html: str) -> dict[str, str]:
     """Jefferson's listing cards: ``<h5>Primary Owner</h5> JACOB, ALAN J.``."""
     out: dict[str, str] = {}
-    for label, value in re.findall(r"<h5>(.*?)</h5>\s*([^<]+)", html, flags=re.I | re.S):
+    # Keep each `<h5>` label inside its own tag so the card header cannot absorb "Parcel #".
+    for label, value in re.findall(r"<h5>((?:(?!</h5>).)*)</h5>\s*([^<]+)", html, flags=re.I | re.S):
         label = _clean(html_lib.unescape(re.sub(r"<[^>]+>", " ", label)))
         value = _clean(html_lib.unescape(value))
         if label and value and label not in out:

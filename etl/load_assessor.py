@@ -280,7 +280,7 @@ def load_parish(
                     raise
                 except Exception as e:  # noqa: BLE001
                     # GIS is still the inventory; a search-form change must not throw the pull away.
-                    # overlay() restores jefferson_roll first, so a skip keeps the last Assessor overlay.
+                    # overlay() drops collided suffix-family roll rows, then restores jefferson_roll.
                     print(f"  [{parish}] roll overlay skipped ({e}); last overlay kept where present")
             return summary
         # A main source that didn't answer fails the run whenever there's a load to protect or no

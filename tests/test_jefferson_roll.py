@@ -88,7 +88,8 @@ def test_overlay_updates_stale_owner_from_the_assessor_roll(con, fx, fake_http, 
 
     def routes(url, params):
         if "Parcel/Details" in url:
-            return FakeResponse(url, 200, listing, "text/html")
+            pid = url.split("ParcelID=")[-1].split("&")[0]
+            return FakeResponse(url, 200, listing.replace("0820019759", pid), "text/html")
         if "Parcel/Search" in url:
             return FakeResponse(url, 200, SEARCH_FORM, "text/html")
         return FakeResponse(url, 404, "missing", "text/html")
@@ -130,7 +131,9 @@ def test_overlay_updates_stale_owner_from_the_assessor_roll(con, fx, fake_http, 
 def _overlay_session(fx, fake_http, raw_dir, listing, results):
     def routes(url, params):
         if "Parcel/Details" in url:
-            return FakeResponse(url, 200, listing, "text/html")
+            pid = url.split("ParcelID=")[-1].split("&")[0]
+            body = listing(pid) if callable(listing) else listing.replace("0820019759", pid)
+            return FakeResponse(url, 200, body, "text/html")
         if "Parcel/Search" in url:
             return FakeResponse(url, 200, SEARCH_FORM, "text/html")
         return FakeResponse(url, 404, "missing", "text/html")
@@ -271,3 +274,203 @@ def test_refresh_workflow_deploys_pages_after_a_published_partial_overlay():
     # Genuine failures that published nothing still skip Pages: workflow_run requires success,
     # and the assessor job only dispatches after the publish step succeeds.
     assert "workflow_run.conclusion == 'success'" in deploy
+
+
+CARROLLTON_RESULTS = """
+<table id="tblResults"><tbody>
+    <tr>
+        <td scope="row"><a href="/Parcel/Details?ParcelID=0820020036"> 0820020036</a></td>
+        <td><a href="/Parcel/Details?ParcelID=0820020036">SCHLANKER,WILLIAM A &amp; AUBREY A</a></td>
+        <td><a href="/Parcel/Details?ParcelID=0820020036"> 327 CARROLLTON AVE </a></td>
+        <td><a href="/Parcel/Details?ParcelID=0820020036"> 89500</a></td>
+    </tr>
+    <tr>
+        <td scope="row"><a href="/Parcel/Details?ParcelID=0820020036A"> 0820020036A</a></td>
+        <td><a href="/Parcel/Details?ParcelID=0820020036A">DWORAK,MARTIN &amp; MARIA</a></td>
+        <td><a href="/Parcel/Details?ParcelID=0820020036A"> 329 CARROLLTON AVE </a></td>
+        <td><a href="/Parcel/Details?ParcelID=0820020036A"> 96870</a></td>
+    </tr>
+</tbody></table>
+"""
+
+
+def _carrollton_listing(pid, owner, address, assessed, legal):
+    return f"""
+    <html><body>
+    <h5>Parcel #</h5>{pid}<br /><br />
+    <h5>Primary Owner</h5>{owner}<br /><br />
+    <h5>Legal</h5>{legal}<br /><br />
+    <h5>Physical Address</h5>{address}
+    <table><thead><tr><th>Property Class</th><th>Assessed Value</th>
+    <th>Market Value</th><th>Units</th></tr></thead>
+    <tbody><tr><td>TOTAL</td><td>{assessed}</td><td>{assessed * 10}</td><td>1.00</td></tr></tbody></table>
+    </body></html>
+    """
+
+
+def _seed_carrollton(con):
+    load_assessor.ensure_tables(con)
+    now = datetime(2026, 12, 18)
+    rows = [
+        ("0820020036", "SCHLANKER,WILLIAM A & AUBREY A", "327 CARROLLTON AVE", 89500.0, "METAIRIEVILLE"),
+        ("0820020036A", "DWORAK,MARTIN & MARIA", "329 CARROLLTON AVE", 96870.0, "METAIRIEVILLE"),
+    ]
+    for pid, owner, addr, assessed, subdiv in rows:
+        con.execute(
+            """
+            INSERT INTO assessor_parcels_raw
+            (parish, parish_fips, parcel_id, owner_name, site_address, assessed_val, subdivision,
+             mailing_address, source_kind, source_url, fetched_at, tax_year, legal_description)
+            VALUES ('jefferson', '22051', ?, ?, ?, ?, ?, 'SHOULD BE CLEARED', 'bulk:arcgis',
+                    'https://gis.test/72', ?, 2026, ?)
+            """,
+            [pid, owner, addr, assessed, subdiv, now, "LOT X2" if pid.endswith("6") else "LOT X1"],
+        )
+
+
+def test_parse_search_results_keeps_letter_suffixed_parcel_ids():
+    found = jefferson_roll.parse_search_results(CARROLLTON_RESULTS)
+    assert set(found) == {"0820020036", "0820020036A"}
+    assert found["0820020036"]["site_address"] == "327 CARROLLTON AVE"
+    assert found["0820020036"]["owner_name"] == "SCHLANKER,WILLIAM A & AUBREY A"
+    assert found["0820020036A"]["site_address"] == "329 CARROLLTON AVE"
+    assert found["0820020036A"]["assessed_val"] == 96870.0
+
+
+def test_search_hit_keeps_the_suffix_from_the_visible_parcel_number():
+    html = """
+    <table id="tblResults"><tbody>
+        <tr>
+            <td><a href="/Parcel/Details?ParcelID=0820020036">0820020036A</a></td>
+            <td><a href="/Parcel/Details?ParcelID=0820020036">DWORAK,MARTIN &amp; MARIA</a></td>
+            <td><a href="/Parcel/Details?ParcelID=0820020036">329 CARROLLTON AVE</a></td>
+            <td><a href="/Parcel/Details?ParcelID=0820020036">96870</a></td>
+        </tr>
+    </tbody></table>
+    """
+    found = jefferson_roll.parse_search_results(html)
+    assert list(found) == ["0820020036A"]
+    assert found["0820020036A"]["site_address"] == "329 CARROLLTON AVE"
+
+
+def test_listing_parser_rejects_a_page_for_a_different_parcel_id(fx):
+    html = (fx / "assessor" / "jefferson_listing.html").read_text()
+    assert JeffersonAdapter().parse_detail(html, "0820019759") is not None
+    assert JeffersonAdapter().parse_detail(html, "0820019759A") is None
+    assert JeffersonAdapter().detail_url("0820020036A").endswith("ParcelID=0820020036A")
+
+
+def test_overlay_does_not_clobber_a_base_parcel_with_its_letter_suffix_sibling(con, fake_http, raw_dir):
+    _seed_carrollton(con)
+    listings = {
+        "0820020036": _carrollton_listing(
+            "0820020036", "SCHLANKER,WILLIAM A & AUBREY A", "327 CARROLLTON AVE", 89500, "LOT X2 SQ 31"
+        ),
+        "0820020036A": _carrollton_listing(
+            "0820020036A", "DWORAK,MARTIN & MARIA", "329 CARROLLTON AVE", 96870, "LOT X1 SQ 31"
+        ),
+    }
+    fake, session = _overlay_session(None, fake_http, raw_dir, listings.get, CARROLLTON_RESULTS)
+    jefferson_roll.overlay(con, session, tax_year=2026)
+    rows = {
+        pid: (addr, owner, assessed)
+        for pid, addr, owner, assessed in con.execute(
+            """
+            SELECT parcel_id, site_address, owner_name, assessed_val
+            FROM assessor_parcels_raw WHERE parcel_id IN ('0820020036', '0820020036A')
+            """
+        ).fetchall()
+    }
+    assert rows["0820020036"] == ("327 CARROLLTON AVE", "SCHLANKER,WILLIAM A & AUBREY A", 89500.0)
+    assert rows["0820020036A"] == ("329 CARROLLTON AVE", "DWORAK,MARTIN & MARIA", 96870.0)
+    roll_ids = {pid for (pid,) in con.execute("SELECT parcel_id FROM jefferson_roll").fetchall()}
+    assert "0820020036" in roll_ids and "0820020036A" in roll_ids
+    posted = [url for url, _ in fake.calls if "Parcel/Details" in url]
+    assert all("ParcelID=0820020036A" in url or "ParcelID=0820020036" in url for url in posted)
+
+
+def test_overlay_repairs_a_collided_jefferson_roll_row_after_gis_reload(con, fake_http, raw_dir):
+    _seed_carrollton(con)
+    jefferson_roll.ensure_roll_table(con)
+    con.execute(
+        """
+        INSERT INTO jefferson_roll
+        (parcel_id, owner_name, site_address, assessed_val, legal_description, listing_fetched, overlay_rev)
+        VALUES (
+            '0820020036', 'DWORAK,MARTIN & MARIA', '329 CARROLLTON AVE', 96870,
+            'LOT X2 SQ 31 METAIRIEVILLE', FALSE, NULL
+        )
+        """
+    )
+    listings = {
+        "0820020036": _carrollton_listing(
+            "0820020036", "SCHLANKER,WILLIAM A & AUBREY A", "327 CARROLLTON AVE", 89500, "LOT X2 SQ 31"
+        ),
+        "0820020036A": _carrollton_listing(
+            "0820020036A", "DWORAK,MARTIN & MARIA", "329 CARROLLTON AVE", 96870, "LOT X1 SQ 31"
+        ),
+    }
+    fake, session = _overlay_session(None, fake_http, raw_dir, listings.get, CARROLLTON_RESULTS)
+    jefferson_roll.overlay(con, session, tax_year=2026)
+    addr, owner, legal = con.execute(
+        """
+        SELECT site_address, owner_name, legal_description
+        FROM assessor_parcels_raw WHERE parcel_id = '0820020036'
+        """
+    ).fetchone()
+    assert addr == "327 CARROLLTON AVE"
+    assert owner == "SCHLANKER,WILLIAM A & AUBREY A"
+    sibling = con.execute(
+        "SELECT site_address, owner_name FROM assessor_parcels_raw WHERE parcel_id = '0820020036A'"
+    ).fetchone()
+    assert sibling == ("329 CARROLLTON AVE", "DWORAK,MARTIN & MARIA")
+    roll = con.execute(
+        """
+        SELECT parcel_id, site_address, owner_name, overlay_rev
+        FROM jefferson_roll WHERE parcel_id IN ('0820020036', '0820020036A')
+        ORDER BY parcel_id
+        """
+    ).fetchall()
+    rev = jefferson_roll.ROLL_OVERLAY_REV
+    assert roll == [
+        ("0820020036", "327 CARROLLTON AVE", None, rev),
+        ("0820020036A", "329 CARROLLTON AVE", None, rev),
+    ]
+    # GIS already named the current owner, so the street search rewrote the
+    # collided address and left the listing (and its legal line) unread.
+    assert legal == "LOT X2"
+
+
+def test_restore_does_not_reapply_a_collided_roll_row(con):
+    _seed_carrollton(con)
+    jefferson_roll.ensure_roll_table(con)
+    con.execute(
+        """
+        INSERT INTO jefferson_roll
+        (parcel_id, owner_name, site_address, assessed_val, listing_fetched)
+        VALUES ('0820020036', 'DWORAK,MARTIN & MARIA', '329 CARROLLTON AVE', 96870, FALSE)
+        """
+    )
+    dropped = jefferson_roll.invalidate_collided_roll(con)
+    jefferson_roll.restore_roll(con)
+    addr, owner = con.execute(
+        "SELECT site_address, owner_name FROM assessor_parcels_raw WHERE parcel_id = '0820020036'"
+    ).fetchone()
+    assert dropped == 1
+    assert addr == "327 CARROLLTON AVE"
+    assert owner == "SCHLANKER,WILLIAM A & AUBREY A"
+
+
+def test_old_digit_only_checkpoint_is_not_resumed(con, raw_dir):
+    _seed_gis(con)
+    now = datetime.now(timezone.utc).replace(tzinfo=None)
+    con.execute("UPDATE assessor_parcels_raw SET fetched_at = ?", [now])
+    path = jefferson_roll._checkpoint_path()
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(
+        '{"updated": "%s", "streets_done": ["CARROLLTON AVE"], "updates": {"0820020036": {}}}'
+        % datetime.now(timezone.utc).isoformat()
+    )
+    assert jefferson_roll.can_resume(con) is False
+    jefferson_roll._save_checkpoint({"streets_done": ["CARROLLTON AVE"], "updates": {"0820020036A": {}}})
+    assert jefferson_roll.can_resume(con) is True

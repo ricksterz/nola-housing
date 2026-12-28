@@ -8,7 +8,7 @@ from etl.assessor.base import (
     to_number,
     to_zip,
 )
-from etl.assessor.parse import find_labeled_table, parse_label_pairs, parse_table_rows
+from etl.assessor.parse import find_labeled_table, parse_heading_pairs, parse_label_pairs, parse_table_rows
 
 
 def test_converters():
@@ -63,6 +63,13 @@ def test_map_aliases_is_case_and_punctuation_insensitive():
         {"owner_name": ("Owner Name",), "assessed_val": ("Total Assessed Value",)},
     )
     assert out == {"owner_name": "X", "assessed_val": "1"}
+
+
+def test_heading_pairs_keep_parcel_number_after_the_card_header(fx):
+    pairs = parse_heading_pairs((fx / "assessor" / "jefferson_listing.html").read_text())
+    assert pairs["Parcel #"] == "0820019759"
+    assert pairs["Primary Owner"] == "JACOB,ALAN J. & NICOLE S."
+    assert "Mailing Address" in pairs
 
 
 def test_jefferson_adapter(fx):
