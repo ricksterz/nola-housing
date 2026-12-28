@@ -5,14 +5,14 @@ import { pathFromParams } from "../lib/routes";
 const SOURCES = [
   { name: "Jefferson Parish Assessor", href: "https://www.jpassessor.net/", desc: "Public parcel records: owner, assessed value, exemptions, last sale, legal description" },
   { name: "Orleans Parish Assessor", href: "https://nolaassessor.com/", desc: "The roll's owners and tax bill numbers, as the City's parcel layer publishes them (no values yet)" },
-  { name: "City of New Orleans", href: "https://data.nola.gov/", desc: "Property Information parcels layer (the Assessor's owners and tax bills), address points, permits and code cases, and zoning and historic district maps, from gis.nola.gov and data.nola.gov" },
+  { name: "City of New Orleans", href: "https://data.nola.gov/", desc: "Property Information parcels layer (the Assessor's owners and tax bills), address points, permits, code cases, building outlines, street work, planning cases, and zoning and historic district maps, from gis.nola.gov and data.nola.gov" },
   { name: "FEMA", href: "https://www.fema.gov/flood-maps/national-flood-hazard-layer", desc: "National Flood Hazard Layer flood zones, and NFIP policy costs from OpenFEMA" },
   { name: "Redfin", href: "https://www.redfin.com/news/data-center/", desc: "County, metro and ZIP market statistics © Redfin, a national real estate brokerage" },
   { name: "Zillow", href: "https://www.zillow.com/research/data/", desc: "Zillow Home Value Index (ZHVI) and Observed Rent Index (ZORI) from Zillow Research: smoothed index estimates, not appraisals" },
   { name: "FRED®", href: "https://fred.stlouisfed.org/", desc: "Federal Reserve Economic Data, Federal Reserve Bank of St. Louis: FHFA house price indexes, the Freddie Mac 30-year mortgage average and realtor.com listing series (sources cited on the Macro tab)" },
   { name: "U.S. Census Bureau", href: "https://www.census.gov/programs-surveys/acs", desc: "ZIP Code Tabulation Areas and American Community Survey 5-year estimates (property tax rates)" },
   { name: "OpenStreetMap", href: "https://www.openstreetmap.org/copyright", desc: "Base maps © OpenStreetMap contributors" },
-  { name: "OpenFreeMap", href: "https://openfreemap.org/", desc: "Vector tiles for the 3D Atlas (© OpenMapTiles © OpenStreetMap contributors). No key. It does not replace the address maps." },
+  { name: "OpenFreeMap", href: "https://openfreemap.org/", desc: "Vector tiles for the 3D Atlas (© OpenMapTiles © OpenStreetMap contributors)." },
   { name: "AI & Power tracker", desc: "Compiled by hand from news reports, company releases and Louisiana Public Service Commission filings, each linked where it's used" },
 ];
 
