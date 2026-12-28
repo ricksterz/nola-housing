@@ -52,6 +52,7 @@ etl/
   load_case_details.py   weekly: violations, unpaid fees and next hearing of open Orleans code-enforcement cases
   load_zoning.py         weekly: Orleans zoning and local historic district per parcel (needs DuckDB spatial)
   load_buildings.py      weekly: Orleans building footprints, and homes built since 2012 from their permits
+  load_city_projects.py  weekly: Orleans street work by block, and recent planning cases (two citywide files)
   export_owners.py       owner pages, owner-name search and ownership stats
   export_schools.py      School Finder's school list -> data/schools.json (nearby schools in the report)
   prerender.py           after the site build: a real HTML page per tab and area, and sitemap.xml
@@ -224,7 +225,7 @@ python -m etl.build_floodlens_tracts --floodlens ~/floodlens --scores-version v4
 | Redfin, Zillow, FRED, ownership costs | monthly, 06:00 UTC on the 5th | `refresh-market-data.yml` |
 | Orleans assessor | daily Jul 15 – Aug 20 (open-rolls window Jul 15 – Aug 15, plus final values) | `refresh-assessor.yml --auto` |
 | Jefferson assessor | daily Aug 15 – Sep 30 (inspection Aug 15 – Sep 15, then certification), then monthly on the 18th. GIS supplies parcels and geometry; owners and assessments are overlaid from jpassessor.net because the GIS layer lags the roll. A run that publishes a partial overlay still deploys Pages, then continues. | `refresh-assessor.yml --auto`, `--parish jefferson` |
-| Orleans permits, code-enforcement cases, short-term rental licenses, zoning and historic districts, building facts (data.nola.gov) | weekly, 08:40 UTC on Tuesdays | `refresh-city-records.yml` |
+| Orleans permits, code-enforcement cases, short-term rental licenses, zoning and historic districts, building facts, street work, planning cases (data.nola.gov) | weekly, 08:40 UTC on Tuesdays | `refresh-city-records.yml` |
 | FloodLens tract layer (v4 scores only) | monthly, 10:00 UTC on the 16th, or manual | `rebuild-floodlens-tracts.yml` (opens a PR) |
 
 Every refresh workflow (these two and the monthly flood zone refresh on the
@@ -298,6 +299,10 @@ that can reach them:
 - City of New Orleans open code-enforcement cases (public domain) — violations https://data.nola.gov/d/3ehi-je3s,
   unpaid fees and next hearings https://data.nola.gov/d/8pqz-ftzc
 - City of New Orleans building footprints — https://data.nola.gov/d/prh5-qsuf (public domain)
+- City of New Orleans street work and planning cases — road projects https://data.nola.gov/d/u5mk-y9z4, Sewerage &
+  Water Board work https://data.nola.gov/d/bsnu-de3a, street centerlines https://data.nola.gov/d/22q2-dqpb, planning
+  cases https://data.nola.gov/d/xxb5-5azv (no license stated on the datasets; the City's open-data page says the
+  portal's data is free to use and share). Named fields only: no staff names and no case descriptions.
 - Redfin Data Center — https://www.redfin.com/news/data-center/ (bucket `redfin-public-data`)
 - Zillow Research — https://www.zillow.com/research/data/
 - FRED — https://fred.stlouisfed.org/ (API key required)

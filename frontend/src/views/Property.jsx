@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { Line, LineChart } from "recharts";
-import { getOwnershipCosts, getPropertyLookup, getStreet, getTrend, markCutOff, parcelQuery, suggestOwners, suggestStreets, unitRecordLabel } from "../api";
+import { getCityProjects, getOwnershipCosts, getPropertyLookup, getStreet, getTrend, markCutOff, parcelQuery, suggestOwners, suggestStreets, unitRecordLabel } from "../api";
 import AddressSearch from "../components/AddressSearch";
 import ChartPanel from "../components/ChartPanel";
 import PageHeading from "../components/PageHeading";
@@ -26,6 +26,7 @@ import { monthLabel } from "../lib/rangeUtils";
 import { fmt, fmtCompactCurrency, seriesColor } from "../lib/theme";
 import { expandUnitGroups, filedAs } from "../lib/building";
 import { zipMarketFigures, zipMarketPath } from "../lib/zipMarket";
+import { PLANNING_SHOWN, PLANNING_URL, ROADWORK_URL, STREET_WORK_SHOWN, planningCases, planningNote, streetWork, streetWorkNote } from "../lib/cityProjects";
 import { CODE_ENFORCEMENT_URL, openCases, openCasesNote } from "../lib/openCases";
 import { buildingFacts, buildingSource } from "../lib/buildingFacts";
 import { zoningStats } from "../lib/zoning";
@@ -932,6 +933,16 @@ function ParcelCard({ data, trend, theme, navigate, onPick, floodlensSummary, sc
       live = false;
     };
   }, []);
+  // New Orleans only; matched to this address here, so it isn't sent anywhere.
+  const [[roads, planning], setCityProjects] = useState([null, null]);
+  useEffect(() => {
+    if (p.parish !== "orleans") return undefined;
+    let live = true;
+    getCityProjects().then((d) => live && setCityProjects(d));
+    return () => {
+      live = false;
+    };
+  }, [p.parish]);
   const yearly = yearlyCost(p, costs);
   const v = data.valuation;
   const address = p.full_address || `Parcel ${p.parcel_id}`;
@@ -1065,29 +1076,39 @@ function ParcelCard({ data, trend, theme, navigate, onPick, floodlensSummary, sc
   const valuation = sections.find(([t]) => t === "Valuation");
   const breakdown = valuation && valuation[1].filter((s) => s.label !== "Assessor market value");
 
-  const renderSection = ([title, items], { untitled = false, id, footnote } = {}) => (
+  const statGrid = (items) => (
+    <div className="stat-grid">
+      {items.map((s) => (
+        <div key={s.label} className={`stat${s.wide ? " stat--wide" : ""}`}>
+          <div className="stat-label">{s.label}</div>
+          <div className="stat-value">{s.value}</div>
+          {(s.note || s.link) && (
+            <div className="stat-sub">
+              {s.note}
+              {s.terms && <> See the <a href="/terms/">Terms of Use</a>.</>}
+              {s.link && (
+                <>
+                  {" "}
+                  <a href={s.link.href} target="_blank" rel="noreferrer">{`${s.link.text} ↗`}</a>
+                </>
+              )}
+            </div>
+          )}
+        </div>
+      ))}
+    </div>
+  );
+  // `shown` folds the items past it under "N more".
+  const renderSection = ([title, items], { untitled = false, id, footnote, shown = items.length } = {}) => (
     <div key={title} id={id} className={`stat-section${id ? " report-anchor" : ""}`}>
       {!untitled && <div className="stat-section-title">{title}</div>}
-      <div className="stat-grid">
-        {items.map((s) => (
-          <div key={s.label} className={`stat${s.wide ? " stat--wide" : ""}`}>
-            <div className="stat-label">{s.label}</div>
-            <div className="stat-value">{s.value}</div>
-            {(s.note || s.link) && (
-              <div className="stat-sub">
-                {s.note}
-                {s.terms && <> See the <a href="/terms/">Terms of Use</a>.</>}
-                {s.link && (
-                  <>
-                    {" "}
-                    <a href={s.link.href} target="_blank" rel="noreferrer">{`${s.link.text} ↗`}</a>
-                  </>
-                )}
-              </div>
-            )}
-          </div>
-        ))}
-      </div>
+      {statGrid(items.slice(0, shown))}
+      {items.length > shown && (
+        <details className="report-more">
+          <summary>{`${items.length - shown} more nearby`}</summary>
+          {statGrid(items.slice(shown))}
+        </details>
+      )}
       {footnote && <div className="method-note" style={{ marginTop: 10 }}>{footnote}</div>}
     </div>
   );
@@ -1110,11 +1131,16 @@ function ParcelCard({ data, trend, theme, navigate, onPick, floodlensSummary, sc
   const cases = openCases(data.city, fmt.date);
   const structure = buildingFacts(data.structure, fmt.date);
   const zoning = zoningStats(data.zoning);
+  const here = { lat: p.lat, lng: p.lng, address: p.site_address };
+  const works = streetWork(roads, here, fmt.date);
+  const plans = planningCases(planning, here, fmt.date);
   const jumps = [
     ["report-flood", "Flood", Boolean(zone)],
     ["report-cases", "Open cases", cases.length > 0],
     ["report-building", "Building", structure.length > 0],
     ["report-zoning", "Zoning", zoning.length > 0],
+    ["report-street-work", "Street work", works.length > 0],
+    ["report-planning", "Planning", plans.length > 0],
     ["report-market", "Market", showMarket],
     ["report-schools", "Schools", true],
     ["report-compare", "Compare", Boolean(data.comparison && p.assessed_val)],
@@ -1245,6 +1271,32 @@ function ParcelCard({ data, trend, theme, navigate, onPick, floodlensSummary, sc
           renderSection(["Zoning and historic review", zoning], {
             id: "report-zoning",
             footnote: `From the City's zoning and historic district maps, placed by the lot's center, pulled ${data.zoning.as_of}. Overlay districts can add rules that aren't shown here. Confirm with the City before you buy, build or change a use.`,
+          })}
+        {works.length > 0 &&
+          renderSection(["Street work nearby", works], {
+            id: "report-street-work",
+            shown: STREET_WORK_SHOWN,
+            footnote: (
+              <>
+                {streetWorkNote(roads, fmt.date)}{" "}
+                <a href={ROADWORK_URL} target="_blank" rel="noreferrer">
+                  City RoadWork map ↗
+                </a>
+              </>
+            ),
+          })}
+        {plans.length > 0 &&
+          renderSection(["Planning cases nearby", plans], {
+            id: "report-planning",
+            shown: PLANNING_SHOWN,
+            footnote: (
+              <>
+                {planningNote(planning, fmt.date)}{" "}
+                <a href={PLANNING_URL} target="_blank" rel="noreferrer">
+                  City planning cases ↗
+                </a>
+              </>
+            ),
           })}
         {!showMarket && p.zip_code && !scorecard && (
           <div className="stat-section" aria-busy="true">

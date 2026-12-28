@@ -88,6 +88,12 @@ export function getSchools() {
   return getStatic("schools.json").catch(() => null);
 }
 
+/** The City's street work and planning cases ([street, planning]; either null when it can't load).
+ *  Static files in both modes, matched to an address in the browser (lib/cityProjects.js). */
+export function getCityProjects() {
+  return Promise.all(["street_work.json", "planning_cases.json"].map((f) => getStatic(f).catch(() => null)));
+}
+
 export function getMacroSnapshot() {
   if (IS_STATIC) return getStatic("macro.json").catch(() => ({}));
   return get("/api/macro/snapshot").catch(() => ({}));

@@ -8,6 +8,8 @@ Writes to frontend/public/data/:
     scorecard.json               one row per geography: latest metrics, YoY, sparklines
     compare.json                 every geography's monthly series (compare charts)
     trend_<level>_<id>.json      one geography's monthly series
+    street_work.json             Orleans street blocks with road or pipe work planned or under way
+    planning_cases.json          Orleans planning cases of the last two years
     addr/<key>.json + props/     the address index and one record per parcel or building
                                   (empty until the assessor leg has run) — addr/ is sharded by the
                                   first 3 chars of the address (see shard_key below) so the client
@@ -30,7 +32,15 @@ sys.path.insert(0, str(ROOT))
 
 from backend import queries  # noqa: E402
 from backend.db import get_connection  # noqa: E402
-from etl import changes, db_store, export_owners, load_buildings, load_city_records, load_zoning  # noqa: E402
+from etl import (  # noqa: E402
+    changes,
+    db_store,
+    export_owners,
+    load_buildings,
+    load_city_projects,
+    load_city_records,
+    load_zoning,
+)
 
 OUT_DIR = ROOT / "frontend" / "public" / "data"
 REDACT_OWNER_NAMES = False  # assessor records are public; mirror the Houston default
@@ -57,6 +67,8 @@ def export_market(con):
     write_json(OUT_DIR / "macro.json", queries.macro_snapshot(con))
     write_json(OUT_DIR / "macro_index.json", {"series": queries.macro_index(con)}, compact=True)
     write_json(OUT_DIR / "costs.json", queries.ownership_costs(con), compact=True)
+    write_json(OUT_DIR / "street_work.json", load_city_projects.street_work_file(con), compact=True)
+    write_json(OUT_DIR / "planning_cases.json", load_city_projects.planning_file(con), compact=True)
 
 
 _ZIP_VALUATION_SQL = """

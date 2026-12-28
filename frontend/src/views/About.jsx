@@ -68,6 +68,7 @@ export default function About({ ctx }) {
           <li><strong>City of New Orleans open code-enforcement cases</strong> — the violations cited, fees listed as unpaid and next hearing for cases the City hasn&apos;t closed (data.nola.gov, public domain). Weekly.</li>
           <li><strong>City of New Orleans zoning and historic district maps</strong> — the zoning district and local historic district of each Orleans property (data.nola.gov), placed by the lot&apos;s center point. Weekly.</li>
           <li><strong>City of New Orleans building outlines</strong> — the footprint of the largest building on an Orleans lot (data.nola.gov, public domain). For homes built since 2012, bedrooms, bathrooms and size come from the City&apos;s new-construction permits. Weekly.</li>
+          <li><strong>City of New Orleans street work and planning cases</strong> — street projects by block, the Sewerage &amp; Water Board&apos;s pipe work on them, and variances, conditional uses, zoning changes and similar cases (data.nola.gov). Matched to the address in your browser. Weekly.</li>
           <li><strong>U.S. Census Bureau</strong> — ZIP Code Tabulation Area boundaries, used to place parcels in a ZIP, and American Community Survey 5-year estimates of property taxes paid and home values, used for each ZIP's effective tax rate. Checked monthly, updated when a new 5-year release comes out.</li>
           <li><strong>OpenFEMA NFIP policies</strong> — flood insurance policies in force by ZIP, used for typical flood insurance cost. Monthly.</li>
           <li><strong>OpenStreetMap</strong> — the base map on a property page (© OpenStreetMap contributors). The dots on it are Assessor parcels, placed by each lot's center point.</li>
@@ -124,6 +125,16 @@ export default function About({ ctx }) {
             <li>Bedrooms, bathrooms and size appear only for homes built since 2012, once the City has signed off the new-construction permit. They are what the permit states, not a measurement.</li>
             <li>We leave out the bedroom counts on renovation permits. Checked against the same home's building permit, about half were different: many list only the rooms being worked on.</li>
             <li>Lots shared by several parcels, such as condo buildings, show neither, because the figures cover the whole building.</li>
+          </ul>
+        </div>
+        <div className="faq-item">
+          <div className="faq-q">Street work and planning cases in New Orleans</div>
+          <ul className="text-list">
+            <li>We show what is within about 500 feet in a straight line. "This block" means the address's house number falls inside the block's own numbers on the City's street map.</li>
+            <li>Street work covers projects the City lists as planned or under construction. Many planned projects have no dates, and the City can leave one listed as under construction after its finish date.</li>
+            <li>Planning cases are those filed in the last two years (one year for notices to neighbors), because the City's list never closes many old ones. Changes to the rules for the whole city aren't shown.</li>
+            <li>A hearing date shows only once a case is past its first review and the date falls on the weekday that board meets, because the City's list also holds internal deadlines. Confirm it on the board's agenda.</li>
+            <li>We don't load the City's description of a case, which can name people, or the staff handling it.</li>
           </ul>
         </div>
         <div className="faq-item">

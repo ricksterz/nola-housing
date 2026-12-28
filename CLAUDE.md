@@ -77,6 +77,13 @@ with `VITE_STATIC_DATA=true`, run `python -m etl.prerender --dist frontend/dist`
   keeps listing them after a dismissal). Always say the balance needs confirming with the City, never
   name a person, and never use cases to rank or score a place. The violations' free-text `description`
   is never requested.
+- Street work and planning cases (`etl/load_city_projects.py`, weekly, tables `street_work` and
+  `planning_cases`): exported as two citywide files (`street_work.json`, `planning_cases.json`) that the
+  browser matches to an address (`lib/cityProjects.js`), so they add nothing per property and the address
+  is sent nowhere. Never request `outreach_contact`, `lead_staff` or a case's `description` (people, and
+  free text that names applicants). The City never closes many old cases: keep the two-year limit. Its
+  meeting field also holds internal deadlines: show a hearing only for a case past intake, on that board's
+  weekday. Never use either to rank or score a place.
 - Orleans City records (`etl/load_city_records.py`, weekly): permits, code-enforcement cases and
   short-term rental licenses from data.nola.gov, matched to parcels by tax bill, lot (GEOPIN) or
   address. Those datasets also carry owners', applicants', contractors' and STR operators' names,
