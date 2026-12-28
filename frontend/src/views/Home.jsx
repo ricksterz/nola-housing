@@ -45,6 +45,16 @@ const PATHS = [
     Scene: SchoolsScene,
   },
   {
+    id: "atlas",
+    view: "atlas",
+    href: "/3d/",
+    kicker: "3D",
+    title: "Fly over the city",
+    text: "Home values and flood risk across New Orleans and Metairie in 3D. Search any address or owner to drop in.",
+    cta: "Open the 3D Atlas",
+    Scene: AtlasScene,
+  },
+  {
     id: "people",
     href: PEOPLE_URL,
     event: EVENTS.openPeople,
@@ -63,16 +73,6 @@ const PATHS = [
     text: "Meta's AI data center in north Louisiana is bringing new gas plants. See what's approved, what's proposed, when the state votes, and who pays.",
     cta: "Follow the tracker",
     Scene: PowerScene,
-  },
-  {
-    id: "atlas",
-    view: "atlas",
-    href: "/3d/",
-    kicker: "3D",
-    title: "Fly over the city",
-    text: "Home values and flood risk across New Orleans and Metairie in 3D. Search any address or owner to drop in.",
-    cta: "Open the 3D Atlas",
-    Scene: AtlasScene,
   },
 ];
 
