@@ -16,7 +16,8 @@ def _detail_routes(fx):
 
     def handler(url, params):
         if "0520001234" in url:
-            return FakeResponse(url, 200, ok)
+            pid = url.rsplit("parcel=", 1)[-1].split("&")[0]
+            return FakeResponse(url, 200, ok.replace("0520001234", pid))
         if "0520005555" in url:
             return FakeResponse(url, 200, nf)
         if "0520000404" in url:

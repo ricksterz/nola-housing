@@ -108,7 +108,13 @@ class JeffersonAdapter:
         mapped.pop("mailing_address", None)
         if not mapped or not any(k in mapped for k in ("owner_name", "assessed_val", "site_address")):
             return None
-        mapped.setdefault("parcel_id", parcel_id)
+        wanted = re.sub(r"\s+", "", str(parcel_id or "")).upper()
+        page_id = re.sub(r"\s+", "", str(mapped.get("parcel_id") or "")).upper()
+        if page_id and wanted and page_id != wanted:
+            # A truncated ID used to fetch 0820020036 when the GIS row was 0820020036A,
+            # or the reverse. The listing has to be the parcel we asked for.
+            return None
+        mapped["parcel_id"] = wanted or page_id
         year = _LISTING_YEAR.search(html)
         if year and "tax_year" not in mapped:
             mapped["tax_year"] = year.group(1)

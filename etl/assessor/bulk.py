@@ -30,7 +30,7 @@ DEFAULT_FIELD_ALIASES: dict[str, tuple[str, ...]] = {
         "PARCEL",
         "APN",
         "ASSESSMENT_NUMBER",
-        "TAXROLLPAR",  # Jefferson PAO_MAP_2025: 10-digit tax roll parcel number
+        "TAXROLLPAR",  # Jefferson PAO_MAP_2025: tax roll parcel number, sometimes with a letter suffix
     ),
     "tax_bill_number": (
         "TAX_BILL",

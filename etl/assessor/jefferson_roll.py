@@ -12,6 +12,12 @@ The last overlay is kept in ``jefferson_roll`` so the next GIS pull can restore
 those fields before comparing. Without that, every monthly refresh would treat
 the stale GIS owner as a change and re-fetch every listing.
 
+Jefferson parcel IDs are not always 10 digits: a split lot keeps the base
+number and adds a letter (``0820020036`` and ``0820020036A`` are different
+parcels). Search hits, listing URLs, checkpoints and ``jefferson_roll`` all
+keep that suffix, and an overlay row is written only onto the GIS parcel with
+the same full ID.
+
 Mailing addresses on the listing pages are never stored. Search-result names
 that end in "&" are truncated co-owner lines; those keep the GIS name unless
 the listing page is fetched.
@@ -34,6 +40,8 @@ from .jefferson import JeffersonAdapter
 log = logging.getLogger(__name__)
 
 CHECKPOINT_NAME = "roll_overlay.json"
+CHECKPOINT_VERSION = 2
+ROLL_OVERLAY_REV = 2
 RESUME_HOURS = 48
 DETAIL_CHECKPOINT_EVERY = 25
 ROLL_FIELDS = (
@@ -51,13 +59,16 @@ ROLL_FIELDS = (
 )
 _HOUSE_NUMBER = re.compile(r"^[\d]+(?:-[\d]+)?[A-Z]?\s+(.+)$", re.I)
 _TOKEN = re.compile(r'name="__RequestVerificationToken"[^>]*value="([^"]+)"')
+# Keep the letter suffix the Assessor puts on split lots (0820020036A).
+_PARCEL_ID = r"(\d{7,}[A-Z]{0,2})"
 _RESULT_ROW = re.compile(
-    r"Parcel/Details\?ParcelID=(\d+)[^>]*>\s*([^<]+)</a>\s*</td>\s*"
+    r"Parcel/Details\?ParcelID=" + _PARCEL_ID + r"[^>]*>\s*([^<]+)</a>\s*</td>\s*"
     r"<td><a[^>]*>([^<]+)</a></td>\s*"
     r"<td><a[^>]*>([^<]+)</a></td>\s*"
     r"<td><a[^>]*>\s*([^<]+)</a>",
     re.I,
 )
+_SUFFIXED_ID = re.compile(r"^(\d+)([A-Z]+)$")
 
 
 class OverlayIncomplete(RuntimeError):
@@ -92,21 +103,50 @@ def owners_agree(gis_owner: str | None, roll_owner: str | None) -> bool:
     return False
 
 
+def normalize_parcel_id(pid: str | None) -> str:
+    """Jefferson IDs are digits plus an optional trailing letter: 0820020036A, not 0820020036."""
+    return re.sub(r"\s+", "", pid or "").upper()
+
+
+def parcel_id_from_search_hit(href_id: str, link_text: str) -> str | None:
+    """Keep the letter suffix whether it is on the href, the visible parcel number, or both."""
+    href = normalize_parcel_id(href_id)
+    text = normalize_parcel_id(html_lib.unescape(link_text or ""))
+    if text and href and text != href:
+        if text.startswith(href) and _SUFFIXED_ID.fullmatch(text):
+            return text
+        if href.startswith(text) and _SUFFIXED_ID.fullmatch(href):
+            return href
+        return None
+    return href or text or None
+
+
 def parse_search_results(html: str) -> dict[str, dict]:
     """Parcel ID -> {owner_name, site_address, assessed_val} from a search-results page."""
     out: dict[str, dict] = {}
-    for pid, _pid2, owner, location, assessed in _RESULT_ROW.findall(html):
+    conflicted: set[str] = set()
+    for pid, pid2, owner, location, assessed in _RESULT_ROW.findall(html):
+        parcel_id = parcel_id_from_search_hit(pid, pid2)
+        if not parcel_id or parcel_id in conflicted:
+            continue
         owner = html_lib.unescape(owner).strip()
         location = re.sub(r"\s+", " ", html_lib.unescape(location)).strip()
         try:
             assessed_val = float(assessed.strip())
         except ValueError:
             assessed_val = None
-        out[pid] = {
+        row = {
             "owner_name": owner or None,
             "site_address": location or None,
             "assessed_val": assessed_val,
         }
+        previous = out.get(parcel_id)
+        if previous and previous != row:
+            # Two different Assessor rows claimed the same ID: apply neither.
+            del out[parcel_id]
+            conflicted.add(parcel_id)
+            continue
+        out[parcel_id] = row
     return out
 
 
@@ -127,10 +167,65 @@ def ensure_roll_table(con) -> None:
             last_sale_price DOUBLE,
             tax_year INTEGER,
             listing_fetched BOOLEAN,
-            updated_at TIMESTAMP
+            updated_at TIMESTAMP,
+            overlay_rev INTEGER
         )
         """
     )
+    cols = {row[0] for row in con.execute("DESCRIBE jefferson_roll").fetchall()}
+    if "overlay_rev" not in cols:
+        con.execute("ALTER TABLE jefferson_roll ADD COLUMN overlay_rev INTEGER")
+
+
+def suffix_family_ids(parcel_ids) -> set[str]:
+    """GIS IDs that share a digit base with a letter-suffixed sibling, including the base."""
+    normalized = [normalize_parcel_id(pid) for pid in parcel_ids if normalize_parcel_id(pid)]
+    bases_with_suffix = {m.group(1) for pid in normalized if (m := _SUFFIXED_ID.fullmatch(pid))}
+    family = set()
+    for pid in normalized:
+        m = _SUFFIXED_ID.fullmatch(pid)
+        base = m.group(1) if m else pid
+        if m or base in bases_with_suffix:
+            family.add(pid)
+    return family
+
+
+def invalidate_collided_roll(con) -> int:
+    """Drop overlay rows written when letter suffixes were stripped from Assessor parcel IDs.
+
+    Those rows stored a sibling's address and owner under the digit-only ID, and
+    ``jefferson_roll`` never recorded the suffixed parcel at all. Removing the
+    whole suffix family lets the next GIS restore keep the layer's own values
+    until the street search writes each full ID again.
+    """
+    ensure_roll_table(con)
+    gis_ids = [
+        pid
+        for (pid,) in con.execute(
+            """
+            SELECT parcel_id FROM assessor_parcels_raw
+            WHERE parish = 'jefferson' AND source_kind LIKE 'bulk:%'
+            """
+        ).fetchall()
+    ]
+    family = suffix_family_ids(gis_ids)
+    if not family:
+        return 0
+    con.execute("CREATE TEMP TABLE IF NOT EXISTS _suffix_family (parcel_id VARCHAR)")
+    con.execute("DELETE FROM _suffix_family")
+    con.executemany("INSERT INTO _suffix_family VALUES (?)", [(pid,) for pid in sorted(family)])
+    before = con.execute("SELECT COUNT(*) FROM jefferson_roll").fetchone()[0]
+    con.execute(
+        """
+        DELETE FROM jefferson_roll
+        WHERE (overlay_rev IS NULL OR overlay_rev < ?)
+          AND parcel_id IN (SELECT parcel_id FROM _suffix_family)
+        """,
+        [ROLL_OVERLAY_REV],
+    )
+    after = con.execute("SELECT COUNT(*) FROM jefferson_roll").fetchone()[0]
+    con.execute("DROP TABLE IF EXISTS _suffix_family")
+    return before - after
 
 
 def restore_roll(con) -> int:
@@ -154,6 +249,9 @@ def restore_roll(con) -> int:
 
 
 def _upsert_roll(con, parcel_id: str, fields: dict, listing_fetched: bool) -> None:
+    parcel_id = normalize_parcel_id(parcel_id)
+    if not parcel_id:
+        return
     ensure_roll_table(con)
     existing = con.execute(
         f"SELECT {', '.join(ROLL_FIELDS)}, listing_fetched FROM jefferson_roll WHERE parcel_id = ?",
@@ -170,14 +268,15 @@ def _upsert_roll(con, parcel_id: str, fields: dict, listing_fetched: bool) -> No
     con.execute(
         f"""
         INSERT OR REPLACE INTO jefferson_roll
-        (parcel_id, {", ".join(ROLL_FIELDS)}, listing_fetched, updated_at)
-        VALUES (?, {", ".join("?" for _ in ROLL_FIELDS)}, ?, ?)
+        (parcel_id, {", ".join(ROLL_FIELDS)}, listing_fetched, updated_at, overlay_rev)
+        VALUES (?, {", ".join("?" for _ in ROLL_FIELDS)}, ?, ?, ?)
         """,
         [
             parcel_id,
             *[merged[c] for c in ROLL_FIELDS],
             fetched,
             datetime.now(timezone.utc).replace(tzinfo=None),
+            ROLL_OVERLAY_REV,
         ],
     )
 
@@ -185,10 +284,11 @@ def _upsert_roll(con, parcel_id: str, fields: dict, listing_fetched: bool) -> No
 def _listings_still_needed(con) -> set[str]:
     ensure_roll_table(con)
     return {
-        pid
+        normalize_parcel_id(pid)
         for (pid,) in con.execute(
             "SELECT parcel_id FROM jefferson_roll WHERE listing_fetched IS NOT TRUE"
         ).fetchall()
+        if normalize_parcel_id(pid)
     }
 
 
@@ -207,6 +307,10 @@ def _load_checkpoint() -> dict:
     updated = data.get("updated")
     if not updated:
         return {}
+    if data.get("version") != CHECKPOINT_VERSION:
+        # Version 1 checkpoints keyed updates by digit-only IDs and marked those
+        # streets done, so a resume would skip the search that now keeps the suffix.
+        return {}
     try:
         when = datetime.fromisoformat(updated)
     except ValueError:
@@ -221,6 +325,7 @@ def _load_checkpoint() -> dict:
 def _save_checkpoint(data: dict) -> None:
     path = _checkpoint_path()
     path.parent.mkdir(parents=True, exist_ok=True)
+    data["version"] = CHECKPOINT_VERSION
     data["updated"] = datetime.now(timezone.utc).isoformat()
     path.write_text(json.dumps(data))
 
@@ -305,6 +410,7 @@ def _search(session: PoliteSession, search_url: str, token: str, criteria: str, 
 
 
 def _detail_html(session: PoliteSession, adapter: JeffersonAdapter, pid: str) -> str | None:
+    pid = normalize_parcel_id(pid)
     cache_key = f"jefferson/detail_{pid}"
     cached = session.cached_html(cache_key, RESUME_HOURS * 3600)
     if cached is not None:
@@ -317,12 +423,17 @@ def _detail_html(session: PoliteSession, adapter: JeffersonAdapter, pid: str) ->
 
 
 def _apply_update(con, parcel_id: str, fields: dict, fetched_at: datetime, source_url: str) -> None:
+    parcel_id = normalize_parcel_id(parcel_id)
+    if not parcel_id:
+        return
     cols = []
     vals = []
     for key in ROLL_FIELDS:
         if key in fields and fields[key] not in (None, ""):
             cols.append(f"{key} = ?")
             vals.append(fields[key])
+    # Site address is overlaid only for this exact parcel ID. GIS can lag a
+    # renumbering, but a sibling's address must never land on the base lot.
     if "site_address" in fields and fields["site_address"]:
         cols.append("site_address_norm = ?")
         vals.append(re.sub(r"\s+", " ", fields["site_address"].strip().upper()))
@@ -354,6 +465,7 @@ def overlay(con, session: PoliteSession, tax_year: int | None = None) -> dict:
         "incomplete": False,
     }
 
+    invalidate_collided_roll(con)
     restore_roll(con)
     rows = con.execute(
         """
@@ -363,8 +475,14 @@ def overlay(con, session: PoliteSession, tax_year: int | None = None) -> dict:
         """
     ).fetchall()
     by_id = {
-        pid: {"owner_name": owner, "site_address": addr, "assessed_val": assessed, "subdivision": subdiv}
+        normalize_parcel_id(pid): {
+            "owner_name": owner,
+            "site_address": addr,
+            "assessed_val": assessed,
+            "subdivision": subdiv,
+        }
         for pid, owner, addr, assessed, subdiv in rows
+        if normalize_parcel_id(pid)
     }
     streets = sorted({q for q in (street_query(r[2]) for r in rows) if q})
     blank_subdivs = sorted(
@@ -378,10 +496,18 @@ def overlay(con, session: PoliteSession, tax_year: int | None = None) -> dict:
     state = _load_checkpoint()
     streets_done = set(state.get("streets_done") or [])
     subdivs_done = set(state.get("subdivisions_done") or [])
-    details_done = set(state.get("details_done") or [])
-    pending_details = set(state.get("pending_details") or [])
-    truncated_details = set(state.get("truncated_details") or [])
-    updates = dict(state.get("updates") or {})
+    details_done = {pid for raw in (state.get("details_done") or []) if (pid := normalize_parcel_id(raw))}
+    pending_details = {
+        pid for raw in (state.get("pending_details") or []) if (pid := normalize_parcel_id(raw))
+    }
+    truncated_details = {
+        pid for raw in (state.get("truncated_details") or []) if (pid := normalize_parcel_id(raw))
+    }
+    updates = {
+        pid: fields
+        for raw, fields in (state.get("updates") or {}).items()
+        if (pid := normalize_parcel_id(raw))
+    }
     pending_details.update(_listings_still_needed(con) - details_done)
 
     for pid, fields in updates.items():
@@ -456,7 +582,8 @@ def overlay(con, session: PoliteSession, tax_year: int | None = None) -> dict:
 
         listing_order = sorted(pending_details, key=lambda pid: (pid not in truncated_details, pid))
         for pid in listing_order:
-            if pid in details_done:
+            pid = normalize_parcel_id(pid)
+            if not pid or pid in details_done:
                 continue
             cache_key = f"jefferson/detail_{pid}"
             cached = session.cached_html(cache_key, RESUME_HOURS * 3600) is not None
@@ -465,6 +592,8 @@ def overlay(con, session: PoliteSession, tax_year: int | None = None) -> dict:
                 continue
             rec = adapter.parse_detail(html, pid)
             if rec is None:
+                continue
+            if normalize_parcel_id(rec.parcel_id) != normalize_parcel_id(pid):
                 continue
             fields = {
                 "owner_name": rec.owner_name,
@@ -519,8 +648,9 @@ def _ingest_results(
     con, by_id, found, updates, pending_details, truncated_details, stats, fetched_at, source_url
 ) -> None:
     for pid, roll in found.items():
+        pid = normalize_parcel_id(pid)
         gis = by_id.get(pid)
-        if not gis:
+        if not pid or not gis:
             continue
         stats["matched"] += 1
         fields = dict(updates.get(pid) or {})
