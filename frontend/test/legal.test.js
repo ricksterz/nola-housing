@@ -33,6 +33,17 @@ test("the terms and privacy policy cover School Finder, FloodLens and People", (
   }
 });
 
+test("the privacy policy describes property-report counts without the address", () => {
+  const usage = legal.privacy.sections.find((s) => s.heading === "Usage counts").paragraphs.join(" ");
+  assert.match(usage, /never receive the addresses, names or parcel numbers you search for/);
+  assert.match(usage, /parish and ZIP/);
+  assert.match(usage, /never the address/);
+  assert.match(usage, /Sharing a report counts the share method/);
+  const browser = legal.privacy.sections.find((s) => s.heading === "In your browser").paragraphs.join(" ");
+  assert.match(browser, /last property-report lookup/);
+  assert.match(browser, /without sending the address/);
+});
+
 test("the privacy policy describes People's Google Analytics", () => {
   const people = legal.privacy.sections.find((s) => s.heading === "People").paragraphs.join(" ");
   assert.doesNotMatch(people, /has no analytics/);

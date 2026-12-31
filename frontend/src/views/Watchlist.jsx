@@ -7,6 +7,7 @@ import { pathFromParams } from "../lib/routes";
 import { fmt, fmtCompactCurrency } from "../lib/theme";
 import { copyText } from "../lib/clipboard";
 import { EVENTS, trackEvent } from "../lib/metrics";
+import { markLookupSource } from "../lib/lookupSource";
 import { disableSync, enableSync, formatCode, joinSync, normalizeCode, syncAvailable, syncNow, useSync } from "../lib/sync";
 import { changesSince, decodeList, encodeList, hasItem, itemKey, snapshotOf, useWatchlist } from "../lib/watchlist";
 import { countsText, fieldsText, watchDigest } from "../lib/watch";
@@ -247,6 +248,7 @@ function OpenLink({ params, navigate, children, className = "watch-title" }) {
       onClick={(e) => {
         if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
         e.preventDefault();
+        if (params.view === "property" && params.q) markLookupSource("watchlist");
         navigate({ owner: null, q: null, street: null, geo: null, ...params });
         window.scrollTo({ top: 0 });
       }}

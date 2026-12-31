@@ -7,6 +7,7 @@ import AddressSearch from "../components/AddressSearch";
 import { assessorMarket } from "../lib/costs.js";
 import { FLOODLENS_3D_URL, SCHOOLS_3D_URL } from "../lib/links.js";
 import { titleCase } from "../lib/names.js";
+import { markLookupSource } from "../lib/lookupSource.js";
 import { fmt } from "../lib/theme.js";
 import "../atlas/atlas.css";
 import "../atlas/atlas-glass.css"; // the default look; ?ui=classic for solid (lib/preview.js)
@@ -224,6 +225,7 @@ export default function Atlas() {
       const doc = await getPropertyLookup(query);
       const p = doc?.parcel;
       if (!p || !Number.isFinite(p.lat) || !Number.isFinite(p.lng)) {
+        markLookupSource("atlas");
         window.location.href = propertyReportUrl(query);
         return;
       }
@@ -278,7 +280,10 @@ export default function Atlas() {
       // An owner with one property: its record key is in `address`, the owner's name in `full`.
       setAddress(s.full);
       lookup(s.address);
-    } else if (s.kind === "street") window.location.href = `/property/?${new URLSearchParams({ street: s.slug })}`;
+    } else if (s.kind === "street") {
+      markLookupSource("atlas");
+      window.location.href = `/property/?${new URLSearchParams({ street: s.slug })}`;
+    }
     else {
       const query = s.slug ? recordQuery(s.slug, s.full || s.address) : s.full || s.address;
       setAddress(s.full || s.address);
@@ -579,7 +584,7 @@ function DetailCard({ detail, owner, onClose, onPick, onOpenRecord }) {
         <p className="atlas-note">The green pin marks it on the map. The owner is the name on the roll, not verified and not proof of ownership.</p>
         {p.flood_zone && <p className="atlas-note">Map zone, not an official determination.</p>}
         <div className="atlas-detail-links">
-          <a href={propertyReportUrl(detail.query)}>Open the property report →</a>
+          <a href={propertyReportUrl(detail.query)} onClick={() => markLookupSource("atlas")}>Open the property report →</a>
           {close}
         </div>
       </aside>
@@ -602,7 +607,7 @@ function DetailCard({ detail, owner, onClose, onPick, onOpenRecord }) {
       </dl>
       {detail.zone && <p className="atlas-note">Map zone, not an official determination.</p>}
       <div className="atlas-detail-links">
-        <a href={propertyReportUrl(detail.label)}>Open the property report →</a>
+        <a href={propertyReportUrl(detail.label)} onClick={() => markLookupSource("atlas")}>Open the property report →</a>
         {close}
       </div>
     </aside>
