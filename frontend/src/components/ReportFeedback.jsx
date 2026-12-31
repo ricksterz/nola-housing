@@ -46,7 +46,7 @@ export default function ReportFeedback({ slug, parish, zip }) {
     setError(null);
     try {
       await submitFeedback({ helpful, deciding: note, parish, zip, slug, website });
-      trackEvent(EVENTS.feedbackSubmit, { helpful });
+      trackEvent(EVENTS.feedbackSubmit, { params: { helpful } });
       finish();
     } catch {
       setError("Couldn't send that just now. The report is still here; try again in a moment.");

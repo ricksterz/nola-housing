@@ -81,7 +81,7 @@
       {
         "heading": "Usage counts",
         "paragraphs": [
-          "To improve the sites, Google Analytics (which uses cookies) and Cloudflare Web Analytics count which pages and features are used, in aggregate. They never receive the addresses, names or parcel numbers you search for, your watchlist, or School Finder's ZIP code, grade, filters, map pin or child's birth month. Google Analytics doesn't load if your browser sends Global Privacy Control."
+          "To improve the sites, Google Analytics (which uses cookies) and Cloudflare Web Analytics count which pages and features are used, in aggregate. They never receive the addresses, names or parcel numbers you search for, your watchlist, or School Finder's ZIP code, grade, filters, map pin or child's birth month. When a property report opens, Google Analytics may receive the parish and ZIP, how the page was opened (for example a search or a shared link), and whether this browser has opened a property report before, never the address. Sharing a report counts the share method, never the address. Google Analytics doesn't load if your browser sends Global Privacy Control."
         ]
       },
       {
@@ -124,7 +124,7 @@
         "heading": "In your browser",
         "paragraphs": [
           "If you use the light or dark button on nolaatlas.com or People, a cookie remembers that choice so both sites match. It holds only the word \"light\" or \"dark\", lasts up to a year from your last visit, and isn't used to identify or track you. Browsers send it with requests to nolaatlas.com and its other sites, including School Finder and FloodLens, which don't use it.",
-          "The site remembers your Scorecard settings, recent address searches, watchlist and sync code in your browser's storage. Recent searches stay in this browser and are never sent anywhere. With alerts on, it also keeps a copy of your watchlist there for the alerts to read. It also remembers which property reports you already answered or dismissed the feedback prompt for. Clearing this site's data removes them."
+          "The site remembers your Scorecard settings, recent address searches, watchlist and sync code in your browser's storage. Recent searches stay in this browser and are never sent anywhere. When Google Analytics is allowed, it also keeps the time of the last property-report lookup and a local fingerprint of reports opened on this device, so a return visit or a repeat of the same report can be counted without sending the address. With alerts on, it also keeps a copy of your watchlist there for the alerts to read. It also remembers which property reports you already answered or dismissed the feedback prompt for. Clearing this site's data removes them."
         ]
       },
       {

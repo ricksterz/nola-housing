@@ -4,9 +4,13 @@
 // What Google receives is deliberately coarse: which view was opened ("/property", "/ownership")
 // and named events from the fixed list below. Never the address, street, owner name or parcel
 // typed, and never the page's real URL, title or referrer, since the URL's query carries what
-// was searched (?q=, ?owner=). The tag's own page view is off (send_page_view: false), and every
-// hit carries a cleaned page_location. In the GA property, Enhanced measurement's "Page changes
-// based on browser history events" and "Site search" should stay off too: both read the real URL.
+// was searched (?q=, ?owner=). A property report may send parish, ZIP, how the reader arrived,
+// and whether this device has opened a report before: never the address. The tag's own page
+// view is off (send_page_view: false), and every hit carries a cleaned page_location. In the GA
+// property, Enhanced measurement's "Page changes based on browser history events" and "Site
+// search" should stay off too: both read the real URL.
+
+import { sanitizeEventParams } from "./lookupStats.js";
 
 const ID = import.meta.env.VITE_GA_MEASUREMENT_ID;
 
@@ -33,6 +37,8 @@ export const EVENTS = {
   watchlistSyncOn: "watchlist_sync_on",
   watchlistSyncJoin: "watchlist_sync_join",
   watchAlertsOn: "watch_alerts_on", // only that alerts were turned on
+  propertyLookup: "property_lookup", // a report loaded; params are parish/ZIP/source, never the address
+  share: "share", // GA4 recommended: a property report was shared
   feedbackSubmit: "feedback_submit", // yes/no only; never the free-text note
 };
 const ALLOWED = new Set(Object.values(EVENTS));
@@ -44,6 +50,11 @@ function enabled() {
   if (!ID || typeof window === "undefined") return false;
   if (["localhost", "127.0.0.1", "[::1]"].includes(window.location.hostname)) return false;
   return !navigator.globalPrivacyControl;
+}
+
+/** Same gate as the tag: off without a measurement ID, on localhost, or with Global Privacy Control. */
+export function analyticsEnabled() {
+  return enabled();
 }
 
 const cleanLocation = (view) => `${window.location.origin}/${view}`;
@@ -97,17 +108,15 @@ export function trackView(view) {
 const counted = new Set();
 
 /** A named feature was used. ``once`` counts it at most once per page load (sliders, typing).
- *  ``helpful`` is only for feedback_submit: "yes" or "no", never the free-text note. */
-export function trackEvent(name, { once = false, helpful } = {}) {
+ *  ``params`` are sanitized: lookup/share fields, and ``helpful`` yes/no for feedback. */
+export function trackEvent(name, { once = false, params } = {}) {
   if (!ALLOWED.has(name)) return;
   if (once) {
     if (counted.has(name)) return;
     counted.add(name);
   }
   if (!start()) return;
-  if (name === EVENTS.feedbackSubmit && (helpful === "yes" || helpful === "no")) {
-    gtag("event", name, { helpful });
-    return;
-  }
-  gtag("event", name);
+  const clean = sanitizeEventParams(name, params);
+  if (clean) gtag("event", name, clean);
+  else gtag("event", name);
 }

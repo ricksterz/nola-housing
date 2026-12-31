@@ -5,6 +5,7 @@ import PeopleScene from "../components/PeopleScene";
 import { FLOODLENS_URL, PEOPLE_URL, SCHOOLS_URL } from "../lib/links";
 import { wakeFloodLens } from "../lib/floodlens";
 import { EVENTS, trackEvent } from "../lib/metrics";
+import { markLookupSource } from "../lib/lookupSource";
 
 // The home page leads with the address box: the site's promise is "type any address". Below it,
 // ways to explore by topic, each a large picture, a short description and one way in. The market,
@@ -139,11 +140,16 @@ export default function Home({ ctx }) {
   // The same routes Property Lookup takes: a street opens its list, an owner their page, and
   // anything typed is searched there (a street or owner name with no house number included).
   function onPick(a) {
-    if (a.kind === "street") open({ street: a.slug });
-    else if (a.kind === "owner") open({ view: "ownership", owner: a.slug });
+    if (a.kind === "street") {
+      markLookupSource("search");
+      open({ street: a.slug });
+    } else if (a.kind === "owner") open({ view: "ownership", owner: a.slug });
     // `address` is what to look up (a parcel number for a condo unit, the property for a one-record
     // owner); `full` is only the label, which for an owner suggestion is their name.
-    else open({ q: a.address });
+    else {
+      markLookupSource("search");
+      open({ q: a.address });
+    }
   }
 
   return (
@@ -152,11 +158,11 @@ export default function Home({ ctx }) {
         <h1 className="home-title">Type any New Orleans or Metairie address</h1>
         <p className="home-lede">See who owns it, how it floods, and which schools are near.</p>
         <div className="home-search">
-          <AddressSearch value={text} onChange={setText} onPick={onPick} onSubmit={(q) => open({ q: q.trim() })} idPrefix="home" size="large" autoFocus={FINE_POINTER} />
+          <AddressSearch value={text} onChange={setText} onPick={onPick} onSubmit={(q) => { markLookupSource("search"); open({ q: q.trim() }); }} idPrefix="home" size="large" autoFocus={FINE_POINTER} />
           <div className="home-examples">
             <span>Try a street:</span>
             {EXAMPLES.map((ex) => (
-              <button key={ex} type="button" className="link-button" onClick={() => open({ q: ex })}>
+              <button key={ex} type="button" className="link-button" onClick={() => { markLookupSource("sample"); open({ q: ex }); }}>
                 {ex}
               </button>
             ))}

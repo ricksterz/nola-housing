@@ -5,7 +5,10 @@ import { getCityProjects, getOwnershipCosts, getPropertyLookup, getStreet, getTr
 import AddressSearch from "../components/AddressSearch";
 import ChartPanel from "../components/ChartPanel";
 import PageHeading from "../components/PageHeading";
-import { EVENTS, trackEvent } from "../lib/metrics";
+import { EVENTS, analyticsEnabled, trackEvent } from "../lib/metrics";
+import { noteLookup, paramsFromReport, reportLookupKey } from "../lib/lookupStats";
+import { markLookupSource, peekLookupSource, takeLookupSource } from "../lib/lookupSource";
+import ShareReportButton from "../components/ShareReportButton";
 import { floodInfo } from "../lib/flood";
 import { CITY_DATASETS, activeRental, hearingLabel, stageLabel } from "../lib/cityRecords";
 import { TIMELINE_KINDS, buildTimeline, byYear, timelineKinds } from "../lib/timeline";
@@ -58,6 +61,7 @@ export default function Property({ ctx }) {
   const [street, setStreet] = useState(null); // { name, count, cities, entries } for a street list
   const count = meta?.property_count ?? null;
   const boxRef = useRef(null);
+  const searchSeq = useRef(0);
   const [recent, setRecent] = useState(readRecent);
 
   // FloodLens sleeps when idle; start waking it while the reader is still typing.
@@ -98,9 +102,18 @@ export default function Property({ ctx }) {
 
   // A nearby home picked from the map or list: open it and bring the search box back into view,
   // keeping the previous home in history so Back returns to it.
+  function reportSource() {
+    if (showStreet) {
+      const prior = peekLookupSource();
+      return prior === "sample" || prior === "recent" || prior === "atlas" ? prior : "street";
+    }
+    if (data?.building && !data?.parcel) return "building";
+    return "nearby";
+  }
+
   function pickNearby(street) {
     setAddress(street);
-    search(street, { push: true });
+    search(street, { push: true, source: reportSource() });
     boxRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
   }
 
@@ -110,8 +123,19 @@ export default function Property({ ctx }) {
     navigate({ street: slug, q: null }, { replace });
   }
 
-  async function search(addr = address, { push = false } = {}) {
+  function countReport(d, entrySource) {
+    const key = reportLookupKey(d);
+    if (!key) return;
+    const flags = noteLookup(key, { enabled: analyticsEnabled() });
+    trackEvent(EVENTS.propertyLookup, {
+      params: paramsFromReport(d, { entrySource, repeat: flags.repeat, daysSince: flags.daysSince }),
+    });
+  }
+
+  async function search(addr = address, { push = false, source } = {}) {
     if (!addr.trim()) return;
+    const seq = ++searchSeq.current;
+    const entrySource = source || peekLookupSource() || "url";
     // A street name with no house number opens that street's list; otherwise an owner's name
     // opens their owner page (or their one property).
     // A name that arrived in the URL (from the home page's box) is replaced by the page it opens,
@@ -119,14 +143,18 @@ export default function Property({ ctx }) {
     if (!parcelQuery(addr) && !/^\d/.test(addr.trim())) {
       const replace = !push && url.q === addr;
       const [best] = await suggestStreets(addr, 1);
+      if (seq !== searchSeq.current) return;
       if (best) {
         trackEvent(EVENTS.searchStreet);
         openStreet(best.slug, { replace, label: best.name || addr.trim() });
         return;
       }
       const [owner] = await suggestOwners(addr, 1);
+      if (seq !== searchSeq.current) return;
       if (owner) trackEvent(EVENTS.searchOwner);
       if (owner?.kind === "owner") {
+        takeLookupSource();
+        markLookupSource("search");
         navigate({ view: "ownership", owner: owner.slug, q: null, street: null }, { replace });
         return;
       }
@@ -139,8 +167,11 @@ export default function Property({ ctx }) {
     setTrend(null);
     getPropertyLookup(addr)
       .then((d) => {
+        if (seq !== searchSeq.current) return;
         trackEvent(counted);
         if (d.building && !d.parcel) trackEvent(EVENTS.openBuilding);
+        takeLookupSource();
+        countReport(d, entrySource);
         setData(d);
         // Show the full "street, city, LA zip" once we know it — the search key stays the
         // plain street address (getPropertyLookup strips anything after the first comma).
@@ -150,40 +181,48 @@ export default function Property({ ctx }) {
         navigate({ q: full, street: null }, { replace: !push });
       })
       .catch((e) => {
+        if (seq !== searchSeq.current) return;
+        takeLookupSource();
         trackEvent(EVENTS.searchMiss);
         setError({ message: e.message, nearby: e.nearby || [] });
       })
-      .finally(() => setLoading(false));
+      .finally(() => {
+        if (seq === searchSeq.current) setLoading(false);
+      });
   }
 
   function pick(a) {
     if (a.kind === "street") {
       trackEvent(EVENTS.searchStreet);
+      markLookupSource("search");
       openStreet(a.slug, { label: a.full || a.address });
       return;
     }
     if (a.kind === "owner") {
       trackEvent(EVENTS.searchOwner);
+      markLookupSource("search");
       navigate({ view: "ownership", owner: a.slug, q: null, street: null });
       return;
     }
     setAddress(a.full);
-    search(a.address, { push: Boolean(url.street) });
+    search(a.address, { push: Boolean(url.street), source: "search" });
   }
 
   function openExample(q) {
     setAddress(q);
-    search(q);
+    markLookupSource("sample");
+    search(q, { source: "sample" });
   }
 
   function openRecent(item) {
     if (item.kind === "street") {
       setAddress(item.label);
+      markLookupSource("recent");
       openStreet(item.id, { label: item.label });
       return;
     }
     setAddress(item.id);
-    search(item.id);
+    search(item.id, { source: "recent" });
   }
 
   return (
@@ -205,7 +244,7 @@ export default function Property({ ctx }) {
         </div>
       )}
 
-      <AddressSearch value={address} onChange={setAddress} onPick={pick} onSubmit={(text) => search(text)} loading={loading} boxRef={boxRef} selectOnFocus={showParcel || showStreet} />
+      <AddressSearch value={address} onChange={setAddress} onPick={pick} onSubmit={(text) => search(text, { source: "search" })} loading={loading} boxRef={boxRef} selectOnFocus={showParcel || showStreet} />
 
       {error && (
         <div className="error">
@@ -392,7 +431,7 @@ function BuildingView({ building, notice, asked, onPick }) {
           </div>
         </div>
         <div className="parcel-actions">
-          <CopyLinkButton address={asked || building.full} />
+          <ShareReportButton address={asked || building.full} />
         </div>
       </div>
       {notice && <div className="stat-note" style={{ margin: "0 0 10px", color: "var(--text)" }}>{notice}</div>}
@@ -571,8 +610,6 @@ export function ownerName(raw) {
   return s.endsWith("&") ? `${s.slice(0, -1).trim()} & co-owner` : markCutOff(s);
 }
 
-// A clean link to this property (view + address only), copied for sharing. Falls back to a
-// hidden textarea where the async Clipboard API isn't available (older iOS, non-secure hosts).
 // The browser's print dialog, which also saves a PDF. The print layout (index.css @media print)
 // drops the site's chrome and the interactive parts and opens the collapsed sections.
 function PrintButton() {
@@ -586,52 +623,6 @@ function PrintButton() {
       }}
     >
       Print or save PDF
-    </button>
-  );
-}
-
-function CopyLinkButton({ address }) {
-  const [state, setState] = useState("idle");
-  const timer = useRef(null);
-  useEffect(() => () => clearTimeout(timer.current), []);
-
-  function legacyCopy(text) {
-    const ta = document.createElement("textarea");
-    ta.value = text;
-    ta.setAttribute("readonly", "");
-    ta.style.position = "fixed";
-    ta.style.opacity = "0";
-    document.body.appendChild(ta);
-    ta.select();
-    ta.setSelectionRange(0, text.length);
-    const ok = document.execCommand("copy");
-    document.body.removeChild(ta);
-    if (!ok) throw new Error("copy failed");
-  }
-
-  async function copy() {
-    // Under /property/, where the link-preview Worker gives shared links this property's preview.
-    const url = `${window.location.origin}/property/?q=${encodeURIComponent(address)}`;
-    try {
-      if (navigator.clipboard?.writeText) await navigator.clipboard.writeText(url);
-      else legacyCopy(url);
-      setState("copied");
-      trackEvent(EVENTS.copyLink);
-    } catch {
-      try {
-        legacyCopy(url);
-        setState("copied");
-      } catch {
-        setState("failed");
-      }
-    }
-    clearTimeout(timer.current);
-    timer.current = setTimeout(() => setState("idle"), 2000);
-  }
-
-  return (
-    <button type="button" className="btn" onClick={copy} aria-live="polite">
-      {state === "copied" ? "Link copied ✓" : state === "failed" ? "Couldn't copy" : "Copy link"}
     </button>
   );
 }
@@ -1213,7 +1204,7 @@ function ParcelCard({ data, trend, theme, navigate, onPick, floodlensSummary, sc
               </button>
             )}
             <WatchButton type="property" id={parcelQueryText(p, data.lookup)} label={address} record={p} />
-            <CopyLinkButton address={parcelQueryText(p, data.lookup)} />
+            <ShareReportButton address={parcelQueryText(p, data.lookup)} />
             <PrintButton />
           </div>
         </div>
