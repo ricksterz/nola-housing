@@ -17,7 +17,7 @@ SEARCH_TITLES = {
     "/about/": "About NOLA Atlas: Assessor, Flood & Market Data Sources",
     "/ownership/orleans/": "Who Owns New Orleans? Orleans Parish Property Owners · NOLA Atlas",
     "/market/": "New Orleans Home Values & Median Home Prices by ZIP · NOLA Atlas",
-    "/power/": "Louisiana AI Data Centers & Power Plants Tracker · NOLA Atlas",
+    "/power/": "Data Centers in Louisiana: Projects, Power Plants & Bills",
 }
 SEARCH_DESCRIPTIONS = {
     "/": (
@@ -41,8 +41,8 @@ SEARCH_DESCRIPTIONS = {
         "rent, days on market and inventory, from Redfin and Zillow."
     ),
     "/power/": (
-        "Louisiana AI data centers and the gas plants built for them: Meta's Richland Parish campus, "
-        "LPSC votes, New Orleans' pause, and what it may mean for bills."
+        "See Louisiana's AI data center projects, the power plants built for them, LPSC decisions, "
+        "and what they could mean for New Orleans and Metairie bills."
     ),
 }
 
@@ -201,6 +201,9 @@ def test_metro_market_moves_to_market_and_power_page_lists_its_sources(dist):
     power = (dist / "power" / "index.html").read_text()
     assert "<h1>AI data centers and Louisiana's power grid</h1>" in power
     assert "Louisiana Public Service Commission" in power and 'href="https://www.wwno.org/' in power
+    assert '<link rel="canonical" href="https://nolaatlas.com/power/" />' in power
+    assert "Votes 4-1 to approve Entergy Louisiana" in power
+    assert "scheduled to consider the seven-plant expansion" not in power
 
 
 def test_a_changed_shell_fails_loudly(dist):

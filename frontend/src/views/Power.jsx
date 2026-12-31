@@ -90,10 +90,13 @@ function Hero() {
   const hut8 = power.capacity[1];
   const metaMw = meta.rows.reduce((s, r) => s + r.mw, 0);
   const plants = meta.rows.reduce((s, r) => s + (r.plants || 0), 0);
-  const [approved, proposed] = meta.rows;
+  const approvedMw = meta.rows.filter((r) => r.stage === "approved").reduce((s, r) => s + r.mw, 0);
+  const proposedMw = meta.rows.filter((r) => r.stage === "proposed").reduce((s, r) => s + r.mw, 0);
+  const approvedPlants = meta.rows.filter((r) => r.stage === "approved").reduce((s, r) => s + (r.plants || 0), 0);
+  const proposedPlants = meta.rows.filter((r) => r.stage === "proposed").reduce((s, r) => s + (r.plants || 0), 0);
   const [contracted, room] = hut8.rows;
   const vote = power.nextVote;
-  const days = daysUntil(vote.date);
+  const days = vote ? daysUntil(vote.date) : null;
   return (
     <section className="ai-hero">
       <Circuit />
@@ -109,19 +112,46 @@ function Hero() {
         </h1>
         <p className="ai-lede">{power.intro}</p>
         <div className="ai-kpis">
-          <Kpi value={metaMw} unit="MW" label={`new gas generation for Meta's Hyperion AI data center: ${mw(approved.mw)} approved, ${mw(proposed.mw)} proposed`} />
-          <Kpi value={plants} label={`gas plants: ${approved.plants} approved, ${proposed.plants} awaiting an LPSC vote`} />
+          <Kpi
+            value={metaMw}
+            unit="MW"
+            label={
+              proposedMw
+                ? `new gas generation for Meta's Hyperion AI data center: ${mw(approvedMw)} approved, ${mw(proposedMw)} proposed`
+                : `new gas generation for Meta's Hyperion AI data center: ${mw(approvedMw)} approved`
+            }
+          />
+          <Kpi
+            value={plants}
+            label={
+              proposedPlants
+                ? `gas plants: ${approvedPlants} approved, ${proposedPlants} awaiting an LPSC vote`
+                : `gas plants: ${approvedPlants} approved`
+            }
+          />
           <Kpi value={contracted.mw} unit="MW" label={`contracted for Hut 8's River Bend AI campus, with room for ${mw(room.mw)} more`} />
-          {days >= 0 ? (
+          {vote?.result ? (
+            <div className="ai-kpi">
+              <div className="ai-kpi-value ai-kpi-value--sm">{vote.result}</div>
+              <div className="ai-kpi-label">
+                The {vote.what} was held {vote.window}.{" "}
+                {vote.source && (
+                  <a href={vote.source} target="_blank" rel="noreferrer">
+                    Source ↗
+                  </a>
+                )}
+              </div>
+            </div>
+          ) : days >= 0 ? (
             <Kpi value={days} unit={days === 1 ? "day" : "days"} label={`until the ${vote.what} (scheduled ${vote.window})`} />
-          ) : (
+          ) : vote ? (
             <div className="ai-kpi">
               <div className="ai-kpi-value ai-kpi-value--sm">Vote due</div>
               <div className="ai-kpi-label">
                 The {vote.what} was expected {vote.window}. This tracker hasn't been updated with the result yet.
               </div>
             </div>
-          )}
+          ) : null}
         </div>
       </div>
     </section>
@@ -281,7 +311,7 @@ function DecisionLog({ group, setGroup, logRef }) {
   const counts = Object.fromEntries(GROUPS.map(([k]) => [k, k === "all" ? power.timeline.length : power.timeline.filter((t) => t.group === k).length]));
   const items = power.timeline.filter((t) => group === "all" || t.group === group);
   const vote = power.nextVote;
-  const days = daysUntil(vote.date);
+  const days = vote ? daysUntil(vote.date) : null;
   return (
     <div className="panel ai-panel" ref={logRef}>
       <div className="ai-panel-head">
@@ -307,9 +337,9 @@ function DecisionLog({ group, setGroup, logRef }) {
             </div>
           </li>
         ))}
-        {(group === "all" || group === "lpsc") && (
+        {(group === "all" || group === "parish" || group === "nola") && power.next && (
           <li className="ai-log-item ai-log-item--next">
-            <div className="ai-log-date ai-mono">{days >= 0 ? `T-${days}d` : "due"}</div>
+            <div className="ai-log-date ai-mono">{vote && !vote.result && days >= 0 ? `T-${days}d` : "next"}</div>
             <div>
               <span className="ai-actor ai-actor--next">Next</span>
               <p className="ai-log-what">{power.next}</p>

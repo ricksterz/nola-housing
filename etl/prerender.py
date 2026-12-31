@@ -381,6 +381,11 @@ def ownership_card(s: dict | None) -> list[tuple[str, str | None]]:
     ]
 
 
+def _meta_plants(power: dict, stage: str) -> str:
+    rows = power["capacity"][0]["rows"]
+    return str(sum(r.get("plants") or 0 for r in rows if r["stage"] == stage))
+
+
 def power_page(power: dict) -> Page:
     utilities = "".join(
         f"<li><strong>{esc(u['parish'])}</strong>: {esc(u['utility'])}, regulated by the {esc(u['regulator'])}. "
@@ -400,9 +405,9 @@ def power_page(power: dict) -> Page:
     bills = "".join(f"<li><strong>{esc(b['side'])}</strong>: {esc(b['text'])}</li>" for b in power["bills"])
     return Page(
         "/power/",
-        "Louisiana AI Data Centers & Power Plants Tracker · NOLA Atlas",
-        "Louisiana AI data centers and the gas plants built for them: Meta's Richland Parish campus, "
-        "LPSC votes, New Orleans' pause, and what it may mean for bills.",
+        "Data Centers in Louisiana: Projects, Power Plants & Bills",
+        "See Louisiana's AI data center projects, the power plants built for them, LPSC decisions, "
+        "and what they could mean for New Orleans and Metairie bills.",
         f"<h1>AI data centers and Louisiana's power grid</h1><p>{esc(power['intro'])}</p>"
         f"<h2>Who sets your power rates</h2><ul>{utilities}</ul>"
         f"<h2>Projects</h2>{projects}<h2>Decisions so far</h2><ol>{timeline}</ol>"
@@ -414,8 +419,8 @@ def power_page(power: dict) -> Page:
             "Data center power",
             "Who pays to power Louisiana's data centers?",
             [
-                ("Gas plants approved", "3"),
-                ("More proposed", "7"),
+                ("Gas plants approved", _meta_plants(power, "approved")),
+                ("More proposed", _meta_plants(power, "proposed")),
                 ("Last checked", power["checked"]),
             ],
         ),
