@@ -6,6 +6,7 @@ import OwnerMap from "../components/OwnerMap";
 import WatchButton from "../components/WatchButton";
 import { METRO, geoKey, geoLabel, parseGeo } from "../lib/geo";
 import { EVENTS, trackEvent } from "../lib/metrics";
+import { markLookupSource } from "../lib/lookupSource";
 import { seriesColor } from "../lib/theme";
 
 const SUGGEST_DEBOUNCE_MS = 150;
@@ -74,7 +75,10 @@ function OwnerSearch({ navigate }) {
     setNoMatch(false);
     trackEvent(EVENTS.searchOwner);
     if (a.kind === "owner") navigate({ owner: a.slug });
-    else navigate({ view: "property", q: a.address, owner: null, street: null });
+    else {
+      markLookupSource("search");
+      navigate({ view: "property", q: a.address, owner: null, street: null });
+    }
   }
 
   function onInput(v) {
@@ -459,7 +463,10 @@ function OwnerPage({ ctx, slug }) {
   }
   const words = query.toUpperCase().split(/\s+/).filter(Boolean);
   const records = words.length ? owner.records.filter((r) => words.every((w) => (r.label || "").toUpperCase().includes(w) || (r.zip || "").includes(w))) : owner.records;
-  const open = (r) => navigate({ view: "property", owner: null, q: recordQuery(r.slug, r.label) });
+  const open = (r) => {
+    markLookupSource("owner");
+    navigate({ view: "property", owner: null, q: recordQuery(r.slug, r.label) });
+  };
   const parishes = Object.entries(owner.parishes).map(([p, n]) => `${p === "jefferson" ? "Jefferson" : "Orleans"} ${n.toLocaleString()}`);
 
   return (
