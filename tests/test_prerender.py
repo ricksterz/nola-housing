@@ -164,6 +164,7 @@ def test_every_page_carries_the_disclaimer(dist):
         root = re.search(r'<div id="root">(.*)</div>', page.read_text(), re.S).group(1)
         assert "not financial, legal, tax or insurance advice" in root, page
         assert "proof of ownership" in root and 'href="/about/"' in root, page
+        assert '<a href="/rank/">Rank ZIPs</a>' in root, page
 
 
 def _jsonld(page: str) -> dict:
@@ -184,8 +185,15 @@ def test_home_names_the_site_for_search(dist):
     assert site["publisher"]["@id"] == "https://nolaatlas.com/#organization"
     assert _node(ld, "Organization")["@id"] == "https://nolaatlas.com/#organization"
     assert "<h1>NOLA Atlas</h1>" in home
-    for link in ('href="/market/"', 'href="/power/"', "schools.nolaatlas.com", "flood.nolaatlas.com"):
+    for link in (
+        'href="/market/"',
+        'href="/rank/"',
+        'href="/power/"',
+        "schools.nolaatlas.com",
+        "flood.nolaatlas.com",
+    ):
         assert link in home, link  # the hub links every topic
+    assert '<a href="/rank/">Rank ZIPs</a>' in home
 
 
 def test_metro_market_moves_to_market_and_power_page_lists_its_sources(dist):
