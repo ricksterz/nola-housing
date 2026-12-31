@@ -228,16 +228,32 @@ export default function App() {
         </nav>
         {MARKET_VIEWS.has(view) && (
           <nav className="btn-row nav-tabs nav-tabs--sub" aria-label="Market data">
-            {MARKET_TABS.map(([id, label]) => (
-              <button
-                key={id}
-                className={`btn btn-sm${view === id ? " is-active" : ""}`}
-                onClick={() => navigate({ view: id, owner: null, q: null, street: null })}
-                aria-current={view === id ? "page" : undefined}
-              >
-                {label}
-              </button>
-            ))}
+            {MARKET_TABS.map(([id, label]) =>
+              id === "rank" ? (
+                <a
+                  key={id}
+                  className={`btn btn-sm${view === id ? " is-active" : ""}`}
+                  href="/rank/"
+                  onClick={(e) => {
+                    if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
+                    e.preventDefault();
+                    navigate({ view: "rank", owner: null, q: null, street: null });
+                  }}
+                  aria-current={view === id ? "page" : undefined}
+                >
+                  {label}
+                </a>
+              ) : (
+                <button
+                  key={id}
+                  className={`btn btn-sm${view === id ? " is-active" : ""}`}
+                  onClick={() => navigate({ view: id, owner: null, q: null, street: null })}
+                  aria-current={view === id ? "page" : undefined}
+                >
+                  {label}
+                </button>
+              )
+            )}
           </nav>
         )}
         {STRIP_VIEWS.has(view) && <MacroStrip ctx={ctx} />}

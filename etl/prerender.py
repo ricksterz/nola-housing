@@ -450,6 +450,7 @@ def build_pages(meta: dict, scorecard: dict, ownership: dict, power: dict) -> li
             f"Metro median sale price{f' ({metro_vintage})' if metro_vintage else ''}: "
             f"{esc(money(metro_row.get('median_sale_price')) or 'not published')}. "
             '<a href="/market/">Market overview</a> · <a href="/scorecard/">ZIP Scorecard</a> · '
+            '<a href="/rank/">Rank ZIPs</a> · '
             '<a href="/property/">Property lookup</a> · <a href="/ownership/">Who owns</a></p>'
             f"<h2>Schools</h2><p>Every public and private school in Jefferson and Orleans: open seats, chances of "
             f'getting in, tuition and key dates, on <a href="{SCHOOLS_URL}">NOLA Atlas School Finder</a>.</p>'
