@@ -12,7 +12,7 @@ const HOME_TITLE = "New Orleans Property Search: Owner, Flood & Schools · NOLA 
 const MARKET_TITLE = "New Orleans Home Values & Median Home Prices by ZIP · NOLA Atlas";
 const PROPERTY_TITLE = "Search New Orleans Assessor Records by Address · NOLA Atlas";
 const ORLEANS_OWNERS_TITLE = "Who Owns New Orleans? Orleans Parish Property Owners · NOLA Atlas";
-const POWER_TITLE = "Louisiana AI Data Centers & Power Plants Tracker · NOLA Atlas";
+const POWER_TITLE = "Data Centers in Louisiana: Projects, Power Plants & Bills";
 const ABOUT_TITLE = "About NOLA Atlas: Assessor, Flood & Market Data Sources";
 
 // Title and canonical URL per view, so search engines index each tab and area as its own page

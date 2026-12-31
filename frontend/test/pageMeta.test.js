@@ -30,7 +30,7 @@ test("page titles match the pre-built HTML crawlers read", () => {
     "70130 · French Quarter housing market · NOLA Atlas"
   );
 
-  assert.equal(pageMeta("power", {}, null).title, "Louisiana AI Data Centers & Power Plants Tracker · NOLA Atlas");
+  assert.equal(pageMeta("power", {}, null).title, "Data Centers in Louisiana: Projects, Power Plants & Bills");
   assert.equal(pageMeta("power", {}, null).canonical, "https://nolaatlas.com/power/");
 
   const orleans = "Who Owns New Orleans? Orleans Parish Property Owners · NOLA Atlas";

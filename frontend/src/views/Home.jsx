@@ -71,7 +71,7 @@ const PATHS = [
     href: "/power/",
     kicker: "AI & Power",
     title: "AI data centers and your power bill",
-    text: "Meta's AI data center in north Louisiana is bringing new gas plants. See what's approved, what's proposed, when the state votes, and who pays.",
+    text: "Meta's AI data center in north Louisiana is bringing new gas plants. See what's approved, which projects are still in play, and who pays.",
     cta: "Follow the tracker",
     Scene: PowerScene,
   },
