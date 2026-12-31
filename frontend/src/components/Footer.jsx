@@ -20,10 +20,12 @@ const TERMS =
   "Terms: DOM — days on market · HPI — house price index · MSA — metropolitan statistical area · ZHVI — Zillow Home Value Index · " +
   "ZORI — Zillow Observed Rent Index · gross yield — annual rent ÷ home value · months of supply — active listings ÷ monthly sales";
 
-// Pages with no other way in from every page. The 3D Atlas has its button in the top bar, and AI & Power
-// its card on the home page.
+// Pages with no other way in from every page. Rank ZIPs sits under Market, so the footer keeps a
+// crawlable link on every page. The 3D Atlas has its button in the top bar, and AI & Power its card
+// on the home page.
 const FOOTER_LINKS = [
   // The address comes from the route table (lib/routes.js), so a moved page can't leave a stale link.
+  ["rank", "Rank ZIPs"],
   ["about", "About, sources and methods"],
   ["terms", "Terms of Use"],
   ["privacy", "Privacy Policy"],

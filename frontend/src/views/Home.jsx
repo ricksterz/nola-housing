@@ -175,6 +175,21 @@ export default function Home({ ctx }) {
           <PathCard key={p.id} path={p} navigate={navigate} />
         ))}
       </nav>
+      <p className="home-rank">
+        Comparing ZIP codes?{" "}
+        <a
+          href="/rank/"
+          onClick={(e) => {
+            if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
+            e.preventDefault();
+            navigate({ view: "rank", geo: null, q: null, street: null, owner: null });
+            window.scrollTo({ top: 0 });
+          }}
+        >
+          Rank ZIPs by what matters to you
+        </a>
+        .
+      </p>
     </div>
   );
 }

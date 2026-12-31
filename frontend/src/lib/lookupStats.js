@@ -150,7 +150,7 @@ export function shareEventParams(method) {
   };
 }
 
-/** Allow only the params those two events may send. Other events stay name-only. */
+/** Allow only the params those events may send. Other events stay name-only. */
 export function sanitizeEventParams(name, params) {
   if (!params || typeof params !== "object") return null;
   if (name === "property_lookup") {
@@ -164,5 +164,8 @@ export function sanitizeEventParams(name, params) {
     });
   }
   if (name === "share") return shareEventParams(params.method);
+  if (name === "feedback_submit" && (params.helpful === "yes" || params.helpful === "no")) {
+    return { helpful: params.helpful };
+  }
   return null;
 }

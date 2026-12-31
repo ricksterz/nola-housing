@@ -159,13 +159,23 @@ with `VITE_STATIC_DATA=true`, run `python -m etl.prerender --dist frontend/dist`
   inbox) shows in the footer's Contact section and on /terms/ and /privacy/. Bump `updated` with any wording
   change. When the site starts sending or storing something new, update the Privacy Policy too.
 
+## Property report feedback Worker
+
+- `cloudflare/feedback` serves `nolaatlas.com/api/feedback/*`. The report shows "Did this help?"
+  only when `/api/feedback/health` answers. A response stores yes/no, an optional note, parish,
+  ZIP and the report lookup; never an email address, IP or user agent. The note is emailed to
+  hello@ and is never sent to Google Analytics (`feedback_submit` carries only `helpful`).
+  CI tests the Worker but doesn't deploy it. First deploy needs D1, Email Sending for
+  nolaatlas.com, and `wrangler deploy` (see the Worker's `wrangler.toml`).
+- Give every wrangler command `--config wrangler.toml`, run from the Worker's folder.
+
 ## Watchlist sync Worker
 
 - `cloudflare/watchlist-sync` serves `nolaatlas.com/api/sync/*` from a D1 database. Like the
   link-preview Worker, CI tests it but doesn't deploy it: first deploy needs `wrangler d1 create`,
   the database id in its `wrangler.toml`, `wrangler d1 migrations apply --remote`, then
   `wrangler deploy`. A schema change is a new file in `migrations/`.
-- Give every wrangler command for either Worker `--config wrangler.toml`, run from the Worker's
+- Give every wrangler command for a Worker `--config wrangler.toml`, run from the Worker's
   folder. Wrangler looks for `wrangler.json` and `wrangler.jsonc` in every parent folder before it
   looks for `wrangler.toml`, so a stray one in the home folder silently wins: the secret then goes
   to a new, empty Worker and the deploy uploads that folder instead.
