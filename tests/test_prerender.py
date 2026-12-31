@@ -395,6 +395,8 @@ def test_terms_and_privacy_pages_carry_the_full_text(dist):
     privacy = (dist / "privacy" / "index.html").read_text()
     assert "<title>Privacy Policy · NOLA Atlas</title>" in privacy
     assert "never receive the addresses, names or parcel numbers you search for" in privacy
+    assert "whether it helped" in privacy
+    assert "hello@nolaatlas.com" in privacy
     for page in (terms, privacy):
         assert not re.search(r"\{[a-z_]+\}", page)  # every placeholder filled
     sitemap = (dist / "sitemap.xml").read_text()

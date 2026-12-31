@@ -33,6 +33,7 @@ export const EVENTS = {
   watchlistSyncOn: "watchlist_sync_on",
   watchlistSyncJoin: "watchlist_sync_join",
   watchAlertsOn: "watch_alerts_on", // only that alerts were turned on
+  feedbackSubmit: "feedback_submit", // yes/no only; never the free-text note
 };
 const ALLOWED = new Set(Object.values(EVENTS));
 
@@ -95,13 +96,18 @@ export function trackView(view) {
 
 const counted = new Set();
 
-/** A named feature was used. ``once`` counts it at most once per page load (sliders, typing). */
-export function trackEvent(name, { once = false } = {}) {
+/** A named feature was used. ``once`` counts it at most once per page load (sliders, typing).
+ *  ``helpful`` is only for feedback_submit: "yes" or "no", never the free-text note. */
+export function trackEvent(name, { once = false, helpful } = {}) {
   if (!ALLOWED.has(name)) return;
   if (once) {
     if (counted.has(name)) return;
     counted.add(name);
   }
   if (!start()) return;
+  if (name === EVENTS.feedbackSubmit && (helpful === "yes" || helpful === "no")) {
+    gtag("event", name, { helpful });
+    return;
+  }
   gtag("event", name);
 }

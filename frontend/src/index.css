@@ -834,6 +834,27 @@ h3.timeline-year { margin: 0; font-size: 12px; font-weight: 700; color: var(--te
   .report-anchor { scroll-margin-top: 128px; }
   .nearby-map-frame .leaflet-container { touch-action: pan-y; }
 }
+/* Optional "Did this help?" at the bottom of a property report. Never printed. */
+.report-feedback { margin-top: 4px; }
+.report-feedback-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.report-feedback-dismiss {
+  appearance: none; background: none; border: none; color: var(--text-dim); cursor: pointer;
+  font-size: 22px; line-height: 1; padding: 0; min-width: 44px; min-height: 44px;
+}
+.report-feedback-dismiss:hover { color: var(--text-bright); }
+.report-feedback-choices { margin: 12px 0 0; }
+.report-feedback-form { margin-top: 4px; }
+.report-feedback-label { display: block; font-size: 13px; font-weight: 600; color: var(--text-bright); margin: 8px 0 6px; }
+.report-feedback-label span { font-weight: 450; color: var(--text-dim); }
+.report-feedback-note {
+  display: block; width: 100%; min-height: 88px; resize: vertical; box-sizing: border-box;
+  background: var(--panel-alt); color: var(--text-bright); border: 1px solid var(--border);
+  border-radius: var(--radius-sm); padding: 10px 12px; font: inherit; font-size: 14px;
+}
+.report-feedback-note:focus { outline: 2px solid var(--gold); outline-offset: 2px; }
+.report-feedback-honey { position: absolute; left: -10000px; width: 1px; height: 1px; overflow: hidden; }
+.report-feedback .btn-primary { min-height: 44px; }
+.report-feedback .btn { min-height: 44px; }
 .report-market-link { display: inline-block; margin-top: 12px; font-size: 13.5px; font-weight: 600; }
 .report-people-link { margin-left: 18px; }
 .report-anchor:focus { outline: none; }
