@@ -99,6 +99,14 @@ test("share params are the GA4 recommended ones, without an item id", () => {
   });
 });
 
+test("feedback_submit keeps only helpful yes or no", () => {
+  assert.deepEqual(sanitizeEventParams("feedback_submit", { helpful: "yes", deciding: "Whether to buy" }), {
+    helpful: "yes",
+  });
+  assert.deepEqual(sanitizeEventParams("feedback_submit", { helpful: "no" }), { helpful: "no" });
+  assert.equal(sanitizeEventParams("feedback_submit", { helpful: "maybe", deciding: "secret" }), null);
+});
+
 test("lookup params reject a parish or ZIP that isn't one", () => {
   const params = lookupEventParams({
     parish: "1 Poydras St",

@@ -22,6 +22,7 @@ import NearbySchools from "../components/NearbySchools";
 import AssessmentComparison from "../components/AssessmentComparison";
 import NearbyMap from "../components/NearbyMap";
 import WatchButton from "../components/WatchButton";
+import ReportFeedback from "../components/ReportFeedback";
 import StatTile from "../components/StatTile";
 import Table from "../components/Table";
 import { Frame, currencyAxis, lineProps } from "../components/charts";
@@ -419,6 +420,7 @@ function BuildingView({ building, notice, asked, onPick }) {
   const place = alias ? alias.asked : street;
   const count = units.length || other.length;
   return (
+    <>
     <div className="panel">
       <div className="parcel-header">
         <div>
@@ -468,6 +470,8 @@ function BuildingView({ building, notice, asked, onPick }) {
         <span>{`Each unit is its own record on the Assessor's roll${rest.length ? `, all at ${street}` : ""}. Units are read from the address or the condo's legal description, so a unit the roll doesn't number may be missing.`}</span>
       </div>
     </div>
+    <ReportFeedback key={asked || building.full} slug={asked || building.full} parish={building.parish} zip={building.lot?.zip_code} />
+    </>
   );
 }
 
@@ -1412,6 +1416,8 @@ function ParcelCard({ data, trend, theme, navigate, onPick, floodlensSummary, sc
           </LineChart>
         </ChartPanel>
       )}
+
+      <ReportFeedback key={parcelQueryText(p, data.lookup)} slug={parcelQueryText(p, data.lookup)} parish={p.parish} zip={p.zip_code} />
     </div>
   );
 }
