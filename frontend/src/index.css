@@ -528,6 +528,7 @@ h3.timeline-year { margin: 0; font-size: 12px; font-weight: 700; color: var(--te
 .home-examples { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 14px; font-size: 13.5px; color: var(--text-dimmer); }
 .home-examples .link-button { min-height: 32px; }
 .home-section-title { margin: clamp(8px, 2vw, 20px) 2px 14px; font-size: 12px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-dimmer); }
+.home-rank { margin: 8px 2px 0; font-size: 14.5px; color: var(--text-dim); }
 
 .paths { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(16px, 2.2vw, 24px); margin-bottom: 12px; }
 .path { --accent: var(--gold); display: flex; flex-direction: column; overflow: hidden; border-radius: 20px; background: var(--panel); border: 1px solid var(--border); box-shadow: var(--shadow); color: var(--text); text-decoration: none; transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease; }
