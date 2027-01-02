@@ -28,6 +28,23 @@ def test_usps_style(address, expected):
     assert queries.usps_style(address) == expected
 
 
+@pytest.mark.parametrize(
+    "address, expected",
+    [
+        ("1300 Perdido St, New Orleans, LA 70112", "1300 PERDIDO ST"),
+        ("1300 Perdido St New Orleans LA 70112", "1300 PERDIDO ST"),
+        ("1300 Perdido Street New Orleans", "1300 PERDIDO STREET"),
+        ("130 Andrea Ave River Ridge", "130 ANDREA AVE"),
+        ("100 Stevens Pl Harahan LA", "100 STEVENS PL"),
+        ("2401 Metairie Rd", "2401 METAIRIE RD"),
+        ("New Orleans", "NEW ORLEANS"),
+        ("800 W Esplanade Ave Kenner LA", "800 W ESPLANADE AVE KENNER"),
+    ],
+)
+def test_normalize_address_strips_a_place_suffix_with_or_without_commas(address, expected):
+    assert queries.normalize_address(address) == expected
+
+
 def test_roll_address_takes_the_unit_off_first():
     assert load_address_points.roll_address("2308 Saint Andrew Street Apt A") == ("2308 ST ANDREW ST", "A")
     assert load_address_points.roll_address("3 Poydras Street Unit 8H") == ("3 POYDRAS ST", "8H")
