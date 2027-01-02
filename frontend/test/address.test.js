@@ -17,6 +17,10 @@ test("parseAddress keeps the street and drops city, state and ZIP with or withou
     street: "1300 PERDIDO ST",
     unit: null,
   });
+  assert.deepEqual(parseAddress("1300 Perdido St New Orleans LA 70112-1234"), {
+    street: "1300 PERDIDO ST",
+    unit: null,
+  });
   assert.deepEqual(parseAddress("1300 Perdido Street New Orleans"), {
     street: "1300 PERDIDO ST",
     unit: null,

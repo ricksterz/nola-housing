@@ -226,7 +226,9 @@ _PLACE_SUFFIXES = (
     "USA",
     "LA",
 )
-_ZIP_TAIL = re.compile(r"\s+\d{5}(?:-\d{4})?$")
+# Whitespace is collapsed before this runs, so a single leading space is enough and avoids
+# polynomial backtracking on a long run of spaces (CodeQL).
+_ZIP_TAIL = re.compile(r" \d{5}(?:-\d{4})?$")
 
 
 def strip_place_suffix(addr: str) -> str:

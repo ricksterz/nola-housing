@@ -60,7 +60,7 @@ export function stripPlaceSuffix(text) {
   const original = s;
   for (let i = 0; i < 6; i++) {
     const before = s;
-    s = s.replace(/\s+\d{5}(?:-\d{4})?$/, "");
+    s = s.replace(/ \d{5}(?:-\d{4})?$/, "");
     for (const place of PLACE_SUFFIXES) {
       if (s === place) break;
       if (s.endsWith(` ${place}`)) {
