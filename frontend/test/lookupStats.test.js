@@ -99,9 +99,17 @@ test("share params are the GA4 recommended ones, without an item id", () => {
   });
 });
 
-test("feedback_submit keeps only helpful yes or no", () => {
+test("feedback_submit keeps only helpful yes or no, and a known site", () => {
   assert.deepEqual(sanitizeEventParams("feedback_submit", { helpful: "yes", deciding: "Whether to buy" }), {
     helpful: "yes",
+  });
+  assert.deepEqual(sanitizeEventParams("feedback_submit", { helpful: "no", site: "atlas", data_wish: "secret" }), {
+    helpful: "no",
+    site: "atlas",
+  });
+  assert.deepEqual(sanitizeEventParams("feedback_submit", { helpful: "yes", site: "flood" }), {
+    helpful: "yes",
+    site: "flood",
   });
   assert.deepEqual(sanitizeEventParams("feedback_submit", { helpful: "no" }), { helpful: "no" });
   assert.equal(sanitizeEventParams("feedback_submit", { helpful: "maybe", deciding: "secret" }), null);

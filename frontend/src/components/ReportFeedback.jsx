@@ -7,12 +7,14 @@ import { alreadyAsked, feedbackAvailable, rememberAsked, submitFeedback } from "
 export default function ReportFeedback({ slug, parish, zip }) {
   const titleId = useId();
   const noteId = useId();
+  const wishId = useId();
   const honeyId = useId();
   const skip = !slug || alreadyAsked(slug);
   const [ready, setReady] = useState(false);
   const [phase, setPhase] = useState(skip ? "gone" : "ask"); // ask | note | thanks | gone
   const [helpful, setHelpful] = useState(null);
   const [deciding, setDeciding] = useState("");
+  const [dataWish, setDataWish] = useState("");
   const [website, setWebsite] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
@@ -40,13 +42,22 @@ export default function ReportFeedback({ slug, parish, zip }) {
     setPhase("gone");
   }
 
-  async function send(note) {
+  async function send(note, wish) {
     if (!helpful || busy) return;
     setBusy(true);
     setError(null);
     try {
-      await submitFeedback({ helpful, deciding: note, parish, zip, slug, website });
-      trackEvent(EVENTS.feedbackSubmit, { params: { helpful } });
+      await submitFeedback({
+        helpful,
+        deciding: note,
+        data_wish: wish,
+        parish,
+        zip,
+        slug,
+        page: typeof location !== "undefined" ? location.pathname : "",
+        website,
+      });
+      trackEvent(EVENTS.feedbackSubmit, { params: { helpful, site: "atlas" } });
       finish();
     } catch {
       setError("Couldn't send that just now. The report is still here; try again in a moment.");
@@ -96,7 +107,7 @@ export default function ReportFeedback({ slug, parish, zip }) {
           className="report-feedback-form"
           onSubmit={(e) => {
             e.preventDefault();
-            send(deciding);
+            send(deciding, dataWish);
           }}
         >
           <label className="report-feedback-label" htmlFor={noteId}>
@@ -109,6 +120,18 @@ export default function ReportFeedback({ slug, parish, zip }) {
             maxLength={500}
             value={deciding}
             onChange={(e) => setDeciding(e.target.value)}
+            disabled={busy}
+          />
+          <label className="report-feedback-label" htmlFor={wishId}>
+            What data do you wish we had? <span>(optional)</span>
+          </label>
+          <textarea
+            id={wishId}
+            className="report-feedback-note"
+            rows={3}
+            maxLength={500}
+            value={dataWish}
+            onChange={(e) => setDataWish(e.target.value)}
             disabled={busy}
           />
           <div className="report-feedback-honey" aria-hidden="true">
@@ -132,7 +155,7 @@ export default function ReportFeedback({ slug, parish, zip }) {
             <button type="submit" className="btn-primary" disabled={busy}>
               Send
             </button>
-            <button type="button" className="btn" disabled={busy} onClick={() => send("")}>
+            <button type="button" className="btn" disabled={busy} onClick={() => send("", "")}>
               Skip
             </button>
           </div>

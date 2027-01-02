@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
+  MAX_DATA_WISH,
   MAX_DECIDING,
   alreadyAsked,
   feedbackAvailable,
@@ -25,18 +26,23 @@ test("a lookup is asked at most once on this device", () => {
   assert.equal(alreadyAsked("Esplanade Ave", store), false);
 });
 
-test("the payload keeps parish, ZIP and lookup, and caps the note", () => {
+test("the payload keeps parish, ZIP and lookup, and caps the notes", () => {
   const body = feedbackPayload({
     helpful: "no",
     deciding: `  ${"x".repeat(MAX_DECIDING + 20)}  `,
+    data_wish: `  ${"y".repeat(MAX_DATA_WISH + 20)}  `,
     parish: "jefferson",
     zip: "70005",
     slug: "  420 Bonnabel Blvd  ",
+    page: "/property/?q=secret",
     website: "",
   });
   assert.deepEqual(body, {
     helpful: "no",
     deciding: "x".repeat(MAX_DECIDING),
+    data_wish: "y".repeat(MAX_DATA_WISH),
+    site: "atlas",
+    page: "/property/",
     parish: "jefferson",
     zip: "70005",
     slug: "420 Bonnabel Blvd",

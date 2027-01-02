@@ -62,8 +62,8 @@ cloudflare/link-previews/ Worker on nolaatlas.com/: link previews for property a
                          its cron keeps FloodLens (Render free plan) awake, 7 am to midnight
 cloudflare/watchlist-sync/ Worker on nolaatlas.com/api/sync/: stores watchlists encrypted in the
                          browser (D1), for the opt-in sync code on /watchlist/
-cloudflare/feedback/     Worker on nolaatlas.com/api/feedback/: optional property-report
-                         "Did this help?" responses, stored in D1 and emailed to hello@
+cloudflare/feedback/     Worker on nolaatlas.com/api/feedback/: optional "Did this help?"
+                         responses from the NOLA Atlas sites, stored in D1 and emailed to hello@
 .github/workflows/       ci.yml, security.yml, refresh-market-data.yml, refresh-assessor.yml,
                          refresh-flood.yml, refresh-addresses.yml, refresh-city-records.yml,
                          deploy-pages.yml,

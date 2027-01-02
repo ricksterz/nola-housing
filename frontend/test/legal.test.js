@@ -53,12 +53,16 @@ test("the privacy policy describes People's Google Analytics", () => {
   assert.match(people, /Insights link was opened/);
 });
 
-test("the privacy policy describes optional property-report feedback", () => {
-  const feedback = legal.privacy.sections.find((s) => s.heading === "Property report feedback").paragraphs.join(" ");
-  assert.match(feedback, /whether it helped/);
+test("the privacy policy describes optional feedback on the NOLA Atlas sites", () => {
+  const feedback = legal.privacy.sections.find((s) => s.heading === "Feedback").paragraphs.join(" ");
+  assert.match(feedback, /whether a page helped/);
+  assert.match(feedback, /what data you wish we had/);
+  assert.match(feedback, /flood\.nolaatlas\.com/);
+  assert.match(feedback, /schools\.nolaatlas\.com/);
+  assert.match(feedback, /people\.nolaatlas\.com/);
   assert.match(feedback, /parish and ZIP/);
   assert.match(feedback, /hello@nolaatlas\.com/);
-  assert.match(feedback, /never the note/);
+  assert.match(feedback, /never the notes/);
   assert.match(feedback, /400 days/);
   assert.doesNotMatch(feedback, /email address you/);
   const browser = legal.privacy.sections.find((s) => s.heading === "In your browser").paragraphs.join(" ");

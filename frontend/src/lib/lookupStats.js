@@ -165,7 +165,11 @@ export function sanitizeEventParams(name, params) {
   }
   if (name === "share") return shareEventParams(params.method);
   if (name === "feedback_submit" && (params.helpful === "yes" || params.helpful === "no")) {
-    return { helpful: params.helpful };
+    const out = { helpful: params.helpful };
+    if (params.site === "atlas" || params.site === "flood" || params.site === "schools" || params.site === "people") {
+      out.site = params.site;
+    }
+    return out;
   }
   return null;
 }

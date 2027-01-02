@@ -159,14 +159,16 @@ with `VITE_STATIC_DATA=true`, run `python -m etl.prerender --dist frontend/dist`
   inbox) shows in the footer's Contact section and on /terms/ and /privacy/. Bump `updated` with any wording
   change. When the site starts sending or storing something new, update the Privacy Policy too.
 
-## Property report feedback Worker
+## Feedback Worker
 
-- `cloudflare/feedback` serves `nolaatlas.com/api/feedback/*`. The report shows "Did this help?"
-  only when `/api/feedback/health` answers. A response stores yes/no, an optional note, parish,
-  ZIP and the report lookup; never an email address, IP or user agent. The note is emailed to
-  hello@ and is never sent to Google Analytics (`feedback_submit` carries only `helpful`).
-  CI tests the Worker but doesn't deploy it. First deploy needs D1, Email Sending for
-  nolaatlas.com, and `wrangler deploy` (see the Worker's `wrangler.toml`).
+- `cloudflare/feedback` serves `nolaatlas.com/api/feedback/*`. A page shows "Did this help?"
+  only when `/api/feedback/health` answers. A response stores yes/no, optional notes
+  (`deciding`, `data_wish`), `site` (`atlas`, `flood`, `schools`, `people`), the page path,
+  and on a property report parish, ZIP and the lookup; never an email address, IP or user
+  agent. The notes are emailed to hello@ and never sent to Google Analytics (`feedback_submit`
+  carries only `helpful` and `site`). Sister sites load `https://nolaatlas.com/feedback-widget.js`.
+  CI tests the Worker but doesn't deploy it. After a schema change, apply the new migration
+  remotely, then `wrangler deploy` (see the Worker's README).
 - Give every wrangler command `--config wrangler.toml`, run from the Worker's folder.
 
 ## Watchlist sync Worker

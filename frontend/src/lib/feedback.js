@@ -1,11 +1,12 @@
 // Optional "Did this help?" on a property report. The browser remembers which lookups it already
 // asked about, so the prompt shows at most once per address on this device. The Worker
-// (cloudflare/feedback) stores the yes/no, any note, parish, ZIP and the report lookup; nothing
-// else identifying is sent, and the note never goes to Google Analytics.
+// (cloudflare/feedback) stores the yes/no, any notes, parish, ZIP and the report lookup; nothing
+// else identifying is sent, and the notes never go to Google Analytics.
 
 const KEY = "nola-report-feedback";
 const API = "/api/feedback";
 export const MAX_DECIDING = 500;
+export const MAX_DATA_WISH = 500;
 export const MAX_SLUG = 200;
 
 function storageOf(storage) {
@@ -33,6 +34,21 @@ function readMap(storage) {
   } catch {
     return {};
   }
+}
+
+function clip(value, max) {
+  return String(value || "")
+    .trim()
+    .slice(0, max);
+}
+
+function pagePath(page) {
+  const raw = String(page || (typeof location !== "undefined" ? location.pathname : "") || "")
+    .split("#")[0]
+    .split("?")[0]
+    .trim();
+  if (!raw) return "";
+  return (raw.startsWith("/") ? raw : `/${raw}`).slice(0, 200);
 }
 
 /** True when this device already answered or dismissed the prompt for this lookup. */
@@ -69,18 +85,16 @@ export async function feedbackAvailable(fetchFn = fetch) {
   }
 }
 
-/** The payload the Worker accepts: parish, ZIP, report lookup, yes/no, optional note. */
-export function feedbackPayload({ helpful, deciding, parish, zip, slug, website = "" }) {
-  const note = String(deciding || "")
-    .trim()
-    .slice(0, MAX_DECIDING);
-  const lookup = String(slug || "")
-    .trim()
-    .slice(0, MAX_SLUG);
+/** The payload the Worker accepts: parish, ZIP, report lookup, yes/no, optional notes. */
+export function feedbackPayload({ helpful, deciding, data_wish, parish, zip, slug, page, website = "" }) {
+  const lookup = clip(slug, MAX_SLUG);
   const zipCode = /^\d{5}$/.test(String(zip || "")) ? String(zip) : "";
   return {
     helpful: helpful === "no" ? "no" : "yes",
-    deciding: note,
+    deciding: clip(deciding, MAX_DECIDING),
+    data_wish: clip(data_wish, MAX_DATA_WISH),
+    site: "atlas",
+    page: pagePath(page),
     parish: parish === "jefferson" ? "jefferson" : "orleans",
     zip: zipCode,
     slug: lookup,
