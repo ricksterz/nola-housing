@@ -39,7 +39,7 @@ export const EVENTS = {
   watchAlertsOn: "watch_alerts_on", // only that alerts were turned on
   propertyLookup: "property_lookup", // a report loaded; params are parish/ZIP/source, never the address
   share: "share", // GA4 recommended: a property report was shared
-  feedbackSubmit: "feedback_submit", // yes/no only; never the free-text note
+  feedbackSubmit: "feedback_submit", // yes/no and site only; never the free-text notes
 };
 const ALLOWED = new Set(Object.values(EVENTS));
 
@@ -108,7 +108,7 @@ export function trackView(view) {
 const counted = new Set();
 
 /** A named feature was used. ``once`` counts it at most once per page load (sliders, typing).
- *  ``params`` are sanitized: lookup/share fields, and ``helpful`` yes/no for feedback. */
+ *  ``params`` are sanitized: lookup/share fields, and ``helpful`` yes/no plus ``site`` for feedback. */
 export function trackEvent(name, { once = false, params } = {}) {
   if (!ALLOWED.has(name)) return;
   if (once) {

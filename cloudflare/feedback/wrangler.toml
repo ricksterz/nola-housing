@@ -1,13 +1,13 @@
-# Property-report feedback for nolaatlas.com (see src/index.js). Stores responses in D1 and
-# emails them to hello@nolaatlas.com. The site shows the prompt only once /api/feedback/health
-# answers.
+# Feedback for the NOLA Atlas sites (see src/handler.js and README.md). Stores responses in D1
+# and emails them to hello@nolaatlas.com. A site shows the prompt only once /api/feedback/health
+# answers. After a schema change, apply migrations remotely before deploying.
 #
 # Run wrangler from this folder with `--config wrangler.toml`: without it wrangler takes any
 # wrangler.json or wrangler.jsonc in a parent folder (your home folder, say) over this file.
 #
 # First deploy (after `npx wrangler login`). Do not run these until you mean to put it live:
 #   npx wrangler d1 create nolaatlas-feedback --config wrangler.toml
-#   # paste the database_id it prints into [[d1_databases]] below
+#   # database_id below is nolaatlas-feedback
 #   npx wrangler d1 migrations apply nolaatlas-feedback --remote --config wrangler.toml
 #   npx wrangler email sending enable nolaatlas.com --config wrangler.toml
 #   npx wrangler deploy --config wrangler.toml
@@ -25,7 +25,7 @@ routes = [{ pattern = "nolaatlas.com/api/feedback/*", zone_name = "nolaatlas.com
 [[d1_databases]]
 binding = "DB"
 database_name = "nolaatlas-feedback"
-database_id = "REPLACE_AFTER_D1_CREATE"
+database_id = "34865045-9c37-4602-b85e-45f57ecce1d7"
 migrations_dir = "migrations"
 
 [[send_email]]

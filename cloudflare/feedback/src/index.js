@@ -1,5 +1,5 @@
-// Property-report feedback Worker entry. Named exports live in handler.js: Wrangler treats
-// every export of this file as a handler, so constants stay out of it.
+// Feedback Worker entry for the NOLA Atlas sites. Named exports live in handler.js: Wrangler
+// treats every export of this file as a handler, so constants stay out of it.
 
 import { handle, sweep } from "./handler.js";
 
