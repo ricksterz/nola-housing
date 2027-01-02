@@ -25,7 +25,7 @@ routes = [{ pattern = "nolaatlas.com/api/feedback/*", zone_name = "nolaatlas.com
 [[d1_databases]]
 binding = "DB"
 database_name = "nolaatlas-feedback"
-database_id = "REPLACE_AFTER_D1_CREATE"
+database_id = "34865045-9c37-4602-b85e-45f57ecce1d7"
 migrations_dir = "migrations"
 
 [[send_email]]
