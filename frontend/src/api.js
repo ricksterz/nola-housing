@@ -1,9 +1,18 @@
 // In static mode (GitHub Pages / previews) the app reads pre-exported JSON from
 // ./data instead of calling the FastAPI backend. Regenerate with:
 //   python -m etl.export_static
+import {
+  indexAddressEquals,
+  indexAddressIncludes,
+  indexAddressStartsWith,
+  parseAddress,
+  uspsStyle,
+} from "./lib/address";
 import { BUNDLES, bundleKey } from "./lib/bundles";
 import { cellsAround } from "./lib/nearby";
 import { titleCase } from "./lib/names";
+
+export { parseAddress, uspsStyle };
 
 export const IS_STATIC = import.meta.env.VITE_STATIC_DATA === "true";
 
@@ -112,59 +121,7 @@ export function getMacroIndex() {
 // A suggestion/lookup key is always the plain street address — city/state/zip is display-only
 // (in `.full`) and never round-tripped into a query, so a full formatted address pasted back
 // in (e.g. after picking a suggestion, then hitting Search again) still matches.
-// Units: "apt 11B", "unit 122", "#203", "ste D" anywhere in what's typed (people put them after
-// the ZIP too), or a bare token after the street type ("600 Port of New Orleans Pl 11B"). Same
-// rules as backend/queries.py split_unit.
-const STREET_TYPES = "ST|AVE|AV|BLVD|BL|DR|RD|LN|PL|CT|WAY|HWY|PKWY|PKY|CIR|TER|ROW|SQ|WALK|LOOP|TRCE|PLZ|CV|EXPY|PT|XING|ALY|TRL|BND|PATH";
-const UNIT_WORD = /\s*(?:\b(?:UNIT|APT|APARTMENT|STE|SUITE)\b\.?|#)\s*([A-Z0-9][A-Z0-9-]*)/;
-const BARE_UNIT = new RegExp(`^(\\d+[A-Z]?\\s.*\\b(?:${STREET_TYPES})\\b)\\s+([A-Z]?\\d+[A-Z]?(?:-\\d*[A-Z]?)?)$`);
-const isUnitToken = (t) => /\d/.test(t) || /^[A-Z]$/.test(t);
-
-// Written-out street types and directions to the roll's abbreviations ("417 South Solomon Street"
-// -> "417 S SOLOMON ST"). Same rules as backend/queries.py usps_style.
-const USPS_TYPES = {
-  STREET: "ST", AVENUE: "AVE", BOULEVARD: "BLVD", DRIVE: "DR", ROAD: "RD", LANE: "LN", PLACE: "PL", COURT: "CT",
-  HIGHWAY: "HWY", PARKWAY: "PKWY", CIRCLE: "CIR", TERRACE: "TER", SQUARE: "SQ", TRACE: "TRCE", PLAZA: "PLZ",
-  COVE: "CV", EXPRESSWAY: "EXPY", POINT: "PT", CROSSING: "XING", ALLEY: "ALY", TRAIL: "TRL", BEND: "BND",
-};
-const USPS_DIRECTIONS = { NORTH: "N", SOUTH: "S", EAST: "E", WEST: "W" };
-const USPS_WORDS = {
-  SAINT: "ST", FIRST: "1ST", SECOND: "2ND", THIRD: "3RD", FOURTH: "4TH", FIFTH: "5TH", SIXTH: "6TH",
-  SEVENTH: "7TH", EIGHTH: "8TH", NINTH: "9TH", TENTH: "10TH", ELEVENTH: "11TH", TWELFTH: "12TH",
-};
-const isType = (w) => w in USPS_TYPES || Object.values(USPS_TYPES).includes(w);
-
-export function uspsStyle(street) {
-  let words = street.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/[.,]/g, " ").replace(/\s+/g, " ").trim().split(" ");
-  if (!words[0]) return street;
-  const numbered = /^\d/.test(words[0]);
-  if (numbered && words.length >= 4 && words.at(-1) in USPS_DIRECTIONS && isType(words.at(-2))) {
-    words = [words[0], words.at(-1), ...words.slice(1, -1)];
-  }
-  if (words.length >= 3 && words.at(-1) in USPS_TYPES) words[words.length - 1] = USPS_TYPES[words.at(-1)];
-  // A bare unit after a written-out type ("... PLACE 11B").
-  else if (words.length >= 4 && words.at(-2) in USPS_TYPES && isUnitToken(words.at(-1))) words[words.length - 2] = USPS_TYPES[words.at(-2)];
-  if (numbered && words.length >= 4 && words[1] in USPS_DIRECTIONS) words[1] = USPS_DIRECTIONS[words[1]];
-  if (numbered) words = [words[0], ...words.slice(1).map((w) => USPS_WORDS[w] || w)];
-  return words.join(" ");
-}
-
-/** "600 Port of New Orleans Pl, New Orleans, LA 70130 apt 11B" -> { street: "600 PORT OF NEW ORLEANS PL", unit: "11B" } */
-export function parseAddress(q) {
-  let text = (q || "").toUpperCase().replace(/\s+/g, " ").trim();
-  let unit = null;
-  const m = UNIT_WORD.exec(text);
-  if (m && m.index > 0 && isUnitToken(m[1])) {
-    unit = m[1];
-    text = `${text.slice(0, m.index)} ${text.slice(m.index + m[0].length)}`.replace(/\s+/g, " ").trim();
-  }
-  let street = uspsStyle(text.split(",")[0].trim());
-  if (!unit) {
-    const b = BARE_UNIT.exec(street);
-    if (b) [street, unit] = [b[1], b[2]];
-  }
-  return { street, unit };
-}
+// Parsing lives in lib/address.js (units, USPS abbreviations, city suffix with or without commas).
 
 const normUnit = (u) => String(u || "").toUpperCase().replace(/[^A-Z0-9]/g, "").replace(/^0+(?=\d)/, "");
 
@@ -310,7 +267,7 @@ export async function suggestAddresses(q) {
     const shard = await getAddressShard(needle);
     // Buildings first, then their units in order; a unit typed narrows to matching units.
     const rank = (a) => (a.units ? 0 : a.unit ? 2 : 1);
-    let hits = shard.filter((a) => a.address.startsWith(needle));
+    let hits = shard.filter((a) => indexAddressStartsWith(a.address, needle));
     if (unit) hits = hits.filter((a) => a.unit && normUnit(a.unit).startsWith(normUnit(unit)));
     return hits
       .sort((a, b) => a.address.localeCompare(b.address) || rank(a) - rank(b) || naturalCompare(a.unit, b.unit))
@@ -421,7 +378,10 @@ export async function getPropertyLookup(address) {
     if (!doc) {
       const shard = await getAddressShard(needle);
       const usable = shard.filter((a) => !a.parcel);
-      const match = usable.find((a) => a.address === needle) || usable.find((a) => a.address.startsWith(needle)) || usable.find((a) => a.address.includes(needle));
+      const match =
+        usable.find((a) => indexAddressEquals(a.address, needle)) ||
+        usable.find((a) => indexAddressStartsWith(a.address, needle)) ||
+        usable.find((a) => indexAddressIncludes(a.address, needle));
       if (match) doc = await getRecord("props", match.slug);
       // An address the City knows on a lot the roll files under another address.
       if (doc && match.alias) {

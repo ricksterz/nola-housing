@@ -211,8 +211,49 @@ def macro_snapshot(con) -> dict:
     return json.loads(row[0]) if row else {}
 
 
+# Longest first so "OLD METAIRIE" wins over "METAIRIE". Only places this site covers: a Kenner
+# or Chalmette suffix stays on, so a lookup there misses rather than opening a same-named street.
+_PLACE_SUFFIXES = (
+    "UNITED STATES OF AMERICA",
+    "UNITED STATES",
+    "OLD METAIRIE",
+    "OLD JEFFERSON",
+    "NEW ORLEANS",
+    "RIVER RIDGE",
+    "LOUISIANA",
+    "METAIRIE",
+    "HARAHAN",
+    "USA",
+    "LA",
+)
+# Whitespace is collapsed before this runs, so a single leading space is enough and avoids
+# polynomial backtracking on a long run of spaces (CodeQL).
+_ZIP_TAIL = re.compile(r" \d{5}(?:-\d{4})?$")
+
+
+def strip_place_suffix(addr: str) -> str:
+    """Drop a trailing city, state, ZIP or country, with or without commas. Leaves the street."""
+    s = re.sub(r"\s+", " ", (addr or "").replace(";", " ").strip().upper())
+    if not s:
+        return s
+    original = s
+    for _ in range(6):
+        before = s
+        s = _ZIP_TAIL.sub("", s)
+        for place in _PLACE_SUFFIXES:
+            if s == place:
+                break
+            if s.endswith(f" {place}"):
+                s = s[: -(len(place) + 1)].strip()
+                break
+        if s == before:
+            break
+    return s or original
+
+
 def normalize_address(addr: str) -> str:
-    addr = addr.split(",")[0]  # tolerate a full "street, city, state zip" being passed back in
+    addr = re.split(r"[,;]", addr, maxsplit=1)[0]  # tolerate "street, city, state zip"
+    addr = strip_place_suffix(addr)  # and the same suffix typed without commas
     return re.sub(r"\s+", " ", addr.strip().upper())
 
 
@@ -642,10 +683,15 @@ def property_lookup(con, address: str) -> dict | None:
             con, "SELECT * FROM parcel_market WHERE parcel_id = ? OR tax_bill_number = ? LIMIT 1", [pid, pid]
         )
         return _property_payload(con, rows[0]) if rows else None
-    needle = usps_style(normalize_address(address)) or ""
+    raw = normalize_address(address) or ""
+    needle = usps_style(raw) or ""
     rows = _rows(con, "SELECT * FROM parcel_market WHERE site_address_norm = ? LIMIT 1", [needle])
+    # The roll sometimes keeps a spelled-out form the query normalizer rewrites
+    # ("130 EAST POINT CT" -> "130 E POINT CT", "10 OAK ALLEY" -> "10 OAK ALY").
+    if not rows and raw and raw != needle:
+        rows = _rows(con, "SELECT * FROM parcel_market WHERE site_address_norm = ? LIMIT 1", [raw])
     if not rows:
-        alias = _on_lot_of(con, needle)
+        alias = _on_lot_of(con, needle) or (_on_lot_of(con, raw) if raw != needle else None)
         if alias:
             return alias
     if not rows:
@@ -653,6 +699,12 @@ def property_lookup(con, address: str) -> dict | None:
             con,
             "SELECT * FROM parcel_market WHERE site_address_norm LIKE ? ORDER BY site_address_norm LIMIT 1",
             [f"{needle}%"],
+        )
+    if not rows and raw and raw != needle:
+        rows = _rows(
+            con,
+            "SELECT * FROM parcel_market WHERE site_address_norm LIKE ? ORDER BY site_address_norm LIMIT 1",
+            [f"{raw}%"],
         )
     if not rows:
         rows = _rows(
@@ -824,7 +876,8 @@ def suggest(con, q: str, limit: int = 8) -> list[dict]:
                 }
             )
         return out
-    needle = normalize_address(q)
+    raw = normalize_address(q)
+    needle = usps_style(raw) or raw
     if len(needle) < 3:
         return []
     starts = _rows(
@@ -833,6 +886,16 @@ def suggest(con, q: str, limit: int = 8) -> list[dict]:
         "WHERE site_address_norm LIKE ? ORDER BY 1 LIMIT ?",
         [f"{needle}%", limit],
     )
+    if len(starts) < limit and raw != needle:
+        extra = _rows(
+            con,
+            "SELECT site_address_norm, city, zip_code FROM parcel_market "
+            "WHERE site_address_norm LIKE ? ORDER BY 1 LIMIT ?",
+            [f"{raw}%", limit],
+        )
+        seen = {r["site_address_norm"] for r in starts}
+        starts.extend(r for r in extra if r["site_address_norm"] not in seen)
+        starts = starts[:limit]
     contains = (
         []
         if len(starts) >= limit
